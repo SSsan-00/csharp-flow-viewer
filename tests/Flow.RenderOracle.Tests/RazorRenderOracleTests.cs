@@ -111,6 +111,26 @@ public sealed class RazorRenderOracleTests
     }
 
     [TestMethod]
+    public async Task AClientConditionDoesNotMakeTheTrailingCallASeparateStatement()
+    {
+        var observed = await RenderOracle.ObserveAsync(TestContext, "UnsafeAsi", "?count=1",
+            "() => { window.clientReady = true; runConditionalUnsafe(); return window.trace.slice(); }");
+        CheckTrace(observed.Before, []);
+        CheckTrace(observed.After, ["prefix", "def:factory", "def:argument", "returned:arg"]);
+        CheckMarker(observed, "tail", 1);
+        var page = Parse(observed);
+        var graph = Analyze(page, "runConditionalUnsafe");
+        var render = Next(graph, Condition(page, graph, "Model.Count > 0"), "True");
+        var offset = OffsetOf(page.Text, "/*site:tail*/ factory()") + "/*site:tail*/ ".Length;
+        var prefix = Condition(page, graph, "window.clientReady");
+        Require(Next(graph, render, Candidate).Id == prefix.Id, "CONDITION", "The safe client prefix was lost.");
+        var tail = Next(graph, prefix, "False");
+        Require(tail.Kind == NodeKind.Exception && graph.IsPartial, "UNSAFE_BOUNDARY",
+            $"factory() at offset {offset} has a live continuation.");
+        CheckSource(page, tail.Source, "factory()", offset);
+    }
+
+    [TestMethod]
     public async Task RebindingMayExecuteTwoDifferentDefinitionsAtTheSameCallSite()
     {
         var original = await RenderOracle.ObserveAsync(TestContext, "Rebind", Query(true),
@@ -164,6 +184,50 @@ public sealed class RazorRenderOracleTests
         var bad = graph with { Edges = graph.Edges.Select(e =>
             e.From == registration.Id && e.Label == ChangeEvent ? e with { Label = null } : e).ToArray() };
         Reject("event-made-synchronous", "EVENT_EDGE", () => CompareLegacy(page, bad, observed, show));
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(3)]
+    public async Task DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition(int count)
+    {
+        var observed = await RenderOracle.ObserveAsync(TestContext, "DynamicBindings", "?count=" + count, """
+            () => {
+                // Fire in reverse DOM order, including an unbound element and an unrelated event.
+                for (const row of [...document.querySelectorAll("button")].reverse()) {
+                    for (const type of ["click", "change", "change"]) row.dispatchEvent(new Event(type));
+                }
+                return window.trace.slice();
+            }
+            """, legacyBind: true);
+        CheckTrace(observed.Before, []);
+        var rows = Enumerable.Range(0, count).Select(i => "row_" + i).ToArray();
+        CheckTrace(observed.Registrations, rows.Select(id => "#" + id + ":change:reload").ToArray());
+        CheckMarker(observed, "registration", count);
+
+        var page = Parse(observed);
+        var graph = Analyze(page, "JavaScript 初期化", prefix: true);
+        var loop = Condition(page, graph, "i < Model.Count");
+        var bind = Next(graph, Next(graph, loop, "True"), Candidate);
+        const string expression = """$("#row_@(i)").bind("change", reload)""";
+        CheckSource(page, bind.Source, expression, OffsetOf(page.Text, expression));
+        var callback = CompareDynamicBinding(graph);
+        CheckSource(page, callback.Source, "reload", OffsetOf(page.Text, "reload);"));
+        var def = VerifyTarget(page, callback, "reload");
+        CheckTrace(observed.After, rows.Reverse().SelectMany(id => new[] { def, id, def, id }).ToArray());
+
+        if (count == 0) return;
+        var certaintyMutant = graph with { Edges = graph.Edges.Select(e =>
+            e.From == bind.Id && e.To == callback.Id ? e with { Label = ChangeEvent } : e).ToArray() };
+        Reject("dynamic-id-marked-static", "SELECTOR_CERTAINTY", () => CompareDynamicBinding(certaintyMutant));
+
+        FlowNode CompareDynamicBinding(FlowDiagram candidate)
+        {
+            var named = candidate.Edges.Where(e => e.From == bind.Id && e.IsReachable && e.Label is not null).ToArray();
+            Require(named.Length == 1 && named[0].Label == "change 発生時（候補・対象要素未確定）",
+                "SELECTOR_CERTAINTY", "The receiver varies by render; only the callback definition is known.");
+            return One(candidate.Nodes.Where(n => n.Id == named[0].To && n.Kind == NodeKind.Call), "CALL");
+        }
     }
 
     [TestMethod]
