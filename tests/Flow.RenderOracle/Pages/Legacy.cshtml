@@ -1,0 +1,18 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<select id="field"><option value="a">A</option><option value="b">B</option></select>
+<select id="native" onchange="nativeReload()"><option value="a">A</option><option value="b">B</option></select>
+<script>
+window.trace = [];
+/*def:legacyReload*/ function legacyReload() { window.trace.push("def:legacyReload"); }
+/*def:nativeReload*/ function nativeReload() { window.trace.push("def:nativeReload"); }
+function afterRegistration() { window.trace.push("def:afterRegistration"); }
+@if (Model.ShowActions) {
+    @:/*site:registration*/ $("#field").bind("change", legacyReload);
+}
+afterRegistration();
+</script>
+</body></html>

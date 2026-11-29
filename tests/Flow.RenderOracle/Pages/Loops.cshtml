@@ -1,0 +1,19 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<script>
+window.trace = [];
+/*def:step*/ function step() { window.trace.push("def:step"); }
+/*def:finish*/ function finish() { window.trace.push("def:finish"); }
+function runLoop() {
+    @for (var i = 0; i < Model.Count; i++) {
+        <text>
+            /*site:step*/ step()
+            /*site:finish*/ finish()
+        </text>
+    }
+}
+</script>
+</body></html>

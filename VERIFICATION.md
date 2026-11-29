@@ -131,3 +131,21 @@ Windows で Release の旧版と新版を同じ端末、SDK・WebView2、ウィ�
 4. 読み込み・構成変更・ファイル／メソッド解析・ナビゲーションをそれぞれ中断し、選択、履歴、注釈、ソース位置が保持されることを確認します。中断直後に別ファイルを選択し、古い結果が反映されないことを確認します。さらに狭いウィンドウ幅で操作し、連続したテーマ切替では最後のテーマの図が表示されることを確認します。
 
 上の手順は Windows の UI 全体の比較・回帰確認用です。既存のLinux計測やブラウザ単体のベンチマークは、Windows実機での測定結果ではありません。
+
+## Razor の実レンダリングとの独立照合（Windows）
+
+採点に製品の Razor 解析器や Acornima を使いません。合成 Razor Pages を通常の SDK Web でコンパイルし、Kestrel のループバック HTTP 応答を隔離した Edge にそのまま渡します。テストはコンパイル済みページのソースチェックサムと解析入力を突き合わせ、原文の SHA-256 を記録します。Windows、.NET SDK / ASP.NET Core 9、インストール済みの Microsoft Edge が必要です。ブラウザーの起動や実行を完了できない場合は失敗とし、スキップしません。
+
+```powershell
+dotnet build csharp-flow-viewer.sln -c Release
+dotnet build samples/OrderProcessing/OrderProcessing.csproj -c Release
+dotnet test tests/Flow.Tests/Flow.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=existing.trx' --results-directory TestResults
+dotnet build tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Release
+dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=render-oracle.trx' --results-directory TestResults
+```
+
+13 ケースで14回レンダリングします。Razor / JavaScript の真偽4組、for の0・1・3回、`<text>` と `@:`、安全・危険なセミコロン省略、条件付き再束縛、旧式の `bind` とネイティブの `onchange` を確認します。選択された分岐の実行記録、元ソース範囲、定義リンクを照合します。未選択の静的な候補は許容し、実行時まで確定できない境界・リンクは確定しないことを確認します。合成ページ、実レンダリングの HTML / JS、Edge の観測を TRX に添付します。
+
+`bind("change", handler)` は、固定したテストダブルから本物の DOM へイベントを登録します。jQuery 本体や旧 IE の検証ではありません。ネイティブの `onchange` には代替を使いません。陰性対照は実観測を固定したまま、JS分岐・Razor分岐・定義ID・オフセット・行・ループ戻り線・危険なセミコロン省略・再束縛・イベント経路を1か所ずつ改変し、9種類それぞれの診断を確かめます。製品パーサー自体を変更する変異試験ではありません。
+
+新しいプロジェクトは既存 Windows CI と同じ Release / MSTest の手順で明示的に実行します。両プロジェクトはテスト専用で、製品の配布物に ASP.NET Core ホストや Playwright は入りません。
