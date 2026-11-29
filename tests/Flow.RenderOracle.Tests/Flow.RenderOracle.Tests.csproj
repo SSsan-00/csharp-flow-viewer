@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Flow.Analysis/Flow.Analysis.csproj" />
+    <ProjectReference Include="../Flow.RenderOracle/Flow.RenderOracle.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" PrivateAssets="all" />
+    <!-- 独立した JS エンジン（既存の Edge）をテストから操作するためだけの依存。 -->
+    <PackageReference Include="Microsoft.Playwright" Version="1.64.1" />
+    <!-- Razor SDK がコンパイルしたのと同じソースを、変更せずに解析へ渡す。 -->
+    <None Include="../Flow.RenderOracle/Pages/*.cshtml"
+          Link="OracleSources/%(Filename)%(Extension)"
+          TargetPath="OracleSources/%(Filename)%(Extension)"
+          CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

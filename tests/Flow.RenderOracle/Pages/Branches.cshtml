@@ -1,0 +1,21 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<script>
+window.trace = [];
+/*def:yes*/ function yes() { window.trace.push("def:yes"); }
+/*def:no*/ function no() { window.trace.push("def:no"); }
+/*def:fallback*/ function fallback() { window.trace.push("def:fallback"); }
+function runBranch() {
+    @if (Model.ShowActions) {
+        <text>
+            /* UTF-16: 日本語 😀 */ if (window.clientReady) { /*site:yes*/ yes(); } else { /*site:no*/ no(); }
+        </text>
+    } else {
+        @:/*site:fallback*/ fallback();
+    }
+}
+</script>
+</body></html>

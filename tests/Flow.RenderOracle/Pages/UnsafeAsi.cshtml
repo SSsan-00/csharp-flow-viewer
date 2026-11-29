@@ -1,0 +1,22 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<script>
+window.trace = [];
+function factory() {
+    window.trace.push("def:factory");
+    return function(value) { window.trace.push("returned:" + value); };
+}
+function argument() { window.trace.push("def:argument"); return "arg"; }
+function runUnsafe() {
+    @if (Model.ShowActions) {
+        <text>
+            /*site:factory*/ factory()
+        </text>
+    }
+    (argument());
+}
+</script>
+</body></html>

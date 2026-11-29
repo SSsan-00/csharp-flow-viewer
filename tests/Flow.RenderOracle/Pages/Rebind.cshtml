@@ -1,0 +1,19 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<script>
+window.trace = [];
+/*def:target*/ function target() { window.trace.push("def:target"); }
+/*def:alternate*/ function alternate() { window.trace.push("def:alternate"); }
+function runRebind() {
+    @if (Model.ShowActions) {
+        <text>
+            if (window.swap) { target = alternate; }
+            if (window.clientReady) { /*site:target*/ target(); }
+        </text>
+    }
+}
+</script>
+</body></html>
