@@ -377,6 +377,12 @@ public sealed class RazorJavaScript
         }
         catch (InsufficientExecutionStackException) { return null; }
         var root = parsed;
+        var lastEnd = root.Body.Count == 0 ? 0 : root.Body[^1].End;
+        var nextToken = lastEnd > 0 && text[lastEnd - 1] != ';'
+            ? FirstAfterOwningSlot(owner, controlStart) : null;
+        // A condition earlier in the fragment cannot detach f() from an outer (arg), [key] or tagged template.
+        var continuedCallEnd = nextToken is '(' or '[' or '.' or '`' or '?' ? lastEnd : -1;
+        var openCall = false;
         var unit = new ScriptUnit(text, dynamicOutput?.SourcePreview(source.Offset, source.Length) ?? text, source, root, unfoldMixedLoop);
         var entry = new EntryData(new MethodEntry(0, "", "", source), root, unit, new Scope(null));
         const string fixedEvent = "change 発生時（候補）";
@@ -395,7 +401,8 @@ public sealed class RazorJavaScript
             ? RazorGeneratedBindings.Changes(root, token) : null;
         var changeHandlers = new Dictionary<SourceRange, (Expression Handler, bool DynamicSelector)>();
         var graph = new RazorJavaScriptProjector(this, entry, token, omitBrowserDetails: true, Describe, IsHiddenHandler,
-            unfoldMixedLoop ? OpaqueExpression : null, unresolvedTail).Build();
+            unfoldMixedLoop || continuedCallEnd >= 0 ? OpaqueExpression : null, unresolvedTail).Build();
+        if (openCall) graph = graph with { IsPartial = true };
         if (changeHandlers.Count > 0) graph = WithChangeCallbacks(graph);
         var conditions = graph.Nodes.Any(node => node.Kind == NodeKind.Condition);
         var conditionalData = allowConditionalData && conditions && scope is not null && OnlyQuotedValues(root);
@@ -403,7 +410,7 @@ public sealed class RazorJavaScript
             && !graph.Edges.Any(edge => edge.Label == dynamicEvent))
             return null;
         var standalone = (!graph.IsPartial || unfoldMixedLoop) && root.Body is { Count: > 0 } statements
-            && (text[statements[^1].End - 1] == ';' || hasIterationLineBreak && CanEndAtOwningScriptBoundary(owner, controlStart))
+            && (text[statements[^1].End - 1] == ';' || hasIterationLineBreak && nextToken is ('\0' or '}' or ';'))
             && text[statements[0].Start] is not ('(' or '[' or '`' or '/' or '+' or '-' or '.')
             && graph.Nodes.Any(node => node.Kind is NodeKind.Call or NodeKind.Transfer);
         if (splitPrefix && !IsCompletePrefix()) return null;
@@ -421,17 +428,21 @@ public sealed class RazorJavaScript
                     && text[last.End - 1] == ';';
         }
 
-        static bool CanEndAtOwningScriptBoundary(EntryData? owner, int start)
+        static char? FirstAfterOwningSlot(EntryData? owner, int start)
         {
-            if (owner?.Unit.RenderingSlots is not { } slots) return false;
+            if (owner?.Unit.RenderingSlots is not { } slots) return null;
             var unit = owner.Unit;
-            foreach (var slot in slots.Values)
+            if (!slots.TryGetValue(start - unit.Source.Offset, out var slot) || slot.Offset != start)
+                return null;
+            var rest = unit.OriginalText.AsSpan(slot.Offset + slot.Length - unit.Source.Offset).TrimStart();
+            while (rest.StartsWith("//") || rest.StartsWith("/*"))
             {
-                if (slot.Offset != start) continue;
-                var rest = unit.OriginalText.AsSpan(slot.Offset + slot.Length - unit.Source.Offset).TrimStart();
-                return rest.IsEmpty || rest[0] is '}' or ';';
+                var block = rest[1] == '*';
+                var end = block ? rest[2..].IndexOf("*/") : rest.IndexOfAny("\r\n\u2028\u2029");
+                if (end < 0) return block ? null : '\0';
+                rest = rest[(block ? end + 4 : end + 1)..].TrimStart();
             }
-            return false;
+            return rest.IsEmpty ? '\0' : rest[0];
         }
 
         bool ContainsRazor(Node node) => dynamicOutput?.IsDynamic(source.Offset + node.Start, node.End - node.Start) == true;
@@ -452,7 +463,12 @@ public sealed class RazorJavaScript
 
         SourceRange? OpaqueExpression(Expression expression)
         {
-            if (!ContainsRazor(expression)) return null;
+            if (expression is CallExpression && expression.End == continuedCallEnd)
+            {
+                openCall = true;
+                return Range(unit, expression);
+            }
+            if (!unfoldMixedLoop || !ContainsRazor(expression)) return null;
             if (OnlyQuotedValues(expression) && (expression is not CallExpression call || !ContainsRazor(call.Callee)
                 || scope is not null && blocked is not null && GeneratedChangeHandler(call, scope, blocked) is not null))
                 return null;

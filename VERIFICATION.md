@@ -144,8 +144,10 @@ dotnet build tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Rel
 dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=render-oracle.trx' --results-directory TestResults
 ```
 
-13 ケースで14回レンダリングします。Razor / JavaScript の真偽4組、for の0・1・3回、`<text>` と `@:`、安全・危険なセミコロン省略、条件付き再束縛、旧式の `bind` とネイティブの `onchange` を確認します。選択された分岐の実行記録、元ソース範囲、定義リンクを照合します。未選択の静的な候補は許容し、実行時まで確定できない境界・リンクは確定しないことを確認します。合成ページ、実レンダリングの HTML / JS、Edge の観測を TRX に添付します。
+16 ケースで17回レンダリングします。Razor / JavaScript の真偽4組、for の0・1・3回、`<text>` と `@:`、安全・危険なセミコロン省略、条件付き再束縛、旧式の `bind` とネイティブの `onchange` を確認します。選択された分岐の実行記録、元ソース範囲、定義リンクを照合します。未選択の静的な候補は許容し、実行時まで確定できない境界・リンクは確定しないことを確認します。合成ページ、実レンダリングの HTML / JS、Edge の観測を TRX に添付します。
 
-`bind("change", handler)` は、固定したテストダブルから本物の DOM へイベントを登録します。jQuery 本体や旧 IE の検証ではありません。ネイティブの `onchange` には代替を使いません。陰性対照は実観測を固定したまま、JS分岐・Razor分岐・定義ID・オフセット・行・ループ戻り線・危険なセミコロン省略・再束縛・イベント経路を1か所ずつ改変し、9種類それぞれの診断を確かめます。製品パーサー自体を変更する変異試験ではありません。
+`bind("change", handler)` は、固定したテストダブルから本物の DOM へイベントを登録します。jQuery 本体や旧 IE の検証ではありません。ネイティブの `onchange` には代替を使いません。陰性対照は実観測を固定したまま、JS分岐・Razor分岐・定義ID・オフセット・行・ループ戻り線・危険なセミコロン省略・再束縛・イベント経路・要素の確定可否を1か所ずつ改変し、10種類それぞれの診断を確かめます。製品パーサー自体を変更する変異試験ではありません。
+
+[動的IDの定義ジャンプ (#45)](https://github.com/SSsan-00/csharp-flow-viewer/pull/45) は、0個・3個の要素を生成し、DOMの並びと逆順にイベントを発火して照合します。確定できるのはハンドラの定義で、生成前の要素IDではありません。[文境界の回帰 (#53)](https://github.com/SSsan-00/csharp-flow-viewer/issues/53) は、生成JSの安全な条件分岐の後に `factory()`、Razorブロックの外に `(argument());` を置いた合成例です。Edgeで戻り値の関数まで実行されるため、図では前半の分岐を残し、末尾だけを未確定にします。どちらも固定入力であり、一般のRazorやjQuery全体を検証するものではありません。
 
 新しいプロジェクトは既存 Windows CI と同じ Release / MSTest の手順で明示的に実行します。両プロジェクトはテスト専用で、製品の配布物に ASP.NET Core ホストや Playwright は入りません。
