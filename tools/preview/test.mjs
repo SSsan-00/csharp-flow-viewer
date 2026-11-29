@@ -67,7 +67,8 @@ try {
     nodes: nodes.map(node => node.id === id ? { ...node, label } : node), edges
   }), { text: source, id: picked.value, label: rawLabel, ...payload });
   await page.waitForFunction(() => window.previewMessages.some(message => message.type === "rendered" && message.version === 2));
-  assert.equal(await page.locator("body").getAttribute("data-theme"), "light");
+  await page.evaluate(() => window.receiveFromHost({ type: "theme", theme: "dark", version: 2 }));
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "light", "Mermaid must still be redrawn by the host");
   assert.equal(await graph.evaluate(node => node.style.transform), zoomedTransform);
   assert.equal(await condition.locator("text").textContent(), rawLabel);
   await page.evaluate(id => window.receiveFromHost({ type: "select", id, center: false }), picked.value);
@@ -139,6 +140,29 @@ try {
   assert.equal(await page.locator("#preview-search output").textContent(), "3 / 3");
   const found = await page.evaluate(() => window.previewMessages.findLast(message => message.type === "node"));
   assert.equal(found.value, "n8001");
+  await page.evaluate(() => {
+    window.receiveFromHost({ type: "annotations", marked: ["n8001"], gray: ["n0"] });
+    window.beforeThemeSvg = document.querySelector("#graph svg");
+    window.receiveFromHost({ type: "theme", theme: "dark", version: 2 });
+  });
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "light", "A stale theme must not touch the current graph");
+  const beforeTheme = await graph.evaluate(node => node.style.transform);
+  await last.click({ button: "right" });
+  assert.equal(await page.getByRole("menuitem", { name: "解除", exact: true }).isVisible(), true);
+  await page.evaluate(() => window.receiveFromHost({ type: "theme", theme: "dark", version: 3 }));
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "dark");
+  assert.equal(await page.getByRole("menuitem", { name: "解除", exact: true }).isVisible(), false);
+  assert.equal(await graph.evaluate(node => node.firstElementChild === window.beforeThemeSvg), true, "Theme must not recreate the SVG");
+  assert.equal(await graph.evaluate(node => node.style.transform), beforeTheme);
+  assert.equal(await graph.locator(".marked.selected.search-match").getAttribute("data-flow-id"), "n8001");
+  assert.equal(await graph.locator(".grayed").getAttribute("data-flow-id"), "n0");
+  assert.equal(await last.locator(".selection-ring").evaluate(shape => getComputedStyle(shape).stroke), "rgb(85, 234, 255)");
+  assert.equal(await page.locator("#preview-search output").textContent(), "3 件");
+  await page.getByRole("button", { name: "次の一致" }).click();
+  assert.equal(await page.locator("#preview-search output").textContent(), "1 / 3");
+  assert.equal((await page.evaluate(() => window.previewMessages.findLast(message => message.type === "node"))).value, "n800");
+  await page.evaluate(() => window.receiveFromHost({ type: "theme", theme: "light", version: 3 }));
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "light");
   await page.keyboard.press("Escape");
 
   const scroll = page.locator("#vertical-scroll");
@@ -195,11 +219,13 @@ try {
   await page.evaluate(text => window.receiveFromHost({ type: "render", theme: "dark", version: 8, text }), source);
   await page.waitForFunction(() => window.previewMessages.some(m => m.type === "error" && m.version === 8));
   assert.equal(await graph.locator("svg").count(), 0);
+  await page.evaluate(() => window.receiveFromHost({ type: "theme", theme: "light", version: 8 }));
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "dark", "A failed render must not accept a theme-only update");
   await page.evaluate(data => window.receiveFromHost({ type: "render", theme: "dark", version: 9, diagramRevision: 9,
     text: "deliberately invalid Mermaid", ...data }), payload);
   await page.waitForFunction(() => window.previewMessages.some(m => m.type === "rendered" && m.version === 9));
   assert.equal(await graph.locator(".large-diagram .node").count(), payload.nodes.length);
-  console.log("Preview passed: Mermaid labels, zoom preservation, annotations, and 8,002-node SVG with a back edge.");
+  console.log("Preview passed: Mermaid labels, zoom preservation, annotations, and in-place theme changes in the 8,002-node SVG.");
 } finally {
   await browser?.close();
   server.close();

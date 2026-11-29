@@ -195,6 +195,14 @@
     if (message.type === "render") {
       const request = ++generation;
       queue = queue.then(() => render(message, request));
+    } else if (message.type === "theme" && message.version === version
+      && graph.firstElementChild?.classList.contains("large-diagram")) {
+      closeMenu();
+      document.body.dataset.theme = message.theme;
+      if (!search.hidden) {
+        matchIndex = -1;
+        updateMatchCount();
+      }
     } else if (message.type === "fit") {
       fit();
     } else if (message.type === "zoom") {
