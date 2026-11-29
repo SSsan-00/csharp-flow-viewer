@@ -495,7 +495,10 @@ public partial class MainWindow : Window
         dark = !dark;
         ApplyTheme();
         if (!Theme.Save(dark)) SetStatus("テーマ設定を保存できません。", true);
-        RequestRender(preserveViewport: true);
+        if (rendered && !previewUnavailable && diagram is { } graph && UseLargeLayout(graph))
+            preview.Send(new { type = "theme", version, theme = dark ? "dark" : "light" });
+        else
+            RequestRender(preserveViewport: true);
     }
 
     private void ApplyTheme()
