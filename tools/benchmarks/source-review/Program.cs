@@ -76,13 +76,13 @@ internal static class Program
             .Append(WindowType.Assembly.Location).OrderBy(Path.GetFileName, StringComparer.Ordinal)
             .Select(path => new {
                 name = Path.GetFileName(path),
-                sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))),
+                sha256 = Convert.ToHexString(ReadHash(path)),
                 version = FileVersionInfo.GetVersionInfo(path).ProductVersion
             }).ToArray();
         if (sha.Length != 40 || products.Any(p => p.version?.EndsWith(sha, StringComparison.OrdinalIgnoreCase) != true))
             throw new InvalidDataException("Product assembly informational version does not identify the requested commit: "
                 + string.Join(", ", products.Select(p => $"{p.name}={p.version}")));
-        var probeSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(Program).Assembly.Location)));
+        var probeSha256 = Convert.ToHexString(ReadHash(typeof(Program).Assembly.Location));
         var start = Stopwatch.GetTimestamp();
         using var project = await ProjectLoader.OpenAsync(Path.Combine(root, "Synthetic.csproj"), new("Release", "net9.0"), token);
         var projectMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -175,6 +175,12 @@ internal static class Program
                 for (int i = 0; i < clicks; i++) warm.Add(await Replay(i,repeat));
             var warmAllocated = GC.GetTotalAllocatedBytes(precise:true) - warmAllocStart;
             using var process = Process.GetCurrentProcess();
+            var memory = new { process.PeakWorkingSet64, ManagedHeapBytes=GC.GetTotalMemory(false),
+                Gc=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray(), System.Runtime.GCSettings.IsServerGC,
+                latencyMode=System.Runtime.GCSettings.LatencyMode.ToString(), processCpuMs=process.TotalProcessorTime.TotalMilliseconds };
+            // An untimed linear search oracle over per-entry sites, not the shared index or navigation implementation.
+            CheckTranscript(counts, entries, cs is not null, warm.Prepend(coldJump));
+
             return new
             {
                 schema = 2, detailed=Detailed, sha, products, probeSha256, clicks, warmup, series, warmPhaseStart,
@@ -182,7 +188,7 @@ internal static class Program
                 density, savedSha, roots, savedGroups=groups.Count, paintRanges=painted.Length, painted, entries=entries.Count, reviewedEntries,
                 graphCandidateOccurrences=candidates, projectMs, parseMs, interactiveMs, reviewCoverageAndPaintMs=coverageMs,
                 firstPaintObservedMs=firstPaint, coverage, coldJump, coldAllocated, warmAllocated,
-                memory=new { process.PeakWorkingSet64, ManagedHeapBytes=GC.GetTotalMemory(false), Gc=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray() },
+                memory, navigationOracle="linear-per-entry-sites",
                 runtime=RuntimeInformation.FrameworkDescription, architecture=RuntimeInformation.ProcessArchitecture.ToString(),
                 os=RuntimeInformation.OSDescription, logicalCpu=Environment.ProcessorCount, dimensions="1200x760 DIP, dark",
                 webView2="not started; installed Edge version is not an embedded-runtime measurement",
@@ -240,7 +246,7 @@ internal static class Program
                     throw new InvalidOperationException("Boundary navigation wrapped unexpectedly.");
                 return new(repeat,index,original,forward,matched,matched ? editor.SelectionStart : null,
                     matched ? editor.SelectionLength : null,matched ? node!.Kind.ToString() : null,
-                    matched ? Get<MethodEntry?>("method")?.Id : null, matched ? node!.Id : null, afterOperation, idleMs,
+                    matched ? node!.Label : null, matched ? Get<MethodEntry?>("method")?.Id : null, matched ? node!.Id : null, afterOperation, idleMs,
                     events.Counters.GetValueOrDefault("review-entry-visit") - aggregateVisits,
                     events.Counters.GetValueOrDefault("csharp-navigation-entry-visit") - queryVisits);
             }
@@ -282,10 +288,64 @@ internal static class Program
         object? Invoke(string name, params object?[] args) => WindowType.GetMethod(name,Members)!.Invoke(window,args);
     }
 
+    private static byte[] ReadHash(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return SHA256.HashData(stream);
+    }
+
+    private readonly record struct Spot(int Offset, int Length, NodeKind Kind, string Label)
+    {
+        public int Compare(Spot other)
+        {
+            var order = (Offset, Length, Kind).CompareTo((other.Offset, other.Length, other.Kind));
+            return order != 0 ? order : StringComparer.Ordinal.Compare(Label, other.Label);
+        }
+    }
+
+    private static void CheckTranscript(IDictionary analyzed, IReadOnlyList<MethodEntry> methods, bool csharp,
+        IEnumerable<JumpResult> jumps)
+    {
+        var reviewed = new HashSet<Spot>();
+        var entries = methods.ToDictionary(m => m.Id);
+        var choices = new List<(Spot Spot, MethodEntry Entry, string Node)>();
+        foreach (DictionaryEntry item in analyzed)
+        {
+            var entry = entries[(int)item.Key];
+            var sites = Property<object>(item.Value!, "Sites");
+            if (!csharp)
+                foreach (var p in Property<IDictionary>(sites, "Reviewed").Keys)
+                    reviewed.Add(new(Property<int>(p,"Offset"), Property<int>(p,"Length"), Property<NodeKind>(p,"Kind"), Property<string>(p,"Label")));
+            foreach (var node in Property<FlowNode[]>(sites, "Candidates"))
+                choices.Add((new(node.Source!.Offset, node.Source.Length, node.Kind, node.Label), entry, node.Id));
+        }
+        foreach (var jump in jumps)
+        {
+            (Spot Spot, MethodEntry Entry, string Node)? best = null;
+            foreach (var candidate in choices)
+            {
+                var spot = candidate.Spot;
+                var bounds = candidate.Entry.Source;
+                if (reviewed.Contains(spot) || (jump.Forward ? spot.Offset < jump.Origin : spot.Offset > jump.Origin)) continue;
+                if (csharp && (jump.Forward ? bounds.Offset + bounds.Length < jump.Origin : bounds.Offset > jump.Origin)) continue;
+                if (best is { } old)
+                {
+                    var order = spot.Compare(old.Spot);
+                    if ((jump.Forward ? order > 0 : order < 0) || order == 0 && Rank(candidate.Entry).CompareTo(Rank(old.Entry)) >= 0) continue;
+                }
+                best = candidate;
+            }
+            if (best is not { } target ? jump.Found : !jump.Found || jump.EntryId != target.Entry.Id || jump.NodeId != target.Node
+                || jump.Offset != target.Spot.Offset || jump.Length != target.Spot.Length || jump.Kind != target.Spot.Kind.ToString() || jump.Label != target.Spot.Label)
+                throw new InvalidDataException($"Navigation disagrees with linear site oracle at offset {jump.Origin}, forward={jump.Forward}: expected {best}, observed {jump}.");
+        }
+        static (int, int, int) Rank(MethodEntry e) => (e.Source.Length, e.Source.Offset, e.Id);
+    }
+
     private static T Property<T>(object instance,string name) => (T)(instance.GetType().GetProperty(name,Members) ??
         throw new MissingMemberException(instance.GetType().Name,name)).GetValue(instance)!;
 
-    private sealed record JumpResult(int Series,int Index,int Origin,bool Forward,bool Found,int? Offset,int? Length,string? Kind,int? EntryId,string? NodeId,
+    private sealed record JumpResult(int Series,int Index,int Origin,bool Forward,bool Found,int? Offset,int? Length,string? Kind,string? Label,int? EntryId,string? NodeId,
         double OperationMs,double UntilIdleMs, long AggregateEntryVisits, long CSharpNavigationEntryVisits);
 
     private sealed record PhaseRow(string Phase, double Milliseconds, int Version);

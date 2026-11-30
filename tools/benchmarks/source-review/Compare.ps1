@@ -72,6 +72,13 @@ function Validate($row,$arm,$file,$candidate) {
     if ($jumps.Count -ne 1+$warmup+$series*$arm.clicks) { throw "Jump event count mismatch: $file" }
     if (@($row.phases | Where-Object Phase -eq 'source-review-snapshot').Count -ne 1) { throw "Snapshot event count mismatch: $file" }
     if (!$row.PSObject.Properties['painted'] -or $null -eq $row.painted -or $row.paintRanges -ne @($row.painted).Count) { throw "Missing paint transcript: $file" }
+    if ($row.navigationOracle -cne 'linear-per-entry-sites') { throw "Missing independent navigation check: $file" }
+    foreach ($jump in @($row.coldJump; $row.warm)) {
+        foreach ($field in 'Offset','Length','Kind','Label','EntryId','NodeId') {
+            if (!$jump.PSObject.Properties[$field] -or $jump.Found -ne ($null -ne $jump.$field)) { throw "Incomplete target identity: $file" }
+        }
+        if ($jump.Found -and ($jump.Offset -lt 0 -or $jump.Length -le 0 -or $jump.Offset+$jump.Length -gt $row.sourceLength)) { throw "Invalid target source span: $file" }
+    }
     if ($null -eq $row.detailed -or $row.detailed -ne $arm.detailed) { throw "Trace mode mismatch: $file" }
     if ($candidate -and $arm.detailed) {
         if (!$row.counters.PSObject.Properties['review-entry-visit'] -or $row.counters.'review-entry-visit' -ne $row.entries) { throw "Aggregate traversal counter mismatch: $file" }
@@ -93,7 +100,7 @@ $pairs=foreach($i in 0..($a.Count-1)) {
         if (!$old.PSObject.Properties[$key] -or !$new.PSObject.Properties[$key] -or $old.$key -cne $new.$key) { throw "Functional input/output differs in $($a[$i].Name): $key." }
     }
     if ((ConvertTo-Json -InputObject @($old.painted) -Compress) -cne (ConvertTo-Json -InputObject @($new.painted) -Compress)) { throw "Paint range/color differs: $($a[$i].Name)" }
-    $fields='Series','Index','Origin','Forward','Found','Offset','Length','Kind','EntryId','NodeId'
+    $fields='Series','Index','Origin','Forward','Found','Offset','Length','Kind','Label','EntryId','NodeId'
     $expected=@($old.coldJump; $old.warm) | Select-Object -Property $fields | ConvertTo-Json -Compress
     $actual=@($new.coldJump; $new.warm) | Select-Object -Property $fields | ConvertTo-Json -Compress
     if ($expected -cne $actual) { throw "Navigation transcript differs in $($a[$i].Name)." }

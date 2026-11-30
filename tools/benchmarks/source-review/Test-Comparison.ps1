@@ -30,7 +30,8 @@ $controls=@(
     @('assembly-digest','Product provenance mismatch',{ param($r) $r.products[0].sha256='0'*64 }),
     @('assembly-revision','Product provenance mismatch',{ param($r) $r.products[0].version='1.0.0+'+('0'*40) }),
     @('missing-click','Incomplete warm transcript',{ param($r) $r.warm=@($r.warm|Select-Object -Skip 1) }),
-    @('wrong-node','Navigation transcript differs',{ param($r) $r.warm[0].NodeId='wrong-id' }),
+    @('wrong-label','Navigation transcript differs',{ param($r) $j=@($r.coldJump;$r.warm)|Where-Object Found|Select-Object -First 1; if (!$j) { throw 'Control requires a successful jump.' }; $j.Label+=' mutated' }),
+    @('wrong-node','Navigation transcript differs',{ param($r) $j=@($r.coldJump;$r.warm)|Where-Object Found|Select-Object -First 1; $j.NodeId='wrong-id' }),
     @('warm-rescan','Warm aggregate rescan',{ param($r) $r.warm[0].AggregateEntryVisits=1 }),
     @('missing-counter','Aggregate traversal counter mismatch',{ param($r) $r.counters.PSObject.Properties.Remove('review-entry-visit') })
 )
