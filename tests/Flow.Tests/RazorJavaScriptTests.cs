@@ -78,7 +78,7 @@ public sealed class RazorJavaScriptTests
         Assert.AreEqual(PagePath, caller.TargetFilePath);
         var graph = source.Analyze(target.Id);
         Assert.Contains(node => node.Kind == NodeKind.Condition && node.Label == "value", graph.Nodes);
-        Assert.Contains(node => node.Label.StartsWith("return false", StringComparison.Ordinal), graph.Nodes);
+        Assert.DoesNotContain(node => node.Label.StartsWith("return false", StringComparison.Ordinal), graph.Nodes);
         Assert.IsTrue(graph.Nodes.Where(node => node.Source is not null).All(node =>
             node.Source!.Offset >= prefix.Length && node.Source.Offset + node.Source.Length <= prefix.Length + script.Length
             && node.Source.FilePath == PagePath && node.Source.Line == 3));
@@ -289,8 +289,8 @@ public sealed class RazorJavaScriptTests
         var source = Parse("function submitOrder(ok) { if (!ok) return false; form.submit(); }");
         var entry = source.Entries.Single(item => item.Name == "submitOrder");
         var graph = source.Analyze(entry.Id);
-        var returning = graph.Nodes.Single(node => node.Label.StartsWith("return false", StringComparison.Ordinal));
-        var successor = graph.Nodes.Single(node => node.Id == graph.Edges.Single(edge => edge.From == returning.Id).To);
+        var guard = graph.Nodes.Single(node => node.Label == "!ok");
+        var successor = graph.Nodes.Single(node => node.Id == graph.Edges.Single(edge => edge.From == guard.Id && edge.Label == "True").To);
         Assert.AreEqual(NodeKind.End, successor.Kind);
         Assert.Contains(node => node.Label == "form.submit()", graph.Nodes);
     }

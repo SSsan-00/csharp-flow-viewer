@@ -98,12 +98,10 @@ public sealed class RazorRenderingFlowTests
         var draw = Next(graph, fail, "False");
         StringAssert.Contains(draw.Label, "<p>Ready</p>");
         Assert.AreEqual(more, Next(graph, draw));
-        foreach (var condition in new[] { abort, fail })
-        {
-            var transfer = Next(graph, condition, "True");
-            Assert.AreEqual(NodeKind.Transfer, transfer.Kind);
-            Assert.AreEqual("描画終了", Next(graph, transfer).Label);
-        }
+        Assert.AreEqual("描画終了", Next(graph, abort, "True").Label);
+        var throwing = Next(graph, fail, "True");
+        Assert.AreEqual(NodeKind.Transfer, throwing.Kind);
+        Assert.AreEqual("描画終了", Next(graph, throwing).Label);
     }
 
     [TestMethod]

@@ -443,7 +443,7 @@ public sealed class AnalysisTests(TestContext testContext)
         var nextSave = Next(result, saved);
         Assert.AreEqual("Demo.Save()", nextSave.Label);
         Assert.AreEqual(nextSave, Next(result, condition, "False"));
-        Assert.AreEqual("return", Next(result, nextSave).Label);
+        Assert.AreEqual("End", Next(result, nextSave).Label);
         Assert.DoesNotContain("555", MermaidWriter.Write(result));
     }
 
@@ -625,7 +625,8 @@ public sealed class AnalysisTests(TestContext testContext)
         Assert.DoesNotContain(node => node.Label == "break", result.Nodes);
         var stop = result.Nodes.Where(node => node.Label == "Demo.Stop()").OrderBy(node => node.Source!.Offset).First();
         StringAssert.Contains(Next(result, Next(result, stop), "True").Label, "GetEnumerator()");
-        Assert.AreEqual("End", Next(result, Single(result, "return")).Label);
+        var stopWhile = result.Nodes.Where(node => node.Kind == NodeKind.Condition && node.Label == "Stop()").MaxBy(node => node.Source!.Offset)!;
+        Assert.AreEqual("End", Next(result, stopWhile, "True").Label);
     }
 
     [TestMethod]
@@ -765,7 +766,7 @@ public sealed class AnalysisTests(TestContext testContext)
         Assert.Contains(node => node.Label == "finally", result.Nodes);
         Assert.Contains(node => node.Label == "Demo.Explicit()", result.Nodes);
         Assert.Contains(node => node.Label == "IDisposable.Dispose()", result.Nodes);
-        var returnNode = Single(result, "return");
+        var returnNode = Next(result, Single(result, "Check()"), "True");
         var returnPath = PathFrom(result, returnNode).Select(node => node.Label).ToArray();
         CollectionAssert.Contains(returnPath, "Demo.Explicit()");
         CollectionAssert.Contains(returnPath, "End");
@@ -833,10 +834,10 @@ public sealed class AnalysisTests(TestContext testContext)
 
         StringAssert.Contains(Next(result, Single(result, "continue")).Label, moveNext);
         Assert.AreEqual("Demo.After()", Next(result, Single(result, "stop"), "True").Label);
-        var returnPath = PathFrom(result, Single(result, "return")).ToArray();
-        CollectionAssert.AreEqual(new[] { "return", "finally", "IDisposable.Dispose()", "End" },
+        var returnPath = PathFrom(result, Next(result, Single(result, "quit"), "True")).ToArray();
+        CollectionAssert.AreEqual(new[] { "finally", "IDisposable.Dispose()", "End" },
             returnPath.Select(node => node.Label).ToArray());
-        var explicitSource = returnPath[2].Source;
+        var explicitSource = returnPath[1].Source;
         Assert.IsNotNull(explicitSource);
         Assert.Contains(node => node.Label == "Demo.Work()", result.Nodes);
         Assert.DoesNotContain(node => node.Label == "null" ||
@@ -873,10 +874,10 @@ public sealed class AnalysisTests(TestContext testContext)
             """));
 
         Assert.Contains(node => node.Label == acquire, result.Nodes);
-        var returnPath = PathFrom(result, Single(result, "return")).ToArray();
-        CollectionAssert.AreEqual(new[] { "return", "finally", "Monitor.Exit()", "End" },
+        var returnPath = PathFrom(result, Next(result, Single(result, "quit"), "True")).ToArray();
+        CollectionAssert.AreEqual(new[] { "finally", "Monitor.Exit()", "End" },
             returnPath.Select(node => node.Label).ToArray());
-        var explicitSource = returnPath[2].Source;
+        var explicitSource = returnPath[1].Source;
         Assert.IsNotNull(explicitSource);
         Assert.DoesNotContain(node => node.Label == release && node.Source != explicitSource, result.Nodes);
         CollectionAssert.AreEqual(new[] { "Demo.Work()", "finally", "Monitor.Exit()", "Demo.After()", "End" },
@@ -1093,7 +1094,7 @@ public sealed class AnalysisTests(TestContext testContext)
         var small = smallFile.Analyze(smallFile.Methods[^1].Id);
         var smallTime = stopwatch.Elapsed - listed;
         Assert.AreEqual(4_000, smallFile.Methods.Count);
-        Assert.Contains(node => node.Label == "return", small.Nodes);
+        CollectionAssert.AreEqual(new[] { "Start", "End" }, PathFrom(small, Single(small, "Start")).Select(node => node.Label).ToArray());
         stopwatch.Restart();
         var big = "class Huge { void Work() {}\nvoid Run(bool flag) {\n" +
             string.Concat(Enumerable.Repeat("if (flag)\n{\n Work();\n}\n\n", 4_000)) + "}}";

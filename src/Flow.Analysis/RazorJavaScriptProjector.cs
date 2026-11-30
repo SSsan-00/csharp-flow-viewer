@@ -71,10 +71,22 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
 
     private string Body(Node node)
     {
-        if (node is not Expression expression) return Statement(node, end, null, null);
-        var returning = Add(NodeKind.Transfer, "return " + Text(expression), expression);
-        Connect(returning, end);
-        return Expression(expression, returning);
+        return node is Expression expression ? Return(expression, expression) : Statement(node, end, null, null);
+    }
+
+    private string Return(Expression? value, Node source)
+    {
+        if (value is null) return end;
+        var destination = end;
+        foreach (var part in RazorJavaScript.Descendants(value, skipFunctionBodies: true))
+        {
+            token.ThrowIfCancellationRequested();
+            if (part is not (CallExpression or TaggedTemplateExpression)) continue;
+            destination = Add(NodeKind.Transfer, source == value ? "return " + Text(value) : Text(source), source);
+            Connect(destination, end);
+            break;
+        }
+        return Expression(value, destination);
     }
 
     private string Statement(Node statement, string next, string? breakTarget, string? continueTarget)
@@ -120,9 +132,7 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
                         Statement(conditional.Consequent, next, breakTarget, continueTarget),
                         conditional.Alternate is { } alternate ? Statement(alternate, next, breakTarget, continueTarget) : next);
                 case ReturnStatement returning:
-                    var returnNode = Add(NodeKind.Transfer, Text(returning), returning);
-                    Connect(returnNode, end);
-                    return returning.Argument is { } value ? Expression(value, returnNode) : returnNode;
+                    return Return(returning.Argument, returning);
                 case ThrowStatement throwing:
                     var throwNode = Add(NodeKind.Exception, Text(throwing), throwing);
                     MarkPartial("JavaScriptの例外伝播先はこの図では解決しません。");

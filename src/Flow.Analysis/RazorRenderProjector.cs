@@ -28,10 +28,11 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     public string? Project(SourceRange pageSource, IReadOnlyList<StatementSyntax>? selectedControls = null,
         string? sharedStart = null)
     {
+        var initialCount = nodes.Count;
         var first = selectedControls is null
             ? Visit(document.ServerCode, End, null, null)
             : ProjectSelected(selectedControls);
-        if (first == End) return null;
+        if (first == End && nodes.Count == initialCount) return null;
         var start = sharedStart ?? Start;
         if (sharedStart is null)
             nodes.Add(new FlowNode(start, NodeKind.Start, "サーバー側描画", pageSource));
@@ -71,7 +72,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         token.ThrowIfCancellationRequested();
         if (IsExcluded(statement.Span)) return next;
         if (statement is BlockSyntax block) return Sequence(block.Statements, next, breakTo, continueTo);
-        if (statement is ReturnStatementSyntax) return Transfer("return", End);
+        if (statement is ReturnStatementSyntax returning)
+            return TransferMarkers.ReturnCallsFunction(returning.Expression, token) ? Transfer(returning.ToString(), End) : End;
         if (statement is ThrowStatementSyntax) return Transfer("throw", End);
         if (statement is GotoStatementSyntax)
             return Node("boundary", NodeKind.Transfer, "goto の移動先は解析対象外", statement);

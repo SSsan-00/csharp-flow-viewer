@@ -271,7 +271,7 @@ public sealed class RazorScriptRenderingTests
             {
                 <text>console.log(value);</text>
             }
-            function reload() { return value; }
+            function reload() { return Number(value); }
             </script>
             """.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", newline, StringComparison.Ordinal);
         var page = new RazorSourceFile(source, Path.GetFullPath("ScriptAsi.cshtml"));
@@ -293,8 +293,8 @@ public sealed class RazorScriptRenderingTests
         Assert.AreEqual("JS断片の終了", Next(init, emitted).Label);
         Assert.IsTrue(init.IsPartial);
         Assert.DoesNotContain(notice => notice.Contains("独立したJavaScript文として確定できません", StringComparison.Ordinal), page.Notices);
-        var returned = Assert.ContainsSingle(page.Analyze(target.Id).Nodes.Where(node => node.Label == "return value;"));
-        Assert.AreEqual(source.IndexOf("return value;", StringComparison.Ordinal), returned.Source!.Offset);
+        var returned = Assert.ContainsSingle(page.Analyze(target.Id).Nodes.Where(node => node.Label == "return Number(value);"));
+        Assert.AreEqual(source.IndexOf("return Number(value);", StringComparison.Ordinal), returned.Source!.Offset);
         Assert.AreEqual(8, returned.Source.Line);
     }
 
@@ -492,7 +492,7 @@ public sealed class RazorScriptRenderingTests
         Assert.AreEqual("run()", run.Label);
         Assert.AreEqual("run()", Slice(source, run.Source!));
         Assert.AreEqual(page.Entries.Single(entry => entry.Name == "run").Id, run.TargetMethod);
-        Assert.AreEqual("ready コールバック終了", Next(flow, Next(flow, run)).Label);
+        Assert.AreEqual("ready コールバック終了", Next(flow, run).Label);
         Assert.AreEqual("fallback()", Next(flow, ready, "False").Label);
         Assert.AreEqual(page.Entries.Single(entry => entry.Name.StartsWith("無名関数 L3", StringComparison.Ordinal)).Id,
             registration.TargetMethod);

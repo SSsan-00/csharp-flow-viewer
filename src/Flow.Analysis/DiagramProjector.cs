@@ -255,9 +255,15 @@ internal sealed class DiagramProjector(ControlFlowGraph graph, TransferMarkers m
                     destination = GetBlock(new State(next.Ordinal, ContextAt(context, next.EnclosingRegion)));
                     foreach (var region in branch.FinallyRegions.Reverse())
                         destination = RunFinally(region, destination, ContextAt(context, region.EnclosingRegion));
-                    if (branch.Semantics == ControlFlowBranchSemantics.Return)
-                        destination = Prepend(new Visible(NodeKind.Transfer, "return",
-                            TransferSource(block.BranchValue, SyntaxKind.ReturnStatement) ?? source), destination, reachable);
+                    if (branch.Semantics == ControlFlowBranchSemantics.Return && block.BranchValue is { } value)
+                    {
+                        var statement = value.Syntax.AncestorsAndSelf()
+                            .TakeWhile(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+                            .OfType<ReturnStatementSyntax>().FirstOrDefault();
+                        if (TransferMarkers.ReturnCallsFunction(statement?.Expression ?? value.Syntax as ExpressionSyntax, token, markers.Model))
+                            destination = Prepend(new Visible(NodeKind.Transfer, "return",
+                                statement is null ? source : range(markers.OriginalSpan(statement.Span))), destination, reachable);
+                    }
                     return destination;
                 }
                 break;
