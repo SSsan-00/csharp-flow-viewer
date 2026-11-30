@@ -159,9 +159,14 @@ public partial class MainWindow
         if (AnnotationKey is not { } key) return;
         var dialog = new OpenFileDialog { Filter = "JSON (*.json)|*.json" };
         if (dialog.ShowDialog(this) != true) return;
+        ImportAnnotationsFromFile(key, dialog.FileName);
+    }
+
+    private void ImportAnnotationsFromFile(string key, string path)
+    {
         try
         {
-            var file = JsonSerializer.Deserialize<AnnotationFile>(File.ReadAllText(dialog.FileName));
+            var file = JsonSerializer.Deserialize<AnnotationFile>(File.ReadAllText(path));
             if (file is not { Version: 1, Annotations: { Marked: { } marked, GrayRoots: { } roots } }
                 || marked.Any(id => string.IsNullOrEmpty(id)) || roots.Any(id => string.IsNullOrEmpty(id)))
             {
