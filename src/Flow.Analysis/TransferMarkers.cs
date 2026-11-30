@@ -29,7 +29,7 @@ internal sealed class TransferMarkers
     {
         var statements = declaration.DescendantNodes(node => node == declaration ||
             node is not (LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax))
-            .OfType<StatementSyntax>().Where(statement => statement is BreakStatementSyntax or ContinueStatementSyntax
+            .OfType<StatementSyntax>().Where(statement => statement is ContinueStatementSyntax
                 or ReturnStatementSyntax { Expression: null } or ThrowStatementSyntax { Expression: null }).ToArray();
         if (statements.Length == 0)
             return new TransferMarkers(model, declaration, null, []);
@@ -57,7 +57,6 @@ internal sealed class TransferMarkers
         var helper = CSharpSyntaxTree.ParseText($$"""
             internal static class {{name}}
             {
-                public static void BreakStatement() {}
                 public static void ContinueStatement() {}
                 public static void ReturnStatement() {}
                 public static void ThrowStatement() {}

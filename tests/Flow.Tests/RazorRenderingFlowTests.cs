@@ -107,7 +107,7 @@ public sealed class RazorRenderingFlowTests
     }
 
     [TestMethod]
-    public void ForAndNestedIfShowBreakContinueAndFalseExit()
+    public void ForAndNestedIfShowContinueAndLinkBreakDirectlyToExit()
     {
         var page = new RazorSourceFile("""
             @page
@@ -120,6 +120,7 @@ public sealed class RazorRenderingFlowTests
                 if (Model.Stop(index))
                 {
                     break;
+                    <em>unreachable</em>
                 }
                 <p>@index</p>
             }
@@ -134,7 +135,9 @@ public sealed class RazorRenderingFlowTests
         Assert.AreEqual(skip, Next(graph, loop, "True"));
         Assert.AreEqual(stop, Next(graph, skip, "False"));
         Assert.AreEqual(loop, Next(graph, Next(graph, skip, "True")));
-        Assert.AreEqual(end, Next(graph, Next(graph, stop, "True")));
+        Assert.AreEqual(end, Next(graph, stop, "True"));
+        Assert.DoesNotContain(node => node.Label == "break", graph.Nodes);
+        Assert.IsFalse(graph.Nodes.Single(node => node.Label.Contains("<em>unreachable</em>", StringComparison.Ordinal)).IsReachable);
         var drawn = Next(graph, stop, "False");
         StringAssert.Contains(drawn.Label, "<p>");
         Assert.AreEqual(loop, Next(graph, drawn));
@@ -166,7 +169,7 @@ public sealed class RazorRenderingFlowTests
         var touch = Next(graph, increment);
         Assert.AreEqual(("Next(i)", "Touch(j)"), (increment.Label, touch.Label));
         Assert.AreEqual(loop, Next(graph, touch));
-        Assert.AreEqual(Next(graph, loop, "False"), Next(graph, Next(graph, stop, "True")));
+        Assert.AreEqual(Next(graph, loop, "False"), Next(graph, stop, "True"));
         var draw = Next(graph, stop, "False");
         Assert.AreEqual(increment, Next(graph, draw));
         var browser = Next(graph, draw, "この描画経路のイベント候補");
@@ -213,8 +216,9 @@ public sealed class RazorRenderingFlowTests
         var uiEvent = Next(graph, first, "この描画経路のイベント候補");
         Assert.IsNotNull(uiEvent.TargetMethod);
         StringAssert.Contains(uiEvent.Label, "#first");
-        Assert.AreEqual("break", Next(graph, first).Label);
-        Assert.AreEqual("break", Next(graph, fallback).Label);
+        Assert.DoesNotContain(node => node.Label == "break", graph.Nodes);
+        Assert.AreEqual(NodeKind.End, Next(graph, first).Kind);
+        Assert.AreEqual(Next(graph, first), Next(graph, fallback));
         Assert.DoesNotContain(node => node.Label.Contains("window.ready", StringComparison.Ordinal), graph.Nodes);
         Assert.Contains(node => node.Label.Contains("window.ready", StringComparison.Ordinal), page.Analyze(page.Entries.Single(entry => entry.Name == "go").Id).Nodes);
     }

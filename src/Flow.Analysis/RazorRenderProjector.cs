@@ -81,7 +81,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             edges.Add(new FlowEdge(boundary, next, "通常完了した場合"));
             return boundary;
         }
-        if (statement is BreakStatementSyntax && breakTo is not null) return Transfer("break", breakTo);
+        if (statement is BreakStatementSyntax && breakTo is not null) return breakTo;
         if (statement is ContinueStatementSyntax && continueTo is not null) return Transfer("continue", continueTo);
 
         if (!IsControl(statement)) return next;

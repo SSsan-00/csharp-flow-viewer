@@ -129,10 +129,8 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
                     Connect(throwNode, end, "例外");
                     return Expression(throwing.Argument, throwNode);
                 case BreakStatement { Label: null }:
-                    var breaking = Add(NodeKind.Transfer, "break", statement);
-                    Connect(breaking, breakTarget ?? end);
                     if (breakTarget is null) MarkPartial("breakの移動先を解決できません。");
-                    return breaking;
+                    return breakTarget ?? end;
                 case ContinueStatement { Label: null }:
                     var continuing = Add(NodeKind.Transfer, "continue", statement);
                     Connect(continuing, continueTarget ?? end);

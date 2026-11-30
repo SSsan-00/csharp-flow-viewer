@@ -14,6 +14,30 @@ public sealed class RazorJavaScriptTests
             new SourceRange(prefix.Length, code.Length, 1 + prefix.Count(ch => ch == '\n'), PagePath))]);
 
     [TestMethod]
+    public void SwitchBreakAndLoopBreakLinkToTheirOwnContinuation()
+    {
+        var source = Parse("""
+            function run(more, choice, stop) {
+                while (more) {
+                    switch (choice) { case 1: first(); break; default: other(); }
+                    if (stop) break;
+                    repeat();
+                }
+                done();
+            }
+            """);
+        var graph = source.Analyze(source.Entries.Single(entry => entry.Name == "run").Id);
+        Assert.DoesNotContain(node => node.Label == "break", graph.Nodes);
+        var guard = graph.Nodes.Single(node => node.Label == "stop");
+        var done = graph.Nodes.Single(node => node.Label == "done()");
+        var repeat = graph.Nodes.Single(node => node.Label == "repeat()");
+        var first = graph.Nodes.Single(node => node.Label == "first()");
+        Assert.Contains(new FlowEdge(first.Id, guard.Id), graph.Edges);
+        Assert.Contains(new FlowEdge(guard.Id, done.Id, "True"), graph.Edges);
+        Assert.Contains(new FlowEdge(guard.Id, repeat.Id, "False"), graph.Edges);
+    }
+
+    [TestMethod]
     public void ChangeRegistrationsIncludeNativeJQueryAndLegacyForms()
     {
         var source = Parse("""

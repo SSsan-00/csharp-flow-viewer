@@ -78,6 +78,27 @@ public sealed class RazorGeneratedLoopTests
     }
 
     [TestMethod]
+    public void GeneratedJavaScriptKeepsItsExitAndLoopBodySeparateWithoutABreakNode()
+    {
+        var page = Page("""
+            <text>
+            while (enabled) {
+                if (stop) break;
+                apply();
+            }
+            finish();
+            </text>
+            """);
+        var graph = Ready(page);
+        var stop = graph.Nodes.Single(node => node.Label == "stop");
+        var done = Next(graph, stop, "True");
+        var apply = Next(graph, stop, "False");
+        Assert.AreEqual(("finish()", "apply()"), (done.Label, apply.Label));
+        Assert.AreEqual(page.Entries.Single(entry => entry.Name == "finish").Id, done.TargetMethod);
+        Assert.DoesNotContain(node => node.Label == "break", graph.Nodes);
+    }
+
+    [TestMethod]
     public void UnknownGeneratedConditionDoesNotTakeThePlaceholdersBranch()
     {
         var page = Page("""

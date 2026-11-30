@@ -622,7 +622,9 @@ public sealed class AnalysisTests(TestContext testContext)
         StringAssert.Contains(Next(result, transfers[1]).Label, "MoveNext()");
         Assert.AreEqual("Demo.Check()", Next(result, transfers[2]).Label);
         Assert.AreEqual("Demo.Check()", Next(result, transfers[3]).Label);
-        StringAssert.Contains(Next(result, Single(result, "break")).Label, "GetEnumerator()");
+        Assert.DoesNotContain(node => node.Label == "break", result.Nodes);
+        var stop = result.Nodes.Where(node => node.Label == "Demo.Stop()").OrderBy(node => node.Source!.Offset).First();
+        StringAssert.Contains(Next(result, Next(result, stop), "True").Label, "GetEnumerator()");
         Assert.AreEqual("End", Next(result, Single(result, "return")).Label);
     }
 
@@ -655,8 +657,8 @@ public sealed class AnalysisTests(TestContext testContext)
                 void EndLoop() {}
             }
             """));
-        Assert.AreEqual("Demo.Tail()", Next(result, Next(result, Single(result, "Demo.One()"))).Label);
-        Assert.AreEqual("Demo.Tail()", Next(result, Next(result, Single(result, "Demo.Other()"))).Label);
+        Assert.AreEqual("Demo.Tail()", Next(result, Single(result, "Demo.One()")).Label);
+        Assert.AreEqual("Demo.Tail()", Next(result, Single(result, "Demo.Other()")).Label);
         Assert.AreEqual("Demo.Again()", Next(result, Next(result, Single(result, "Demo.Two()"))).Label);
         Assert.AreEqual("Demo.EndLoop()", Next(result, Next(result, Single(result, "Demo.Again()")), "False").Label);
         var guard = Next(result, Single(result, "Demo.Check()"));
@@ -830,7 +832,7 @@ public sealed class AnalysisTests(TestContext testContext)
             """));
 
         StringAssert.Contains(Next(result, Single(result, "continue")).Label, moveNext);
-        Assert.AreEqual("Demo.After()", Next(result, Single(result, "break")).Label);
+        Assert.AreEqual("Demo.After()", Next(result, Single(result, "stop"), "True").Label);
         var returnPath = PathFrom(result, Single(result, "return")).ToArray();
         CollectionAssert.AreEqual(new[] { "return", "finally", "IDisposable.Dispose()", "End" },
             returnPath.Select(node => node.Label).ToArray());
