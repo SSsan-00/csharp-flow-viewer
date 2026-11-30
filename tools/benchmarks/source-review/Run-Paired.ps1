@@ -14,6 +14,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:MSBUILD_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
 $env:DOTNET_NOLOGO = '1'
 $env:CFV_REVIEW_DETAIL = if ($Detailed) {'1'} else {'0'}
 $Fixtures=(Resolve-Path -LiteralPath $Fixtures).Path
@@ -43,11 +45,11 @@ try {
     if ($LASTEXITCODE -ne 0 -or $sdk -notmatch '^9\.') { throw 'The pinned fixture SDK must resolve to .NET 9.' }
     $power=powercfg.exe /getactivescheme
     $pScheme=([regex]::Match(($power -join ' '),'[a-fA-F0-9-]{36}')).Value
-    $os=Get-CimInstance Win32_OperatingSystem
+    $os=Get-CimInstance -ErrorAction SilentlyContinue Win32_OperatingSystem
     $meta=[ordered]@{
         dateUtc=(Get-Date).ToUniversalTime().ToString('o'); sdk=$sdk; runtimes=@(dotnet --list-runtimes)
-        os=$os.Caption; osVersion=$os.Version; build=$os.BuildNumber; cpu=@((Get-CimInstance Win32_Processor).Name)
-        ramBytes=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory; powerScheme=$pScheme; cases=$Cases
+        os=$os.Caption; osVersion=$os.Version; build=$os.BuildNumber; cpu=@((Get-CimInstance -ErrorAction SilentlyContinue Win32_Processor).Name)
+        ramBytes=(Get-CimInstance -ErrorAction SilentlyContinue Win32_ComputerSystem).TotalPhysicalMemory; powerScheme=$pScheme; cases=$Cases
         rounds=$Rounds; warmup=$Warmup; clicks=$Clicks; density=$Density
         coldDefinition='Fresh WPF process and empty application caches; OS filesystem caches are not flushed.'
         ui='Offscreen WPF/AvalonEdit, dark theme, native list fallback; no WebView2.'
@@ -61,7 +63,7 @@ try {
             $case=$Cases[($index+$round-1)%$Cases.Length]
             foreach($arm in $arms) {
                 $start=(Get-Date).ToUniversalTime()
-                $cpu=(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
+                $cpu=(Get-CimInstance -ErrorAction SilentlyContinue Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
                 $result=dotnet $arm.probe measure $Fixtures $case $Clicks $Warmup 1 $arm.sha $Density
                 if ($LASTEXITCODE -ne 0) { throw "$($arm.label) case '$case', paired round $round failed." }
                 $sample=$result | ConvertFrom-Json

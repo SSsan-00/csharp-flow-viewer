@@ -26,7 +26,8 @@ function Timed([object[]]$rows) {
                 $m[$name]=Stats @($rows | ForEach-Object { [long]$_.counters.$name })
             }; $m
         }
-        phasesMs=$phaseTimes; cpuAtStartPercent=Stats @($rows|ForEach-Object cpuAtStart|Where-Object {$null -ne $_})
+        phasesMs=$phaseTimes; systemCpuPercent=Stats @($rows|ForEach-Object {$_.systemCpuPercent}|Where-Object {$null -ne $_})
+        cpuAtStartPercent=Stats @($rows|ForEach-Object {$_.cpuAtStart}|Where-Object {$null -ne $_})
         csharpWarmEntriesVisited=if($rows[0].selected -in @('csharp','small','giant') -and $rows[0].counters.PSObject.Properties['review-entry-visit']) { Stats $jumps.CSharpNavigationEntryVisits }
         gcCollectionsPerProcess=@($rows | ForEach-Object { ,$_.memory.Gc })
         loadProjectMs=Stats $rows.projectMs; parseMs=Stats $rows.parseMs; sourceInteractiveMs=Stats $rows.interactiveMs

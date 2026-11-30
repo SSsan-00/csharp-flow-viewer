@@ -27,6 +27,8 @@ internal static class Program
     {
         try
         {
+            Environment.SetEnvironmentVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1");
+            Environment.SetEnvironmentVariable("MSBUILD_TELEMETRY_OPTOUT", "1");
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ja-JP");
             if (args is ["generate", var directory])
@@ -83,6 +85,7 @@ internal static class Program
             throw new InvalidDataException("Product assembly informational version does not identify the requested commit: "
                 + string.Join(", ", products.Select(p => $"{p.name}={p.version}")));
         var probeSha256 = Convert.ToHexString(ReadHash(typeof(Program).Assembly.Location));
+        var cpuStart = CpuTimes();
         var start = Stopwatch.GetTimestamp();
         using var project = await ProjectLoader.OpenAsync(Path.Combine(root, "Synthetic.csproj"), new("Release", "net9.0"), token);
         var projectMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -175,6 +178,10 @@ internal static class Program
                 for (int i = 0; i < clicks; i++) warm.Add(await Replay(i,repeat));
             var warmAllocated = GC.GetTotalAllocatedBytes(precise:true) - warmAllocStart;
             using var process = Process.GetCurrentProcess();
+            var cpuEnd = CpuTimes();
+            double? systemCpuPercent = cpuStart.HasValue && cpuEnd.HasValue && cpuEnd.Value.Total > cpuStart.Value.Total
+                ? 100.0 * (1.0 - (double)(cpuEnd.Value.Idle - cpuStart.Value.Idle) / (cpuEnd.Value.Total - cpuStart.Value.Total))
+                : null;
             var memory = new { process.PeakWorkingSet64, ManagedHeapBytes=GC.GetTotalMemory(false),
                 Gc=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray(), System.Runtime.GCSettings.IsServerGC,
                 latencyMode=System.Runtime.GCSettings.LatencyMode.ToString(), processCpuMs=process.TotalProcessorTime.TotalMilliseconds };
@@ -183,7 +190,7 @@ internal static class Program
 
             return new
             {
-                schema = 2, detailed=Detailed, sha, products, probeSha256, clicks, warmup, series, warmPhaseStart,
+                schema = 2, systemCpuPercent, detailed=Detailed, sha, products, probeSha256, clicks, warmup, series, warmPhaseStart,
                 counters=events.Counters, selected, fixture.Lines, fixture.Sha256, seed=Fixtures.Seed, sourceLength = editor.Document.TextLength,
                 density, savedSha, roots, savedGroups=groups.Count, paintRanges=painted.Length, painted, entries=entries.Count, reviewedEntries,
                 graphCandidateOccurrences=candidates, projectMs, parseMs, interactiveMs, reviewCoverageAndPaintMs=coverageMs,
@@ -287,6 +294,14 @@ internal static class Program
         void Set(string name, object? value) => WindowType.GetField(name,Members)!.SetValue(window,value);
         object? Invoke(string name, params object?[] args) => WindowType.GetMethod(name,Members)!.Invoke(window,args);
     }
+
+    // Windows FILETIME is a 64-bit count of 100 ns ticks; kernel time includes idle.
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+
+    private static (long Idle, long Total)? CpuTimes() =>
+        GetSystemTimes(out var idle, out var kernel, out var user) ? (idle, kernel + user) : null;
 
     private static byte[] ReadHash(string path)
     {

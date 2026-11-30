@@ -12,6 +12,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:MSBUILD_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
 $env:DOTNET_NOLOGO = '1'
 $env:CFV_REVIEW_DETAIL = if ($Detailed) {'1'} else {'0'}
 $repo=(Resolve-Path -LiteralPath $ViewerRoot).Path
@@ -47,8 +49,8 @@ try {
         products=@(Get-ChildItem -LiteralPath $binary -Filter '*.dll' | Where-Object { $_.Name -eq 'csharp-flow-viewer.dll' -or $_.Name -like 'Flow.*.dll' } |
             ForEach-Object { [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash} })
         sha=$sha; sdk=$sdk; dateUtc=(Get-Date).ToUniversalTime().ToString('o'); density=$Density
-        cpu=@((Get-CimInstance Win32_Processor).Name); ramBytes=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
-        power=((& powercfg.exe /getactivescheme) -join ' '); cpuAtStart=(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
+        cpu=@((Get-CimInstance -ErrorAction SilentlyContinue Win32_Processor).Name); ramBytes=(Get-CimInstance -ErrorAction SilentlyContinue Win32_ComputerSystem).TotalPhysicalMemory
+        power=((& powercfg.exe /getactivescheme) -join ' '); cpuAtStart=(Get-CimInstance -ErrorAction SilentlyContinue Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
         hostSha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash
     }
     $hostInfo | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $Output 'host.json') -Encoding utf8NoBOM
