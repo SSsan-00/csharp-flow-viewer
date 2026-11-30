@@ -215,6 +215,15 @@
           <Border Style="{StaticResource PanelHeader}">
             <DockPanel>
               <TextBlock x:Name="SourceLanguage" DockPanel.Dock="Left" Text="C#" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" Margin="0,0,9,0" VerticalAlignment="Center"/>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                <TextBlock Text="未確認" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Button x:Name="PreviousUnannotatedButton" Content="↑" MinWidth="25" Padding="4,1"
+                        Click="JumpUnannotated" ToolTip="このファイルの前の未確認ノードへ移動"
+                        AutomationProperties.Name="前の未確認ノードへ移動" IsEnabled="False"/>
+                <Button x:Name="NextUnannotatedButton" Content="↓" MinWidth="25" Padding="4,1"
+                        Click="JumpUnannotated" ToolTip="このファイルの次の未確認ノードへ移動"
+                        AutomationProperties.Name="次の未確認ノードへ移動" IsEnabled="False"/>
+              </StackPanel>
               <Button x:Name="JumpBracketButton" DockPanel.Dock="Right" Content="対応括弧へ" Click="JumpBracket"
                       ToolTip="カーソルの位置か直前の括弧の相手へ移動 (Ctrl+])" IsEnabled="False" Margin="8,0,0,0"/>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

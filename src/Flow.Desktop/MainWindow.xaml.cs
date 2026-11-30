@@ -233,6 +233,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() != true) return;
         excludedCalls = dialog.ExcludedCalls;
         flowCache.Clear();
+        unannotatedEntries.Clear();
         if (method is { } current)
             await AnalyzeMethodAsync(current);
         else
@@ -304,6 +305,7 @@ public partial class MainWindow : Window
         SaveFileState();
         fileStatePath = null;
         annotationHistory.Clear();
+        unannotatedEntries.Clear();
         source = null;
         razorSource = null;
         javaScriptSource = null;
@@ -666,6 +668,7 @@ public partial class MainWindow : Window
         BackButton.IsEnabled = !busy && CanFindCaller;
         FollowButton.IsEnabled = !busy && selectedNode is { } node && CanFollow(node);
         JumpBracketButton.IsEnabled = !busy && sourceBrackets.Count > 0;
+        PreviousUnannotatedButton.IsEnabled = NextUnannotatedButton.IsEnabled = !busy && CurrentEntries.Count > 0;
         ListButton.Content = showList ? "図" : "一覧";
         ListButton.IsEnabled = hasGraph && ready && !previewUnavailable;
         AnnotationsButton.IsEnabled = hasGraph && !busy;
