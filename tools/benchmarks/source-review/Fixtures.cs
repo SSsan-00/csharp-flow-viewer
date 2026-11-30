@@ -8,12 +8,14 @@ internal sealed record SourceFixture(string Case, string Path, int Lines, string
 internal static class Fixtures
 {
     public const int Seed = 61;
+    private const string OfflineNuGet = "<configuration><packageSources><clear /></packageSources></configuration>";
 
     public static void Generate(string root)
     {
         if (Directory.Exists(root)) throw new InvalidOperationException("Choose a fresh fixture directory.");
         Directory.CreateDirectory(Path.Combine(root,"Pages"));
         Directory.CreateDirectory(Path.Combine(root,"wwwroot"));
+        File.WriteAllText(Path.Combine(root, "NuGet.Config"), OfflineNuGet);
         File.WriteAllText(Path.Combine(root,"Synthetic.csproj"), """
             <Project Sdk="Microsoft.NET.Sdk.Web">
               <PropertyGroup>
@@ -218,6 +220,9 @@ internal static class Fixtures
 
     public static SourceFixture Read(string root,string name)
     {
+        var config = Path.Combine(root, "NuGet.Config");
+        if (!File.Exists(config) || File.ReadAllText(config).Trim() != OfflineNuGet)
+            throw new InvalidDataException("Regenerate the isolated synthetic fixture (expected its offline NuGet.Config).");
         var manifest=JsonSerializer.Deserialize<SourceFixture[]>(File.ReadAllText(Path.Combine(root,"manifest.json")))!;
         var fixture=manifest.Single(item=>item.Case==name);
         var bytes=File.ReadAllBytes(Path.Combine(root,fixture.Path));

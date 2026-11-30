@@ -90,18 +90,38 @@ internal static class ReviewSmoke
             review.GetType().GetProperty("Snapshot")!.SetValue(review, replacement);
             return (replacement, () => source.GetType().GetMethod("SetResult")!.Invoke(source, [result]));
         }
-        void FailNextEntryRead()
+        Action FailNextEntryRead(int? selected = null)
         {
             var review = Review();
             var entries = (IDictionary)Read(review, "Entries")!;
             var pending = (IDictionary)Read(review, "Pending")!;
-            var id = entries.Keys.Cast<int>().First();
+            var id = selected ?? entries.Keys.Cast<int>().First();
             var entryType = entries[id]!.GetType();
             entries.Remove(id);
             var factory = typeof(Task).GetMethods().Single(method => method.Name == nameof(Task.FromException) && method.IsGenericMethod);
             pending.Add(id, factory.MakeGenericMethod(entryType).Invoke(null,
                 [new InvalidOperationException("Intentional failed-analysis control")]));
             review.GetType().GetProperty("Snapshot")!.SetValue(review, null);
+            return () => pending.Remove(id); // The synthetic producer owns this slot.
+        }
+
+        (Task Gate, Action Release) HoldEntry(int id)
+        {
+            var review = Review();
+            var entries = (IDictionary)Read(review, "Entries")!;
+            var pending = (IDictionary)Read(review, "Pending")!;
+            var result = entries[id]!;
+            var source = Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(result.GetType()),
+                [TaskCreationOptions.RunContinuationsAsynchronously])!;
+            var gate = (Task)Read(source, "Task")!;
+            entries.Remove(id);
+            pending.Add(id, gate);
+            review.GetType().GetProperty("Snapshot")!.SetValue(review, null);
+            return (gate, () =>
+            {
+                pending.Remove(id);
+                source.GetType().GetMethod("SetResult")!.Invoke(source, [result]);
+            });
         }
 
         try
@@ -138,8 +158,10 @@ internal static class ReviewSmoke
             AtStart();
             Click(next);
             Check(Field<bool>("busy") && !PendingTask(held).IsCompleted, "cold jump waits for shared revision");
+            var cancelAt = Stopwatch.GetTimestamp();
             Click(cancel);
             Idle();
+            Console.WriteLine($"Cancellation (button to WPF idle, held aggregate): {Stopwatch.GetElapsedTime(cancelAt).TotalMilliseconds:F3} ms");
             Check(editor.SelectionStart == 0 && editor.SelectionLength == 0 && status.Text.Contains("中断"),
                 "cancel releases the WPF operation, preserving editor");
             Check(!PendingTask(held).IsCompleted && ReferenceEquals(held, Work()), "canceling one waiter does not cancel shared coverage work");
@@ -175,29 +197,84 @@ internal static class ReviewSmoke
             Check(PendingTask(caretStale).IsCompleted && editor.SelectionStart == 1 && editor.SelectionLength == 0,
                 "changing caret while waiting cancels applying the old search");
 
-            FailNextEntryRead();
+            var expectedLabel = label.Text;
+            var releaseFailure = FailNextEntryRead();
             AtStart();
             Click(next);
             Idle();
+            releaseFailure();
             Check(editor.SelectionLength == 0 && status.Text.Contains("完了できません"), "hard analysis failure may not use an incomplete index to jump");
-            FailNextEntryRead();
+            releaseFailure = FailNextEntryRead();
             Call("UpdateReviewCoverage", Review());
             Wait(() => !(bool)Read(Review(), "Updating")!, "failed entry reports partial coverage");
+            releaseFailure();
             Check(Work() is null && !label.Text.Contains('%') && label.ToolTip.ToString()!.Contains("部分解析"),
                 "failed analysis is reported as incomplete and never cached as completed coverage");
             Click(next);
             Idle();
             Check(editor.SelectionLength > 0, "hard analysis failure invalidates the result and supports retry");
 
+            // At EOF the navigation consumer cannot change diagrams or repaint as a side effect of selection.
+            Switch("Alpha");
+            var expectedPaint = Paint();
+            Check(expectedPaint.Length > 0, "valid marked range captured before restore");
+            var alpha = original.Entries.Single(entry => entry.Name == "Alpha");
+            var beta = original.Entries.Single(entry => entry.Name == "Beta");
+            var groups = Field<IDictionary>("sourceAnnotationGroups");
+            groups.Remove(alphaKey);
+            Call("RefreshSourceAnnotations");
+            var keys = (HashSet<string>)Read(Review(), "SavedPaintKeys")!;
+            keys.Add(alphaKey);
+            keys.Add("absent from all current diagrams");
+            releaseFailure = FailNextEntryRead(alpha.Id);
+            Call("UpdateReviewCoverage", Review());
+            Wait(() => !(bool)Read(Review(), "Updating")!, "failed restore completed");
+            releaseFailure();
+            Check(Work() is null && Paint() == "" && !label.Text.Contains('%'), "failure leaves incomplete coverage and no invented saved range");
+            editor.Select(editor.Document.TextLength, 0);
+            Click(next);
+            Idle();
+            var outcomes = new List<(bool Passed, string Invariant)> {
+                (label.Text == expectedLabel, "navigation recovery publishes complete coverage"),
+                (Paint() == expectedPaint, "navigation recovery publishes exact paint despite unmatched saved key")
+            };
+
+            // The real aggregate is blocked inside its entry loop, not replaced by a completed fake result.
+            var (gate, releaseEntry) = HoldEntry(beta.Id);
+            Call("UpdateReviewCoverage", Review());
+            var first = PendingTask(Work());
+            Check(!first.IsCompleted && !gate.IsCompleted, "aggregate is suspended on shared entry work");
+            using var waiting = new CancellationTokenSource();
+            var waiter = (Task)Call("ReadReviewSnapshotAsync", Review(), Field<long>("annotationRevision"), waiting.Token)!;
+            waiting.Cancel();
+            Wait(() => waiter.IsCompleted, "waiter cancellation");
+            outcomes.Add((waiter.IsCanceled && !first.IsCompleted && !gate.IsCompleted, "waiter cancellation leaves aggregate and entry alive"));
+            Annotate(a, "mark");
+            var timer = Stopwatch.StartNew();
+            while (!first.IsCompleted && timer.Elapsed < TimeSpan.FromSeconds(3)) Pump();
+            outcomes.Add((first.IsCompleted && !gate.IsCompleted, "obsolete revision stops before shared entry is released"));
+            releaseEntry();
+            Reviewed();
+            Check(!ReferenceEquals(first, PendingTask(Work())), "new revision completed independently of obsolete aggregate");
+            Annotate(a, "mark");
+            Reviewed();
+            foreach (var (passed, invariant) in outcomes)
+                Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {invariant}");
+            Check(outcomes.All(item => item.Passed), "recovery and lifetime invariants");
+
             var saved = (FileViewState)Call("CaptureFileState")!;
             saved.Write(statePath);
             var other = new ProjectFile(null, "Other.cshtml", file.Path + ".other.cshtml");
-            var (_, finishOldFile) = HoldCompletedSnapshot();
+            var (oldFileGate, finishOldFile) = HoldEntry(alpha.Id);
+            Call("UpdateReviewCoverage", Review());
+            var oldFileBuild = PendingTask(Work());
+            Check(!oldFileBuild.IsCompleted, "file switch begins with real aggregate suspended at an entry");
             AtStart();
             Click(next);
             Call("ResetFile", false);
             Open(other, new RazorSourceFile(fixture, other.Path));
             Reviewed();
+            Check(oldFileBuild.IsCompleted && !oldFileGate.IsCompleted, "reset releases old aggregate without waiting for a late entry");
             finishOldFile();
             Idle();
             Check(Paint() == "" && label.Text.Contains("0/") && editor.SelectionLength == 0,
@@ -218,6 +295,30 @@ internal static class ReviewSmoke
             Reviewed();
             Check(!ReferenceEquals(settingsStale, Review()) && Paint().Length > 0,
                 "review-generation reset (tracking-settings path) rebuilds without using old generation");
+
+            Call("ResetFile", false);
+            var csFile = new ProjectFile(null, "Fixture.cs", file.Path + ".cs");
+            var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(
+                "class Fixture { void Alpha() { Beta(); } void Beta() { Alpha(); } }", path: csFile.Path);
+            var cs = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("Fixture", [tree],
+                [Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+            var parsed = new SourceFile(cs.GetSemanticModel(tree));
+            var loaded = Activator.CreateInstance(type.GetNestedType("LoadedSource", Member)!, [parsed, null, null, null])!;
+            Call("ApplyLoadedFile", csFile, loaded, statePath, null);
+            Set("fileStatePath", null);
+            Reviewed();
+            var csLabel = label.Text;
+            var firstMethod = parsed.Methods.OrderBy(entry => entry.Source.Offset).First();
+            releaseFailure = FailNextEntryRead(firstMethod.Id);
+            Call("UpdateReviewCoverage", Review());
+            Wait(() => !(bool)Read(Review(), "Updating")!, "C# partial result");
+            releaseFailure();
+            Check(!label.Text.Contains('%') && Work() is null, "C# failure is not a complete index");
+            AtStart();
+            Click(next);
+            Idle();
+            Reviewed();
+            Check(label.Text == csLabel && editor.SelectionLength > 0, "pruned C# search also restores complete file coverage on entry recovery");
         }
         finally
         {

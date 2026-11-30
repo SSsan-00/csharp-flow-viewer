@@ -25,10 +25,13 @@ public partial class MainWindow
         AnnotationKey = method is { } entry ? BuildAnnotationKey(SourceTitle.Text, entry, mermaid) : null;
     }
 
-    private static string? BuildAnnotationKey(string title, Flow.Analysis.MethodEntry entry, string? graph) => graph is not null
-        ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{title}\n{entry.Signature}\n{entry.Source.Offset}\n{graph}")))
-        : null;
+    private static string? BuildAnnotationKey(string title, Flow.Analysis.MethodEntry entry, string? graph)
+    {
+        if (graph is null) return null;
+        using var timing = FlowTiming.Log.Measure("annotation-key");
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{title}\n{entry.Signature}\n{entry.Source.Offset}\n{graph}")));
+    }
 
     private void OpenAnnotationsMenu(object sender, RoutedEventArgs args)
     {
@@ -156,9 +159,14 @@ public partial class MainWindow
         if (AnnotationKey is not { } key) return;
         var dialog = new OpenFileDialog { Filter = "JSON (*.json)|*.json" };
         if (dialog.ShowDialog(this) != true) return;
+        ImportAnnotationsFromFile(key, dialog.FileName);
+    }
+
+    private void ImportAnnotationsFromFile(string key, string path)
+    {
         try
         {
-            var file = JsonSerializer.Deserialize<AnnotationFile>(File.ReadAllText(dialog.FileName));
+            var file = JsonSerializer.Deserialize<AnnotationFile>(File.ReadAllText(path));
             if (file is not { Version: 1, Annotations: { Marked: { } marked, GrayRoots: { } roots } }
                 || marked.Any(id => string.IsNullOrEmpty(id)) || roots.Any(id => string.IsNullOrEmpty(id)))
             {

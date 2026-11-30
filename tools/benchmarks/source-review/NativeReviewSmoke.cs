@@ -56,9 +56,11 @@ internal static class NativeReviewSmoke
             await Until(() => label.Text.Contains('/') && !label.Text.StartsWith("確認済み 0/", StringComparison.Ordinal),
                 "real annotation updated coverage before the jump");
             editor.Select(0, 0);
+            var clickAt = Stopwatch.GetTimestamp();
             Field<Button>("NextUnannotatedButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => !Field<bool>("busy") && Field<bool>("rendered") && Field<MethodEntry>("method").Id != beta.Id,
                 "Next crossed from Beta to another diagram and rendered it");
+            var renderAckMs = Stopwatch.GetElapsedTime(clickAt).TotalMilliseconds;
             var selected = Field<FlowNode>("selectedNode");
             if (selected.Source!.Offset != editor.SelectionStart || selected.Source.Length != editor.SelectionLength)
                 throw new InvalidOperationException("The jump selected a different source span than its diagram node.");
@@ -73,6 +75,11 @@ internal static class NativeReviewSmoke
                 await Task.Delay(35);
             } while (watch.Elapsed < TimeSpan.FromSeconds(10));
             if (selectedId != selected.Id) throw new InvalidOperationException("The selected flow node was not delivered to the real WebView2.");
+            Console.WriteLine(JsonSerializer.Serialize(new {
+                scenario="native-webview2-cross-entry", renderedAckObservedMs=renderAckMs,
+                selectedSvgObservedMs=Stopwatch.GetElapsedTime(clickAt).TotalMilliseconds,
+                pollIntervalMs=35, runtime=preview.CoreWebView2.Environment.BrowserVersionString
+            }));
             Console.WriteLine($"PASS Preview and AvalonEdit agree: {Field<MethodEntry>("method").Name}, {selected.Id}, {editor.SelectionStart}:{editor.SelectionLength}");
             Console.WriteLine($"WebView2 {preview.CoreWebView2.Environment.BrowserVersionString}; coverage {label.Text}");
         }
