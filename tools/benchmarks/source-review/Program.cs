@@ -72,6 +72,17 @@ internal static class Program
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(12));
         var token = timeout.Token;
         using var events = new Timings();
+        var products = Directory.EnumerateFiles(AppContext.BaseDirectory, "Flow.*.dll")
+            .Append(WindowType.Assembly.Location).OrderBy(Path.GetFileName, StringComparer.Ordinal)
+            .Select(path => new {
+                name = Path.GetFileName(path),
+                sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))),
+                version = FileVersionInfo.GetVersionInfo(path).ProductVersion
+            }).ToArray();
+        if (sha.Length != 40 || products.Any(p => p.version?.EndsWith(sha, StringComparison.OrdinalIgnoreCase) != true))
+            throw new InvalidDataException("Product assembly informational version does not identify the requested commit: "
+                + string.Join(", ", products.Select(p => $"{p.name}={p.version}")));
+        var probeSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(Program).Assembly.Location)));
         var start = Stopwatch.GetTimestamp();
         using var project = await ProjectLoader.OpenAsync(Path.Combine(root, "Synthetic.csproj"), new("Release", "net9.0"), token);
         var projectMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -137,13 +148,27 @@ internal static class Program
                 return (Key: Property<string?>(entry,"Key"), Nodes: Property<FlowNode[]>(sites,"Candidates"));
             }).ToArray();
             var candidates = candidateRows.Sum(row=>row.Nodes.Length);
-            var paint = PaintCount();
+            var colorizerType = Get<object>("editorAnnotations").GetType();
+            string BrushColor(string field) =>
+                ((System.Windows.Media.SolidColorBrush)colorizerType.GetField(field, BindingFlags.Static | BindingFlags.NonPublic)!
+                    .GetValue(null)!).Color.ToString();
+            var mark = BrushColor("DarkMark");
+            var gray = BrushColor("DarkGrayBackground");
+            var dimText = BrushColor("DarkGray");
+            var painted = Ranges().Select(r => {
+                var marked = Property<bool>(r, "Marked");
+                return new {
+                    offset = Property<int>(r, "StartOffset"), length = Property<int>(r, "Length"),
+                    background = marked ? mark : gray, foreground = marked ? null : dimText
+                };
+            }).ToArray();
             var coverage = label.Text;
             if (density == "seed")
                 Seed(candidateRows);
             var coldAllocated = GC.GetTotalAllocatedBytes(precise:true) - allocatedStart;
             var coldJump = await Jump(0, true, 0, -1);
             for (int i = 0; i < warmup; i++) await Replay(i,-1);
+            var warmPhaseStart = events.Rows.Count;
             var warmAllocStart = GC.GetTotalAllocatedBytes(precise:true);
             var warm = new List<JumpResult>(clicks * series);
             for (int repeat = 0; repeat < series; repeat++)
@@ -152,8 +177,9 @@ internal static class Program
             using var process = Process.GetCurrentProcess();
             return new
             {
-                sha, selected, fixture.Lines, fixture.Sha256, seed=Fixtures.Seed, sourceLength = editor.Document.TextLength,
-                density, savedSha, roots, savedGroups=groups.Count, paintRanges=paint, entries=entries.Count, reviewedEntries,
+                schema = 2, detailed=Detailed, sha, products, probeSha256, clicks, warmup, series, warmPhaseStart,
+                counters=events.Counters, selected, fixture.Lines, fixture.Sha256, seed=Fixtures.Seed, sourceLength = editor.Document.TextLength,
+                density, savedSha, roots, savedGroups=groups.Count, paintRanges=painted.Length, painted, entries=entries.Count, reviewedEntries,
                 graphCandidateOccurrences=candidates, projectMs, parseMs, interactiveMs, reviewCoverageAndPaintMs=coverageMs,
                 firstPaintObservedMs=firstPaint, coverage, coldJump, coldAllocated, warmAllocated,
                 memory=new { process.PeakWorkingSet64, ManagedHeapBytes=GC.GetTotalMemory(false), Gc=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray() },
@@ -165,9 +191,14 @@ internal static class Program
 
             int PaintCount()
             {
+                return Ranges().Count();
+            }
+
+            IEnumerable<object> Ranges()
+            {
                 var colorizer = Get<object>("editorAnnotations");
                 var ranges = colorizer.GetType().GetField("ranges",Members)!.GetValue(colorizer);
-                return ranges is IEnumerable items ? items.Cast<object>().Count() : 0;
+                return ranges is IEnumerable items ? items.Cast<object>() : throw new InvalidDataException("Editor ranges are unavailable.");
             }
 
             Task<JumpResult> Replay(int index,int repeat)
@@ -187,6 +218,8 @@ internal static class Program
             {
                 editor.Select(original,0);
                 editor.CaretOffset = original;
+                var aggregateVisits = events.Counters.GetValueOrDefault("review-entry-visit");
+                var queryVisits = events.Counters.GetValueOrDefault("csharp-navigation-entry-visit");
                 var before = Stopwatch.GetTimestamp();
                 (forward ? next : previous).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 while (Get<bool>("busy"))
@@ -207,7 +240,9 @@ internal static class Program
                     throw new InvalidOperationException("Boundary navigation wrapped unexpectedly.");
                 return new(repeat,index,original,forward,matched,matched ? editor.SelectionStart : null,
                     matched ? editor.SelectionLength : null,matched ? node!.Kind.ToString() : null,
-                    matched ? Get<MethodEntry?>("method")?.Id : null, matched ? node!.Id : null, afterOperation, idleMs);
+                    matched ? Get<MethodEntry?>("method")?.Id : null, matched ? node!.Id : null, afterOperation, idleMs,
+                    events.Counters.GetValueOrDefault("review-entry-visit") - aggregateVisits,
+                    events.Counters.GetValueOrDefault("csharp-navigation-entry-visit") - queryVisits);
             }
 
             void Seed((string? Key,FlowNode[] Nodes)[] rows)
@@ -251,23 +286,30 @@ internal static class Program
         throw new MissingMemberException(instance.GetType().Name,name)).GetValue(instance)!;
 
     private sealed record JumpResult(int Series,int Index,int Origin,bool Forward,bool Found,int? Offset,int? Length,string? Kind,int? EntryId,string? NodeId,
-        double OperationMs,double UntilIdleMs);
+        double OperationMs,double UntilIdleMs, long AggregateEntryVisits, long CSharpNavigationEntryVisits);
 
     private sealed record PhaseRow(string Phase, double Milliseconds, int Version);
 
+    private static bool Detailed => Environment.GetEnvironmentVariable("CFV_REVIEW_DETAIL") == "1";
+
     private sealed class Timings : EventListener
     {
+        public ConcurrentDictionary<string,long> Counters { get; } = new();
         public ConcurrentQueue<PhaseRow> Rows { get; } = new();
 
         protected override void OnEventSourceCreated(EventSource eventSource)
         {
-            if (eventSource.Name == "CSharpFlowViewer-Performance") EnableEvents(eventSource,EventLevel.Informational);
+            if (eventSource.Name == "CSharpFlowViewer-Performance") EnableEvents(eventSource, EventLevel.Informational, Detailed ? EventKeywords.All : (EventKeywords)2);
         }
 
         protected override void OnEventWritten(EventWrittenEventArgs data)
         {
             if (data.EventId == 1 && data.Payload is [string phase,double milliseconds,int version])
                 Rows.Enqueue(new(phase,milliseconds,version));
+            else if (data.EventId == 3 && data.Payload is [string stage, double elapsed])
+                Rows.Enqueue(new(stage, elapsed, 0));
+            else if (data.EventId == 2 && data.Payload is [string name, int value])
+                Counters.AddOrUpdate(name, value, (_, old) => old + value);
         }
     }
 }

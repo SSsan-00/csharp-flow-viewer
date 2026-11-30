@@ -94,8 +94,10 @@ public partial class MainWindow
             FlowNode? bestNode = null;
             // Roslyn nodes are anchored within their declaration, so this path can prune cold graphs.
             var entries = forward ? review.ForwardEntries : review.BackwardEntries;
+            var traversed = 0;
             foreach (var entry in entries)
             {
+                traversed++;
                 token.ThrowIfCancellationRequested();
                 if (annotations != annotationRevision) return null;
                 if (forward ? End(entry.Source) < origin.Offset : entry.Source.Offset > origin.Offset) continue;
@@ -112,13 +114,17 @@ public partial class MainWindow
                 bestEntry = entry;
                 bestNode = node;
             }
+            FlowTiming.Log.Count("csharp-navigation-entry-visit", traversed);
             if (bestEntry is null || bestNode is null) return null;
             return new(bestEntry, await FlowForEntryAsync(bestEntry, token), bestNode);
         }
 
-        Task<PreparedFlow> FlowForEntryAsync(MethodEntry entry, CancellationToken token) =>
-            method?.Id == entry.Id && diagram is { } displayed
-                ? Task.FromResult(new PreparedFlow(displayed, mermaid)) : PrepareFlowAsync(loaded, entry.Id, token);
+        async Task<PreparedFlow> FlowForEntryAsync(MethodEntry entry, CancellationToken token)
+        {
+            using var timing = FlowTiming.Log.Measure("jump-prepare-diagram");
+            return method?.Id == entry.Id && diagram is { } displayed
+                ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(loaded, entry.Id, token);
+        }
 
         static (int Length, int Offset, int Id) EntryRank(MethodEntry entry) => (entry.Source.Length, entry.Source.Offset, entry.Id);
     }

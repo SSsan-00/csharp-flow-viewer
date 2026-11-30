@@ -1,4 +1,5 @@
 param(
+    [switch]$Detailed,
     [Parameter(Mandatory)][string]$Fixtures,
     [Parameter(Mandatory)][string]$Output,
     [string]$ViewerRoot = (Join-Path $PSScriptRoot '../../..'),
@@ -12,6 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
+$env:CFV_REVIEW_DETAIL = if ($Detailed) {'1'} else {'0'}
 $repo=(Resolve-Path -LiteralPath $ViewerRoot).Path
 $Fixtures=[IO.Path]::GetFullPath($Fixtures)
 $Output=[IO.Path]::GetFullPath($Output)
@@ -41,6 +43,9 @@ try {
     dotnet restore (Join-Path $Fixtures 'Synthetic.csproj') "-p:RestoreSources=$env:USERPROFILE\.nuget\packages" -p:NuGetAudit=false -p:RestoreIgnoreFailedSources=true
     if ($LASTEXITCODE -ne 0) { throw 'Synthetic project restore failed.' }
     $hostInfo=[ordered]@{
+        detailed=[bool]$Detailed;probeSha=(Get-FileHash -LiteralPath $dll).Hash;cases=$Cases;rounds=$ColdSeries;clicks=$Clicks;warmup=$Warmup;series=$WarmSeries;seriesPolicy='first'
+        products=@(Get-ChildItem -LiteralPath $binary -Filter '*.dll' | Where-Object { $_.Name -eq 'csharp-flow-viewer.dll' -or $_.Name -like 'Flow.*.dll' } |
+            ForEach-Object { [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName).Hash} })
         sha=$sha; sdk=$sdk; dateUtc=(Get-Date).ToUniversalTime().ToString('o'); density=$Density
         cpu=@((Get-CimInstance Win32_Processor).Name); ramBytes=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
         power=((& powercfg.exe /getactivescheme) -join ' '); cpuAtStart=(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime

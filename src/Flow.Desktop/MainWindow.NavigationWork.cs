@@ -114,7 +114,9 @@ public partial class MainWindow
     {
         token.ThrowIfCancellationRequested();
         var key = (loaded.Identity, loaded.JavaScript?.FilePath, id);
-        if (flowCache.TryGetValue(key, out var cached)) return cached;
+        var hit = flowCache.TryGetValue(key, out var cached);
+        FlowTiming.Log.Count(hit ? "flow-cache-hit" : "flow-cache-miss", 1);
+        if (hit) return cached!;
         var exclusions = excludedCalls;
         var flow = await Task.Run(() =>
         {

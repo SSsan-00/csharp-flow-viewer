@@ -158,8 +158,10 @@ internal static class ReviewSmoke
             AtStart();
             Click(next);
             Check(Field<bool>("busy") && !PendingTask(held).IsCompleted, "cold jump waits for shared revision");
+            var cancelAt = Stopwatch.GetTimestamp();
             Click(cancel);
             Idle();
+            Console.WriteLine($"Cancellation (button to WPF idle, held aggregate): {Stopwatch.GetElapsedTime(cancelAt).TotalMilliseconds:F3} ms");
             Check(editor.SelectionStart == 0 && editor.SelectionLength == 0 && status.Text.Contains("中断"),
                 "cancel releases the WPF operation, preserving editor");
             Check(!PendingTask(held).IsCompleted && ReferenceEquals(held, Work()), "canceling one waiter does not cancel shared coverage work");

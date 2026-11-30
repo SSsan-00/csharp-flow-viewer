@@ -19,6 +19,7 @@ public partial class MainWindow
 
     private void RefreshSourceAnnotations()
     {
+        using var timing = FlowTiming.Log.Measure("source-redraw-request");
         editorAnnotations.SetRanges(sourceAnnotationGroups.Values.SelectMany(group => group.Ranges));
         Editor.TextArea.TextView.Redraw();
     }
@@ -36,6 +37,7 @@ public partial class MainWindow
         if (sourceAnnotationGroups.TryGetValue(key, out var prior)
             && explicitMarks.SetEquals(prior.Marks) && grayRoots.SetEquals(prior.GrayRoots)) return false;
 
+        using var timing = FlowTiming.Log.Measure("source-range-resolve");
         var document = Editor.Document;
         Func<int, int> lineEnd = offset => document.GetLineByOffset(offset).EndOffset;
         var ranges = new List<SourceAnnotationRange>();

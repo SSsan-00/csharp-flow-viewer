@@ -61,10 +61,12 @@ internal static class UnannotatedNodeNavigation
 
     public static ReviewCoverage Summarize(IEnumerable<ReviewSites> entries, bool partial, CancellationToken token)
     {
+        var traversed = 0;
         var available = new HashSet<Position>();
         var reviewed = new Dictionary<Position, SourceAnnotationTone>();
         foreach (var entry in entries)
         {
+            traversed++;
             partial |= entry.Partial;
             foreach (var node in entry.Candidates)
             {
@@ -77,6 +79,7 @@ internal static class UnannotatedNodeNavigation
                 AddReview(reviewed, position, tone);
             }
         }
+        FlowTiming.Log.Count("review-entry-visit", traversed);
         available.ExceptWith(reviewed.Keys);
         return Coverage(available.Count, reviewed, partial);
     }
@@ -85,14 +88,17 @@ internal static class UnannotatedNodeNavigation
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        using var merge = FlowTiming.Log.Measure("review-merge-positions");
         if (!indexTargets)
             return new(Summarize(entries.Select(entry => entry.Sites), partial, token), []);
 
         var reviewed = new Dictionary<Position, SourceAnnotationTone>();
+        var traversed = 0;
         var candidates = new Dictionary<Position, (ReviewTarget Target, (int Length, int Offset, int Id) Rank)>();
         foreach (var entry in entries)
         {
             token.ThrowIfCancellationRequested();
+            traversed++;
             partial |= entry.Sites.Partial;
             var rank = (entry.Source.Length, entry.Source.Offset, entry.Id);
             foreach (var (position, tone) in entry.Sites.Reviewed)
@@ -108,13 +114,15 @@ internal static class UnannotatedNodeNavigation
                     candidates[position] = (new(position, entry.Id, node.Id), rank);
             }
         }
+        FlowTiming.Log.Count("review-entry-visit", traversed);
         foreach (var position in reviewed.Keys)
         {
             token.ThrowIfCancellationRequested();
             candidates.Remove(position);
         }
         var targets = candidates.Values.Select(candidate => candidate.Target).ToArray();
-        Array.Sort(targets, static (left, right) => left.Position.CompareTo(right.Position));
+        using (FlowTiming.Log.Measure("review-sort-targets"))
+            Array.Sort(targets, static (left, right) => left.Position.CompareTo(right.Position));
         token.ThrowIfCancellationRequested();
         return new(Coverage(targets.Length, reviewed, partial), targets);
     }
@@ -144,6 +152,7 @@ internal static class UnannotatedNodeNavigation
 
     internal static ReviewTarget? FindTarget(ReviewTarget[] sorted, Position origin, bool forward)
     {
+        using var timing = FlowTiming.Log.Measure("review-index-search");
         var index = FindIndex(sorted, static target => target.Position, origin, forward);
         return (uint)index < (uint)sorted.Length ? sorted[index] : null;
     }
