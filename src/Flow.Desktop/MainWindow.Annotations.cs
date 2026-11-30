@@ -21,9 +21,12 @@ public partial class MainWindow
 
     private string? AnnotationKey { get; set; }
 
-    private void UpdateAnnotationKey() => AnnotationKey = method is { } entry && mermaid is { } graph
+    private void UpdateAnnotationKey() => AnnotationKey = method is { } entry
+        ? BuildAnnotationKey(SourceTitle.Text, entry, mermaid) : null;
+
+    private static string? BuildAnnotationKey(string title, Flow.Analysis.MethodEntry entry, string? graph) => graph is not null
         ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{SourceTitle.Text}\n{entry.Signature}\n{entry.Source.Offset}\n{graph}")))
+            $"{title}\n{entry.Signature}\n{entry.Source.Offset}\n{graph}")))
         : null;
 
     private void OpenAnnotationsMenu(object sender, RoutedEventArgs args)
@@ -59,6 +62,7 @@ public partial class MainWindow
                 annotations.GrayRoots.Remove(id);
                 break;
         }
+        InvalidateUnannotatedEntry(key);
         ShowAnnotations();
         SaveFileState();
     }
@@ -81,6 +85,7 @@ public partial class MainWindow
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         targets.Clear();
+        InvalidateUnannotatedEntry(key);
         ShowAnnotations();
         SaveFileState();
         SetStatus($"この図の{label}をクリアしました。");
@@ -170,6 +175,7 @@ public partial class MainWindow
                 return;
             }
             annotationHistory[key] = file.Annotations;
+            InvalidateUnannotatedEntry(key);
             ShowAnnotations();
             SetStatus("注釈を読み込みました。");
             SaveFileState();
