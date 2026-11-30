@@ -508,6 +508,7 @@ public partial class MainWindow : Window
         var transformers = Editor.TextArea.TextView.LineTransformers;
         transformers.Remove(editorAnnotations);
         editorAnnotations.Dark = dark;
+        sourceGuides.Dark = dark;
         transformers.Add(editorAnnotations);
         Editor.TextArea.TextView.Redraw();
         ThemeButton.Content = dark ? "◐  ダーク" : "☼  ライト";

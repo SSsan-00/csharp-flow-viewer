@@ -215,13 +215,24 @@
               <TextBlock x:Name="SourceLanguage" DockPanel.Dock="Left" Text="C#" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" Margin="0,0,9,0" VerticalAlignment="Center"/>
               <Button x:Name="JumpBracketButton" DockPanel.Dock="Right" Content="対応括弧へ" Click="JumpBracket"
                       ToolTip="カーソルの位置か直前の括弧の相手へ移動 (Ctrl+])" IsEnabled="False" Margin="8,0,0,0"/>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="SourceZoomOut" Content="−" MinWidth="25" Padding="4,1"
+                        Click="SourceZoomClick" ToolTip="ソースを縮小 (Ctrl+ホイール)"
+                        AutomationProperties.Name="ソースを縮小"/>
+                <Button x:Name="SourceZoomReset" Content="100%" MinWidth="49" Padding="4,1"
+                        Click="SourceZoomClick" ToolTip="ソースの倍率を100%に戻す"
+                        AutomationProperties.Name="ソースの倍率をリセット"/>
+                <Button x:Name="SourceZoomIn" Content="+" MinWidth="25" Padding="4,1"
+                        Click="SourceZoomClick" ToolTip="ソースを拡大 (Ctrl+ホイール)"
+                        AutomationProperties.Name="ソースを拡大"/>
+              </StackPanel>
               <TextBlock x:Name="SourceTitle" Text="ソース" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
           </Border>
           <edit:TextEditor Grid.Row="1" x:Name="Editor" IsReadOnly="True" ShowLineNumbers="True" WordWrap="True"
                            FontFamily="Cascadia Mono, Consolas" FontSize="13" Padding="8,8,6,8"
                            Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}"
-                           LineNumbersForeground="{DynamicResource MutedBrush}" HorizontalScrollBarVisibility="Disabled"
+                           LineNumbersForeground="{DynamicResource MutedBrush}" PreviewMouseWheel="SourceZoomWheel" HorizontalScrollBarVisibility="Disabled"
                            VerticalScrollBarVisibility="Auto" AutomationProperties.Name="C# ソース"/>
           <Border Grid.Row="1" x:Name="GoToPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
                   Padding="7" Margin="8" Background="{DynamicResource RaisedBrush}">
