@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Flow.Model;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 
@@ -19,11 +20,18 @@ public sealed record ProjectFile(DocumentId? Id, string Label, string Path)
 {
     public bool IsRazor => Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase);
     public bool IsJavaScript => Path.EndsWith(".js", StringComparison.OrdinalIgnoreCase);
+    public bool IsHtml => Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+        || Path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
+    public bool IsCss => Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
+    public bool IsWebSource => IsHtml || IsCss;
     public override string ToString() => Label;
 }
 
+public sealed record WebSourceFile(string Text, IReadOnlyList<SourceTagPair> TagPairs, IReadOnlyList<SourceBracket> CssBrackets);
+
 public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project project, string[] notices, string? intermediateDirectory,
-    ProjectOptions options, IReadOnlyList<string>? razorFiles = null, IReadOnlyList<string>? javaScriptFiles = null) : IDisposable
+    ProjectOptions options, IReadOnlyList<string>? razorFiles = null, IReadOnlyList<string>? javaScriptFiles = null,
+    IReadOnlyList<string>? webSourceFiles = null) : IDisposable
 {
     public ProjectOptions Options { get; } = options;
     public IReadOnlyList<string> Notices { get; } = notices;
@@ -32,7 +40,7 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
             && (intermediateDirectory is null || !Path.GetRelativePath(intermediateDirectory, path).IsWithinDirectory()))
         .Select(doc => new ProjectFile(doc.Id,
             Path.GetRelativePath(Path.GetDirectoryName(project.FilePath!)!, doc.FilePath!), doc.FilePath!))
-        .Concat((razorFiles ?? []).Concat(javaScriptFiles ?? []).Where(File.Exists)
+        .Concat((razorFiles ?? []).Concat(javaScriptFiles ?? []).Concat(webSourceFiles ?? []).Where(File.Exists)
             .Where(path => intermediateDirectory is null || !Path.GetRelativePath(intermediateDirectory, path).IsWithinDirectory())
             .Select(path => new ProjectFile(null, Path.GetRelativePath(Path.GetDirectoryName(project.FilePath!)!, path), path)))
         .DistinctBy(file => file.Path, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
@@ -113,6 +121,18 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
         return Task.FromResult(JavaScriptSourceFile.Open(fragment, local, token, collectSourceBrackets));
     }
 
+    public WebSourceFile ReadWebSource(ProjectFile file, CancellationToken token)
+    {
+        if (!file.IsWebSource || !Files.Contains(file))
+            throw new ProjectLoadException("対象の HTML/CSS ファイルが見つかりません。");
+        var local = new LocalJavaScriptFiles(project.FilePath!, new HashSet<string>(LocalJavaScriptFiles.PathComparer) { file.Path });
+        var text = local.ReadSourceText(file.Path, token)
+            ?? throw new ProjectLoadException("HTML/CSS ファイルを読み込めません。サイズまたはファイルの場所を確認してください。");
+        if (file.IsCss) return new(text, [], CssSourceBrackets.Read(text, 0, text.Length, token).ToArray());
+        var html = new RazorMarkupReader(null, text, token, collectGuides: true);
+        return new(text, html.TagPairs, html.CssBrackets);
+    }
+
     public void Dispose() => workspace.Dispose();
 }
 
@@ -164,7 +184,8 @@ public static class ProjectLoader
                 solution = solution.WithProjectAnalyzerReferences(referenceProject.Id, []);
             project = solution.GetProject(project.Id)!;
             var notices = workspace.Diagnostics.Select(DescribeWorkspaceDiagnostic).Distinct().ToArray();
-            return new ProjectSession(workspace, project, notices, intermediate, options, MarkupFiles(evaluated, path, ".cshtml"), MarkupFiles(evaluated, path, ".js"));
+            return new ProjectSession(workspace, project, notices, intermediate, options, MarkupFiles(evaluated, path, ".cshtml"),
+                MarkupFiles(evaluated, path, ".js"), MarkupFiles(evaluated, path, ".html", ".htm", ".css"));
         }
         catch
         {
@@ -210,7 +231,7 @@ public static class ProjectLoader
     private static string Property(JsonElement evaluation, string name) =>
         evaluation.GetProperty("Properties").TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
 
-    private static string[] MarkupFiles(JsonElement evaluation, string projectPath, string extension)
+    private static string[] MarkupFiles(JsonElement evaluation, string projectPath, params string[] extensions)
     {
         if (!evaluation.TryGetProperty("Items", out var items)) return [];
         var root = Path.GetDirectoryName(Path.GetFullPath(projectPath))!;
@@ -220,9 +241,9 @@ public static class ProjectLoader
         {
             var path = item.TryGetProperty("FullPath", out var fullPath) ? fullPath.GetString()
                 : item.TryGetProperty("Identity", out var identity) ? identity.GetString() : null;
-            if (path?.EndsWith(extension, StringComparison.OrdinalIgnoreCase) != true) continue;
+            if (path is null || !extensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))) continue;
             var full = Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar), root);
-            if (extension != ".js" || Path.GetRelativePath(root, full).IsWithinDirectory())
+            if (full.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) || Path.GetRelativePath(root, full).IsWithinDirectory())
                 paths.Add(full);
         }
         return paths.Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToArray();

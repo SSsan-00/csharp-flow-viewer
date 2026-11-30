@@ -83,6 +83,8 @@
                       <Style.Triggers>
                         <DataTrigger Binding="{Binding IsRazor}" Value="True"><Setter Property="Text" Value="RZ"/></DataTrigger>
                         <DataTrigger Binding="{Binding IsJavaScript}" Value="True"><Setter Property="Text" Value="JS"/></DataTrigger>
+                        <DataTrigger Binding="{Binding IsHtml}" Value="True"><Setter Property="Text" Value="HTML"/></DataTrigger>
+                        <DataTrigger Binding="{Binding IsCss}" Value="True"><Setter Property="Text" Value="CSS"/></DataTrigger>
                       </Style.Triggers>
                     </Style>
                   </TextBlock.Style>

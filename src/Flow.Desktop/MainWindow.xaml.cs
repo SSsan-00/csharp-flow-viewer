@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         new(FlowCacheWeight.Capacity, FlowCacheWeight.Budget);
     private RazorSourceFile? razorSource;
     private JavaScriptSourceFile? javaScriptSource;
+    private WebSourceFile? webSource;
     private ProjectFile? currentFile;
     private FlowDiagram? diagram;
     private Dictionary<string, FlowNode> nodes = [];
@@ -50,7 +51,7 @@ public partial class MainWindow : Window
     private CallExclusions excludedCalls = new([]);
 
     private IReadOnlyList<MethodEntry> CurrentEntries => source?.Methods ?? razorSource?.Entries ?? javaScriptSource?.Entries ?? [];
-    private bool HasSource => source is not null || razorSource is not null || javaScriptSource is not null;
+    private bool HasSource => source is not null || razorSource is not null || javaScriptSource is not null || webSource is not null;
 
     public MainWindow()
     {
@@ -150,6 +151,7 @@ public partial class MainWindow : Window
     {
         var loading = file.IsRazor ? "Razor ページを解析中…"
             : file.IsJavaScript ? "JavaScript の宣言と参照を解析中…"
+            : file.IsWebSource ? "HTML/CSS ソースを読み込み中…"
             : "コンパイルとセマンティックモデルを取得中…";
         var statePath = GetFileStatePath(file);
         var applied = await RunOperationAsync(loading, async token =>
@@ -195,10 +197,11 @@ public partial class MainWindow : Window
 
     private void ApplyLoadedFile(ProjectFile file, LoadedSource loaded, string statePath, FileViewState? state)
     {
-        (source, razorSource, javaScriptSource) = loaded;
+        (source, razorSource, javaScriptSource, webSource) = loaded;
         currentFile = file;
         Editor.Text = loaded.Text;
-        SetSourceBrackets(loaded.Brackets, state?.SourceFolds);
+        sourceGuides.WebBrackets = loaded.WebGuides;
+        SetSourceBrackets(loaded.Brackets, loaded.TagPairs, state?.SourceFolds);
         ApplyFileState(statePath, state);
         SourceTitle.Text = file.Label;
         SourceTitle.ToolTip = file.Label;
@@ -208,7 +211,9 @@ public partial class MainWindow : Window
             entry => entry is MethodEntry item && item.ToString().Contains(Filter.Text.Trim(), StringComparison.OrdinalIgnoreCase);
         UpdateMethodCount();
         RefreshDiagnostics();
-        SetState(CurrentEntries.Count > 0 ? "解析対象を選択" : "解析対象が見つかりません",
+        if (file.IsWebSource)
+            SetState("ソース表示のみ", "HTML/CSS はソースだけを表示します。");
+        else SetState(CurrentEntries.Count > 0 ? "解析対象を選択" : "解析対象が見つかりません",
             CurrentEntries.Count > 0 ? "左の一覧で解析対象を選ぶと、フローを表示します。"
                 : "ほかのファイルを選ぶか、構成と診断を確認してください。");
         var partial = loaded.Notices.Any(IsPartial);
@@ -237,7 +242,7 @@ public partial class MainWindow : Window
     private async Task AnalyzeMethodAsync(MethodEntry entry, string? returnTo = null, bool clearHistory = false, bool keepSourceSelection = false)
     {
         if (!HasSource) return;
-        var loaded = new LoadedSource(source, razorSource, javaScriptSource);
+        var loaded = new LoadedSource(source, razorSource, javaScriptSource, webSource);
         var applied = await RunOperationAsync("フローを解析中…",
             token => PrepareFlowAsync(loaded, entry.Id, token), flow =>
             {
@@ -302,12 +307,14 @@ public partial class MainWindow : Window
         source = null;
         razorSource = null;
         javaScriptSource = null;
+        webSource = null;
+        sourceGuides.WebBrackets = [];
         currentFile = null;
         MethodsBox.ItemsSource = null;
         MethodCount.Text = "メソッド";
         Filter.Clear();
         if (!preserveHistory) history.Clear();
-        SetSourceBrackets([], null);
+        SetSourceBrackets([], [], null);
         Editor.Clear();
         GoToPanel.Visibility = Visibility.Collapsed;
         SourceTitle.Text = "ソース";
@@ -493,8 +500,13 @@ public partial class MainWindow : Window
 
     private void ApplyTheme()
     {
-        Theme.Apply(this, Editor, dark, currentFile?.IsRazor == true ? "HTML"
-            : currentFile?.IsJavaScript == true ? "JavaScript" : "C#");
+        Theme.Apply(this, Editor, dark, currentFile switch
+        {
+            { IsRazor: true } or { IsHtml: true } => "HTML",
+            { IsCss: true } => "CSS",
+            { IsJavaScript: true } => "JavaScript",
+            _ => "C#"
+        });
         var transformers = Editor.TextArea.TextView.LineTransformers;
         transformers.Remove(editorAnnotations);
         editorAnnotations.Dark = dark;

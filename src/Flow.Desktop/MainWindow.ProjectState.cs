@@ -154,6 +154,7 @@ public partial class MainWindow
             {
                 return await Task.Run(async () =>
                 {
+                    if (file.IsWebSource) return new LoadedSource(null, null, null, session.ReadWebSource(file, token));
                     // Roslyn can return an empty document after an unreadable source file.
                     // Check the current file before applying any new view.
                     using (File.OpenRead(file.Path)) { }

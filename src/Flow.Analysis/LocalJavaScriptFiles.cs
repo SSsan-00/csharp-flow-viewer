@@ -72,7 +72,11 @@ internal sealed class LocalJavaScriptFiles
         }
     }
 
-    public RazorJavaScriptFragment? Read(string path, bool module, CancellationToken token)
+    public RazorJavaScriptFragment? Read(string path, bool module, CancellationToken token) =>
+        ReadSourceText(path, token) is { } text
+            ? new RazorJavaScriptFragment(text, new SourceRange(0, text.Length, 1, path), IsModule: module) : null;
+
+    internal string? ReadSourceText(string path, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (!files.Contains(path) || !Path.GetRelativePath(root, path).IsWithinDirectory()) return null;
@@ -82,7 +86,7 @@ internal sealed class LocalJavaScriptFiles
             text = ReadLocal(path, token);
             cache[path] = text;
         }
-        return text is null ? null : new RazorJavaScriptFragment(text, new SourceRange(0, text.Length, 1, path), IsModule: module);
+        return text;
     }
 
     private string? ReadLocal(string path, CancellationToken token)

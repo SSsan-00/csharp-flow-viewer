@@ -4,7 +4,7 @@ namespace Flow.Desktop;
 
 internal readonly record struct SourceGuideRange(SourceBracket Bracket, int OpenLine, int CloseLine, string Indentation, int Depth)
 {
-    public static IEnumerable<SourceGuideRange> Create(IReadOnlyList<SourceBracket> brackets, int textLength,
+    public static IEnumerable<SourceGuideRange> Create(IEnumerable<SourceBracket> brackets, int textLength,
         Func<int, int> lineAt, Func<int, string?> leadingIndentationAt)
     {
         var parents = new Stack<int>();

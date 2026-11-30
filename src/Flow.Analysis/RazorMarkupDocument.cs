@@ -135,6 +135,13 @@ internal sealed class RazorMarkupDocument
     public SourceRange Range(int offset, int length) => new(offset, length,
         source.Lines.GetLineFromPosition(Math.Min(offset, source.Length)).LineNumber + 1, filePath);
 
+    internal int GuideScopeAt(int offset)
+    {
+        var position = offset + 1;
+        return ServerCode.FindToken(position).Parent?.AncestorsAndSelf()
+            .FirstOrDefault(node => node is BlockSyntax or SwitchSectionSyntax && node.Span.Contains(position))?.SpanStart ?? 0;
+    }
+
     internal IEnumerable<SourceBracket> Brackets(CancellationToken token)
     {
         foreach (var pair in statementBrackets) yield return pair;

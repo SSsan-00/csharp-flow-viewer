@@ -18,12 +18,13 @@ internal sealed class SourceBracketGuides : IBackgroundRenderer
     private readonly TextSegmentCollection<Guide> guides = new();
 
     public bool Dark { private get; set; }
+    public IEnumerable<SourceBracket> WebBrackets { private get; set; } = [];
     public KnownLayer Layer => KnownLayer.Background;
 
     public void Set(TextDocument document, IReadOnlyList<SourceBracket> brackets)
     {
         guides.Clear();
-        foreach (var range in SourceGuideRange.Create(brackets, document.TextLength,
+        foreach (var range in SourceGuideRange.Create(brackets.Concat(WebBrackets), document.TextLength,
                      offset => document.GetLineByOffset(offset).LineNumber, LeadingIndentationAt))
             guides.Add(new Guide { StartOffset = range.Bracket.Open, Length = range.Bracket.Close - range.Bracket.Open, Range = range });
 
