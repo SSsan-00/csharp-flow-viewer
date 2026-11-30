@@ -90,18 +90,33 @@ internal static class ReviewSmoke
             review.GetType().GetProperty("Snapshot")!.SetValue(review, replacement);
             return (replacement, () => source.GetType().GetMethod("SetResult")!.Invoke(source, [result]));
         }
-        void FailNextEntryRead()
+        void FailNextEntryRead(int? selected = null)
         {
             var review = Review();
             var entries = (IDictionary)Read(review, "Entries")!;
             var pending = (IDictionary)Read(review, "Pending")!;
-            var id = entries.Keys.Cast<int>().First();
+            var id = selected ?? entries.Keys.Cast<int>().First();
             var entryType = entries[id]!.GetType();
             entries.Remove(id);
             var factory = typeof(Task).GetMethods().Single(method => method.Name == nameof(Task.FromException) && method.IsGenericMethod);
             pending.Add(id, factory.MakeGenericMethod(entryType).Invoke(null,
                 [new InvalidOperationException("Intentional failed-analysis control")]));
             review.GetType().GetProperty("Snapshot")!.SetValue(review, null);
+        }
+
+        (Task Gate, Action Release) HoldEntry(int id)
+        {
+            var review = Review();
+            var entries = (IDictionary)Read(review, "Entries")!;
+            var pending = (IDictionary)Read(review, "Pending")!;
+            var result = entries[id]!;
+            var source = Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(result.GetType()),
+                [TaskCreationOptions.RunContinuationsAsynchronously])!;
+            var gate = (Task)Read(source, "Task")!;
+            entries.Remove(id);
+            pending.Add(id, gate);
+            review.GetType().GetProperty("Snapshot")!.SetValue(review, null);
+            return (gate, () => source.GetType().GetMethod("SetResult")!.Invoke(source, [result]));
         }
 
         try
@@ -175,6 +190,7 @@ internal static class ReviewSmoke
             Check(PendingTask(caretStale).IsCompleted && editor.SelectionStart == 1 && editor.SelectionLength == 0,
                 "changing caret while waiting cancels applying the old search");
 
+            var expectedLabel = label.Text;
             FailNextEntryRead();
             AtStart();
             Click(next);
@@ -188,6 +204,53 @@ internal static class ReviewSmoke
             Click(next);
             Idle();
             Check(editor.SelectionLength > 0, "hard analysis failure invalidates the result and supports retry");
+
+            // At EOF the navigation consumer cannot change diagrams or repaint as a side effect of selection.
+            Switch("Alpha");
+            var expectedPaint = Paint();
+            Check(expectedPaint.Length > 0, "valid marked range captured before restore");
+            var alpha = original.Entries.Single(entry => entry.Name == "Alpha");
+            var beta = original.Entries.Single(entry => entry.Name == "Beta");
+            var groups = Field<IDictionary>("sourceAnnotationGroups");
+            groups.Remove(alphaKey);
+            Call("RefreshSourceAnnotations");
+            var keys = (HashSet<string>)Read(Review(), "SavedPaintKeys")!;
+            keys.Add(alphaKey);
+            keys.Add("absent from all current diagrams");
+            FailNextEntryRead(alpha.Id);
+            Call("UpdateReviewCoverage", Review());
+            Wait(() => !(bool)Read(Review(), "Updating")!, "failed restore completed");
+            Check(Work() is null && Paint() == "" && !label.Text.Contains('%'), "failure leaves incomplete coverage and no invented saved range");
+            editor.Select(editor.Document.TextLength, 0);
+            Click(next);
+            Idle();
+            var outcomes = new List<(bool Passed, string Invariant)> {
+                (label.Text == expectedLabel, "navigation recovery publishes complete coverage"),
+                (Paint() == expectedPaint, "navigation recovery publishes exact paint despite unmatched saved key")
+            };
+
+            // The real aggregate is blocked inside its entry loop, not replaced by a completed fake result.
+            var (gate, releaseEntry) = HoldEntry(beta.Id);
+            Call("UpdateReviewCoverage", Review());
+            var first = PendingTask(Work());
+            Check(!first.IsCompleted && !gate.IsCompleted, "aggregate is suspended on shared entry work");
+            using var waiting = new CancellationTokenSource();
+            var waiter = (Task)Call("ReadReviewSnapshotAsync", Review(), Field<long>("annotationRevision"), waiting.Token)!;
+            waiting.Cancel();
+            Wait(() => waiter.IsCompleted, "waiter cancellation");
+            outcomes.Add((waiter.IsCanceled && !first.IsCompleted && !gate.IsCompleted, "waiter cancellation leaves aggregate and entry alive"));
+            Annotate(a, "mark");
+            var timer = Stopwatch.StartNew();
+            while (!first.IsCompleted && timer.Elapsed < TimeSpan.FromSeconds(3)) Pump();
+            outcomes.Add((first.IsCompleted && !gate.IsCompleted, "obsolete revision stops before shared entry is released"));
+            releaseEntry();
+            Reviewed();
+            Check(!ReferenceEquals(first, PendingTask(Work())), "new revision completed independently of obsolete aggregate");
+            Annotate(a, "mark");
+            Reviewed();
+            foreach (var (passed, invariant) in outcomes)
+                Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {invariant}");
+            Check(outcomes.All(item => item.Passed), "recovery and lifetime invariants");
 
             var saved = (FileViewState)Call("CaptureFileState")!;
             saved.Write(statePath);
