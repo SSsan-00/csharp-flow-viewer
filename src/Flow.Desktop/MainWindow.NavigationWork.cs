@@ -10,13 +10,17 @@ public partial class MainWindow
 {
     private CancellationTokenSource? operationCancellation;
 
-    private sealed record LoadedSource(SourceFile? CSharp, RazorSourceFile? Razor, JavaScriptSourceFile? JavaScript)
+    private sealed record LoadedSource(SourceFile? CSharp, RazorSourceFile? Razor, JavaScriptSourceFile? JavaScript,
+        WebSourceFile? Web = null)
     {
-        public object Identity => (object?)CSharp ?? (object?)Razor ?? JavaScript!.NavigationContext;
-        public string Text => CSharp?.Text ?? Razor?.Text ?? JavaScript!.Text;
-        public IReadOnlyList<SourceBracket> Brackets => CSharp?.Brackets ?? Razor?.Brackets ?? JavaScript!.Brackets;
-        public IReadOnlyList<MethodEntry> Entries => CSharp?.Methods ?? Razor?.Entries ?? JavaScript!.Entries;
-        public IReadOnlyList<string> Notices => CSharp?.Notices ?? Razor?.Notices ?? JavaScript!.Notices;
+        public object Identity => (object?)CSharp ?? (object?)Razor ?? JavaScript?.NavigationContext ?? Web!;
+        public string Text => CSharp?.Text ?? Razor?.Text ?? JavaScript?.Text ?? Web!.Text;
+        public IReadOnlyList<SourceBracket> Brackets => CSharp?.Brackets ?? Razor?.Brackets ?? JavaScript?.Brackets ?? [];
+        public IReadOnlyList<SourceTagPair> TagPairs => Razor?.TagPairs ?? Web?.TagPairs ?? [];
+        public IEnumerable<SourceBracket> WebGuides => TagPairs.Select(pair => new SourceBracket(pair.Open, pair.Close))
+            .Concat(Razor?.MarkupBrackets ?? Web?.CssBrackets ?? []);
+        public IReadOnlyList<MethodEntry> Entries => CSharp?.Methods ?? Razor?.Entries ?? JavaScript?.Entries ?? [];
+        public IReadOnlyList<string> Notices => CSharp?.Notices ?? Razor?.Notices ?? JavaScript?.Notices ?? [];
     }
 
     private sealed record PreparedFlow(FlowDiagram Graph, string? Mermaid);
@@ -89,6 +93,8 @@ public partial class MainWindow
                 return new(null, null, javaScriptSource);
             return new(null, null, await Task.Run(() => current.ReadJavaScriptAsync(file, token, razorContext, jsContext), token));
         }
+        if (file.IsWebSource)
+            return new(null, null, null, await Task.Run(() => current.ReadWebSource(file, token), token));
         if (!csharpSources.TryGetValue(file, out var csharp))
         {
             csharp = await Task.Run(() => current.ReadAsync(file, token), token);
@@ -136,7 +142,7 @@ public partial class MainWindow
 
     private void ApplyPreparedFile(ProjectFile file, LoadedSource loaded)
     {
-        if (currentFile == file && HasSource && ReferenceEquals(loaded.Identity, new LoadedSource(source, razorSource, javaScriptSource).Identity))
+        if (currentFile == file && HasSource && ReferenceEquals(loaded.Identity, new LoadedSource(source, razorSource, javaScriptSource, webSource).Identity))
             return;
         ResetFile(preserveHistory: true);
         if (!FilesBox.Items.Contains(file)) FileFilter.Clear();

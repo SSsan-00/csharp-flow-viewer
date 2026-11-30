@@ -358,8 +358,14 @@ public partial class MainWindow
 
     private void UpdateSourcePresentation()
     {
-        SourceLanguage.Text = currentFile?.IsRazor == true ? "Razor"
-            : currentFile?.IsJavaScript == true ? "JavaScript" : "C#";
+        SourceLanguage.Text = currentFile switch
+        {
+            { IsRazor: true } => "Razor",
+            { IsHtml: true } => "HTML",
+            { IsCss: true } => "CSS",
+            { IsJavaScript: true } => "JavaScript",
+            _ => "C#"
+        };
         EntrySearchHint.Text = EntryTypeLabel + "を検索";
         Filter.ToolTip = currentFile?.IsRazor == true ? "イベント名、要素名、または行番号" : "名前、シグネチャ、または行番号";
         AutomationProperties.SetName(Filter, EntrySearchHint.Text);

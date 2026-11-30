@@ -37,7 +37,7 @@ public sealed class RazorSourceFile
         Text = text;
         this.filePath = filePath;
         document = new RazorMarkupDocument(text, filePath, imports, token, collectSourceBrackets);
-        markup = new RazorMarkupReader(document, text, token);
+        markup = new RazorMarkupReader(document, text, token, collectSourceBrackets);
         hasBaseHref = markup.Elements.Any(element => element.TagName == "base" && element.Attribute("href") is not null);
         var scripts = markup.Scripts.Select(script => (script.Source.Offset, script)).ToList();
         foreach (var reference in markup.References)
@@ -127,6 +127,8 @@ public sealed class RazorSourceFile
 
     public string Text { get; }
     public IReadOnlyList<SourceBracket> Brackets { get; }
+    public IReadOnlyList<SourceTagPair> TagPairs => markup.TagPairs;
+    public IReadOnlyList<SourceBracket> MarkupBrackets => markup.CssBrackets;
     public bool IsInlineEvent(int entryId) => inlineLabels.ContainsKey(entryId);
     public string FilePath => filePath;
     public string? ModelName => document.ModelName;

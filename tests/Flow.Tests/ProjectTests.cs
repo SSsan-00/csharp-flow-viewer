@@ -38,12 +38,14 @@ public sealed class ProjectTests
                   <ItemGroup>
                     <ProjectReference Include="../Library/Library.csproj" />
                     <Compile Remove="Excluded.cs" />
-                    <None Remove="Excluded.cshtml;ReviewOnly.cshtml;wwwroot/js/excluded.js;wwwroot/js/review.js" />
+                    <None Remove="Excluded.cshtml;ReviewOnly.cshtml;wwwroot/js/excluded.js;wwwroot/js/review.js;excluded.css" />
                     <Content Include="wwwroot/js/review.js" Condition="'$(Configuration)' == 'Review'" />
                     <Content Include="ContentPage.cshtml" />
                     <Content Include="ReviewOnly.cshtml" Condition="'$(Configuration)' == 'Review'" />
                     <Content Include="../Shared/Linked.cshtml" Link="Pages/Linked.cshtml" />
                     <Content Include="obj/Generated.cshtml" />
+                    <Content Include="obj/generated.css" />
+                    <Content Include="../Shared/outside.html" Link="outside.html" />
                   </ItemGroup>
                 </Project>
                 """);
@@ -74,6 +76,34 @@ public sealed class ProjectTests
             await File.WriteAllTextAsync(Path.Combine(js, "ordinary.js"), "function ordinary() { notify(); }");
             await File.WriteAllTextAsync(Path.Combine(js, "review.js"), "function review() {}");
             await File.WriteAllTextAsync(Path.Combine(js, "excluded.js"), "function excluded() {}");
+            const string html = """
+                <main data-attribute="a > b">
+                    <hr>
+                    <custom />
+                    <iframe><fake>raw</fake></iframe>
+                    <!-- <fake>comment</fake> -->
+                    <style>
+                        .inside {
+                            content: "{ }";
+                        }
+                    </style>
+                </main>
+                """;
+            await File.WriteAllTextAsync(Path.Combine(app, "page.htm"), html);
+            const string css = """
+                @supports (display: grid) {
+                    .item {
+                        content: "escaped \" and }";
+                        background: url(example{not-a-block});
+                        /* { comment } */
+                    }
+                }
+                .incomplete { /* unclosed comment
+                """;
+            await File.WriteAllTextAsync(Path.Combine(app, "guide.css"), css);
+            await File.WriteAllTextAsync(Path.Combine(app, "excluded.css"), "");
+            await File.WriteAllTextAsync(Path.Combine(app, "obj", "generated.css"), "");
+            await File.WriteAllTextAsync(Path.Combine(shared, "outside.html"), "");
             await RestoreAsync(path, root);
 
             var settings = await ProjectLoader.InspectAsync(path, TestContextToken);
@@ -82,6 +112,19 @@ public sealed class ProjectTests
             using var current = await ProjectLoader.OpenAsync(path, new ProjectOptions("Review", "net9.0"), TestContextToken);
             CollectionAssert.AreEquivalent(new[] { "ordinary.js", "review.js" },
                 current.Files.Where(item => item.IsJavaScript).Select(item => Path.GetFileName(item.Path)).ToArray());
+            CollectionAssert.AreEquivalent(new[] { "page.htm", "guide.css" },
+                current.Files.Where(item => item.IsWebSource).Select(item => Path.GetFileName(item.Path)).ToArray());
+            var markup = current.ReadWebSource(Assert.ContainsSingle(current.Files.Where(item => item.IsHtml)), TestContextToken);
+            Assert.AreEqual(html, markup.Text);
+            CollectionAssert.AreEquivalent(new[] { "main", "style", "iframe" },
+                markup.TagPairs.Select(pair => markup.Text.Substring(pair.OpenName, pair.NameLength)).ToArray());
+            Assert.HasCount(1, markup.CssBrackets);
+            var stylesheet = current.ReadWebSource(Assert.ContainsSingle(current.Files.Where(item => item.IsCss)), TestContextToken);
+            Assert.AreEqual(css, stylesheet.Text);
+            Assert.IsEmpty(stylesheet.TagPairs);
+            CollectionAssert.AreEqual(new[] { css.IndexOf("{", StringComparison.Ordinal),
+                css.IndexOf(".item {", StringComparison.Ordinal) + ".item ".Length },
+                stylesheet.CssBrackets.Select(pair => pair.Open).Order().ToArray());
             var script = await current.ReadJavaScriptAsync(
                 Assert.ContainsSingle(current.Files.Where(item => item.Path == Path.Combine(js, "ordinary.js"))), TestContextToken);
             var ordinary = Assert.ContainsSingle(script.Entries.Where(entry => entry.Name == "ordinary"));

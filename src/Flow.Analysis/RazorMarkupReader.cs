@@ -1,4 +1,5 @@
 using System.Net;
+using Flow.Model;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -27,9 +28,13 @@ internal sealed class RazorMarkupReader
         "text/x-ecmascript", "text/x-javascript"
     };
 
-    public RazorMarkupReader(RazorMarkupDocument document, string original, CancellationToken token)
+    public RazorMarkupReader(RazorMarkupDocument? document, string original, CancellationToken token, bool collectGuides)
     {
-        var html = document.Html;
+        var html = document?.Html ?? original;
+        var tagPairs = new List<SourceTagPair>();
+        var cssBrackets = new List<SourceBracket>();
+        var guideStack = new Stack<(string Tag, int Start, int End, int NameLength, int Scope, bool IsCss)>();
+        var guideRawTextEnd = 0;
         var elements = new List<RazorElement>();
         var stack = new List<RazorElement>();
         var scripts = new List<RazorJavaScriptFragment>();
@@ -47,24 +52,37 @@ internal sealed class RazorMarkupReader
                 continue;
             }
             var start = position++;
+            if (collectGuides && position < html.Length && html[position] is '!' or '?')
+            {
+                var declarationEnd = html.AsSpan(start).StartsWith("<![CDATA[", StringComparison.Ordinal)
+                    ? html.IndexOf("]]>", position, StringComparison.Ordinal) : html.IndexOf('>', position);
+                guideRawTextEnd = Math.Max(guideRawTextEnd, declarationEnd < 0 ? html.Length : declarationEnd + 1);
+            }
             var closing = position < html.Length && html[position] == '/';
             if (closing) position++;
             if (position >= html.Length || !char.IsLetter(html[position])) continue;
             var nameStart = position;
             while (position < html.Length && IsName(html[position])) position++;
-            var tag = html[nameStart..position].ToLowerInvariant();
+            var nameEnd = position;
+            var tag = html[nameStart..nameEnd].ToLowerInvariant();
+            var validTag = position < html.Length && (char.IsWhiteSpace(html[position]) || html[position] is '>' or '/');
+            var completeTag = false;
             var attributes = new Dictionary<string, RazorAttribute>(StringComparer.OrdinalIgnoreCase);
             var selfClosing = false;
             while (position < html.Length)
             {
                 SkipWhite();
                 if (position >= html.Length) break;
-                if (html[position] == '>') { position++; break; }
+                if (html[position] == '>') { position++; completeTag = true; break; }
                 if (html[position] == '/' && position + 1 < html.Length && html[position + 1] == '>')
-                { position += 2; selfClosing = true; break; }
+                { position += 2; completeTag = true; selfClosing = true; break; }
                 var attributeStart = position;
-                while (position < html.Length && !char.IsWhiteSpace(html[position]) && html[position] is not '=' and not '>' and not '/') position++;
-                if (position == attributeStart) { position++; continue; }
+                while (position < html.Length && !char.IsWhiteSpace(html[position]) && html[position] is not '=' and not '>' and not '/')
+                {
+                    if (html[position] is '<' or '\'' or '"') validTag = false;
+                    position++;
+                }
+                if (position == attributeStart) { validTag = false; position++; continue; }
                 var attributeName = html[attributeStart..position].ToLowerInvariant();
                 SkipWhite();
                 var valueStart = position;
@@ -77,8 +95,14 @@ internal sealed class RazorMarkupReader
                     valueStart = position;
                     while (position < html.Length && (quote == '\0'
                                ? !char.IsWhiteSpace(html[position]) && html[position] != '>'
-                               : html[position] != quote)) position++;
+                               : html[position] != quote))
+                    {
+                        if (quote == '\0' && html[position] is '<' or '\'' or '"' or '=' or '`')
+                            validTag = false;
+                        position++;
+                    }
                     valueEnd = position;
+                    if (quote == '\0' && valueEnd == valueStart) validTag = false;
                     if (quote != '\0' && position < html.Length) position++;
                 }
                 var rawValue = original[valueStart..valueEnd];
@@ -86,8 +110,10 @@ internal sealed class RazorMarkupReader
                 // handler/action attribute cannot silently override the displayed one.
                 attributes.TryAdd(attributeName, new RazorAttribute(attributeName,
                     WebUtility.HtmlDecode(rawValue), rawValue, attributeStart, position - attributeStart,
-                    valueStart, valueEnd - valueStart, document.IsDynamic(valueStart, valueEnd - valueStart)));
+                    valueStart, valueEnd - valueStart, document?.IsDynamic(valueStart, valueEnd - valueStart) == true));
             }
+            if (collectGuides && start >= guideRawTextEnd && !VoidElements.Contains(tag))
+                ReadGuideTag(start, position, nameStart, nameEnd, tag, closing, selfClosing, validTag && completeTag, attributes);
             if (closing)
             {
                 var match = stack.FindLastIndex(element => element.TagName.Equals(tag, StringComparison.OrdinalIgnoreCase));
@@ -106,7 +132,7 @@ internal sealed class RazorMarkupReader
                 var contentEnd = FindRawTextEnd(html, tag, position);
                 element.ContentEnd = contentEnd;
                 element.End = contentEnd;
-                if (tag == "script")
+                if (tag == "script" && document is not null)
                 {
                     if (GetScriptKind(element, token) is { } kind)
                     {
@@ -134,10 +160,54 @@ internal sealed class RazorMarkupReader
         Scripts = scripts;
         References = references;
         Notices = notices;
+        TagPairs = tagPairs;
+        CssBrackets = cssBrackets;
+
+        void ReadGuideTag(int start, int end, int nameStart, int nameEnd, string tag,
+            bool closing, bool selfClosing, bool validTag, IReadOnlyDictionary<string, RazorAttribute> attributes)
+        {
+            // The flow analysis can recover through mismatches; visual pairs must be explicit.
+            if (!validTag || closing && (selfClosing || !original.AsSpan(nameEnd, end - nameEnd - 1).Trim().IsEmpty))
+            {
+                guideStack.Clear();
+                return;
+            }
+
+            var scope = document?.GuideScopeAt(start) ?? 0;
+            if (closing)
+            {
+                if (!guideStack.TryPop(out var open) || open.Tag != tag || open.Scope != scope || open.NameLength != nameEnd - nameStart)
+                {
+                    guideStack.Clear();
+                    return;
+                }
+                tagPairs.Add(new SourceTagPair(open.Start, open.End, start, end, open.NameLength));
+                if (open.IsCss)
+                {
+                    var dynamicBody = document?.IsDynamic(open.End, start - open.End) == true;
+                    foreach (var bracket in CssSourceBrackets.Read(html, open.End, start, token))
+                        if (!dynamicBody || !document!.IsDynamic(bracket.Open, bracket.Close - bracket.Open + 1)
+                            && document.GuideScopeAt(bracket.Open) == document.GuideScopeAt(bracket.Close))
+                            cssBrackets.Add(bracket);
+                }
+                return;
+            }
+
+            if (selfClosing) return;
+            var isCss = tag == "style" && (!attributes.TryGetValue("type", out var type)
+                || !type.IsDynamic && (string.IsNullOrWhiteSpace(type.Value) || type.Value.Trim().Equals("text/css", StringComparison.OrdinalIgnoreCase)));
+            guideStack.Push((tag, start, end, nameEnd - nameStart, scope, isCss));
+            if (tag == "plaintext")
+                guideRawTextEnd = html.Length;
+            else if (tag is "iframe" or "xmp" or "noembed" or "noframes")
+                guideRawTextEnd = FindRawTextEnd(html, tag, end);
+        }
 
         void SkipWhite() { while (position < html.Length && char.IsWhiteSpace(html[position])) position++; }
     }
 
+    public IReadOnlyList<SourceTagPair> TagPairs { get; }
+    public IReadOnlyList<SourceBracket> CssBrackets { get; }
     public IReadOnlyList<RazorElement> Elements { get; }
     public IReadOnlyList<RazorJavaScriptFragment> Scripts { get; }
     public IReadOnlyList<RazorScriptReference> References { get; }
