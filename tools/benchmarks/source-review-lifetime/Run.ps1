@@ -3,6 +3,7 @@ param(
     [string]$ViewerRoot = (Join-Path $PSScriptRoot '../../..')
 )
 $ErrorActionPreference = 'Stop'
+if ($env:MSBUILD_TELEMETRY_OPTOUT -ne '1' -or $env:POWERSHELL_TELEMETRY_OPTOUT -ne '1' -or $env:DOTNET_CLI_TELEMETRY_OPTOUT -ne '1') { throw 'Use Run.cmd to opt out before the shell, .NET and MSBuild processes start.' }
 $root = (Resolve-Path -LiteralPath $ViewerRoot).Path
 $out = [IO.Path]::GetFullPath($Output)
 if (Test-Path -LiteralPath $out) { throw 'Use a fresh output directory.' }
