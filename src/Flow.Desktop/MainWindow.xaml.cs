@@ -10,7 +10,6 @@ using Flow.Analysis;
 using Flow.Mermaid;
 using Flow.Model;
 using Microsoft.Win32;
-using ICSharpCode.AvalonEdit.Search;
 
 namespace Flow.Desktop;
 
@@ -56,7 +55,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SearchPanel.Install(Editor);
+        SourceSearch.Install(Editor);
         Editor.TextArea.SelectionChanged += (_, _) => SetOccurrenceSelection(null);
         Editor.TextChanged += (_, _) => SetOccurrenceSelection(null);
         InstallSourceFolding();
@@ -218,6 +217,7 @@ public partial class MainWindow : Window
                 : "ほかのファイルを選ぶか、構成と診断を確認してください。");
         var partial = loaded.Notices.Any(IsPartial);
         SetStatus(partial ? "部分解析 · 診断で解析範囲を確認できます。" : "ソースの読み込み完了", attention: partial);
+        RestoreSourceAnnotations(loaded);
     }
 
     private async void MethodChanged(object sender, SelectionChangedEventArgs args)
@@ -232,8 +232,10 @@ public partial class MainWindow : Window
         var dialog = new TraceSettingsDialog(this, excludedCalls);
         if (dialog.ShowDialog() != true) return;
         excludedCalls = dialog.ExcludedCalls;
+        ResetSourceAnnotations();
         flowCache.Clear();
         unannotatedEntries.Clear();
+        if (HasSource) RestoreSourceAnnotations(new LoadedSource(source, razorSource, javaScriptSource, webSource));
         if (method is { } current)
             await AnalyzeMethodAsync(current);
         else
@@ -305,6 +307,7 @@ public partial class MainWindow : Window
         SaveFileState();
         fileStatePath = null;
         annotationHistory.Clear();
+        ResetSourceAnnotations();
         unannotatedEntries.Clear();
         source = null;
         razorSource = null;
@@ -348,10 +351,6 @@ public partial class MainWindow : Window
         pendingNodeCenter = false;
         grayCalculation = null;
         markCalculation = null;
-        appliedGray = null;
-        appliedMarks = null;
-        editorAnnotations.Clear();
-        Editor.TextArea.TextView.Redraw();
         ShowDefinitionView(DefinitionView.Direct);
         ClearDeclarationCandidates();
         NodeLabel.Text = "ノードを選ぶとソース行へ移動";

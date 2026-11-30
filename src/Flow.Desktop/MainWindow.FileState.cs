@@ -17,7 +17,8 @@ public partial class MainWindow
         fileStatePath = statePath;
         if (state is not null)
             foreach (var (key, annotations) in state.Annotations)
-                if (annotations is { Marked: not null, GrayRoots: not null })
+                if (annotations is { Marked: { } marked, GrayRoots: { } roots }
+                    && !marked.Any(string.IsNullOrEmpty) && !roots.Any(string.IsNullOrEmpty))
                     annotationHistory[key] = annotations;
     }
 
