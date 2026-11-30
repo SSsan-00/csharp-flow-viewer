@@ -90,7 +90,7 @@ internal static class ReviewSmoke
             review.GetType().GetProperty("Snapshot")!.SetValue(review, replacement);
             return (replacement, () => source.GetType().GetMethod("SetResult")!.Invoke(source, [result]));
         }
-        void FailNextEntryRead(int? selected = null)
+        Action FailNextEntryRead(int? selected = null)
         {
             var review = Review();
             var entries = (IDictionary)Read(review, "Entries")!;
@@ -102,6 +102,7 @@ internal static class ReviewSmoke
             pending.Add(id, factory.MakeGenericMethod(entryType).Invoke(null,
                 [new InvalidOperationException("Intentional failed-analysis control")]));
             review.GetType().GetProperty("Snapshot")!.SetValue(review, null);
+            return () => pending.Remove(id); // The synthetic producer owns this slot.
         }
 
         (Task Gate, Action Release) HoldEntry(int id)
@@ -116,7 +117,11 @@ internal static class ReviewSmoke
             entries.Remove(id);
             pending.Add(id, gate);
             review.GetType().GetProperty("Snapshot")!.SetValue(review, null);
-            return (gate, () => source.GetType().GetMethod("SetResult")!.Invoke(source, [result]));
+            return (gate, () =>
+            {
+                pending.Remove(id);
+                source.GetType().GetMethod("SetResult")!.Invoke(source, [result]);
+            });
         }
 
         try
@@ -191,14 +196,16 @@ internal static class ReviewSmoke
                 "changing caret while waiting cancels applying the old search");
 
             var expectedLabel = label.Text;
-            FailNextEntryRead();
+            var releaseFailure = FailNextEntryRead();
             AtStart();
             Click(next);
             Idle();
+            releaseFailure();
             Check(editor.SelectionLength == 0 && status.Text.Contains("完了できません"), "hard analysis failure may not use an incomplete index to jump");
-            FailNextEntryRead();
+            releaseFailure = FailNextEntryRead();
             Call("UpdateReviewCoverage", Review());
             Wait(() => !(bool)Read(Review(), "Updating")!, "failed entry reports partial coverage");
+            releaseFailure();
             Check(Work() is null && !label.Text.Contains('%') && label.ToolTip.ToString()!.Contains("部分解析"),
                 "failed analysis is reported as incomplete and never cached as completed coverage");
             Click(next);
@@ -217,9 +224,10 @@ internal static class ReviewSmoke
             var keys = (HashSet<string>)Read(Review(), "SavedPaintKeys")!;
             keys.Add(alphaKey);
             keys.Add("absent from all current diagrams");
-            FailNextEntryRead(alpha.Id);
+            releaseFailure = FailNextEntryRead(alpha.Id);
             Call("UpdateReviewCoverage", Review());
             Wait(() => !(bool)Read(Review(), "Updating")!, "failed restore completed");
+            releaseFailure();
             Check(Work() is null && Paint() == "" && !label.Text.Contains('%'), "failure leaves incomplete coverage and no invented saved range");
             editor.Select(editor.Document.TextLength, 0);
             Click(next);
@@ -255,12 +263,16 @@ internal static class ReviewSmoke
             var saved = (FileViewState)Call("CaptureFileState")!;
             saved.Write(statePath);
             var other = new ProjectFile(null, "Other.cshtml", file.Path + ".other.cshtml");
-            var (_, finishOldFile) = HoldCompletedSnapshot();
+            var (oldFileGate, finishOldFile) = HoldEntry(alpha.Id);
+            Call("UpdateReviewCoverage", Review());
+            var oldFileBuild = PendingTask(Work());
+            Check(!oldFileBuild.IsCompleted, "file switch begins with real aggregate suspended at an entry");
             AtStart();
             Click(next);
             Call("ResetFile", false);
             Open(other, new RazorSourceFile(fixture, other.Path));
             Reviewed();
+            Check(oldFileBuild.IsCompleted && !oldFileGate.IsCompleted, "reset releases old aggregate without waiting for a late entry");
             finishOldFile();
             Idle();
             Check(Paint() == "" && label.Text.Contains("0/") && editor.SelectionLength == 0,
@@ -281,6 +293,30 @@ internal static class ReviewSmoke
             Reviewed();
             Check(!ReferenceEquals(settingsStale, Review()) && Paint().Length > 0,
                 "review-generation reset (tracking-settings path) rebuilds without using old generation");
+
+            Call("ResetFile", false);
+            var csFile = new ProjectFile(null, "Fixture.cs", file.Path + ".cs");
+            var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(
+                "class Fixture { void Alpha() { Beta(); } void Beta() { Alpha(); } }", path: csFile.Path);
+            var cs = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("Fixture", [tree],
+                [Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+            var parsed = new SourceFile(cs.GetSemanticModel(tree));
+            var loaded = Activator.CreateInstance(type.GetNestedType("LoadedSource", Member)!, [parsed, null, null, null])!;
+            Call("ApplyLoadedFile", csFile, loaded, statePath, null);
+            Set("fileStatePath", null);
+            Reviewed();
+            var csLabel = label.Text;
+            var firstMethod = parsed.Methods.OrderBy(entry => entry.Source.Offset).First();
+            releaseFailure = FailNextEntryRead(firstMethod.Id);
+            Call("UpdateReviewCoverage", Review());
+            Wait(() => !(bool)Read(Review(), "Updating")!, "C# partial result");
+            releaseFailure();
+            Check(!label.Text.Contains('%') && Work() is null, "C# failure is not a complete index");
+            AtStart();
+            Click(next);
+            Idle();
+            Reviewed();
+            Check(label.Text == csLabel && editor.SelectionLength > 0, "pruned C# search also restores complete file coverage on entry recovery");
         }
         finally
         {

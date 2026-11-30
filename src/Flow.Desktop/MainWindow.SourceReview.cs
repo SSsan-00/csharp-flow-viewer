@@ -13,6 +13,9 @@ public partial class MainWindow
     private sealed class SourceReview
     {
         private readonly CancellationTokenSource cancellation;
+        private CancellationTokenSource revisionCancellation;
+        public CancellationToken RevisionToken => revisionCancellation.Token;
+        public bool IncompleteCoverage { get; set; }
         public ProjectFile File { get; }
         public LoadedSource Loaded { get; }
         public int TextLength { get; }
@@ -38,11 +41,22 @@ public partial class MainWindow
             SavedPaintKeys = savedPaintKeys;
             cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             Token = cancellation.Token;
+            revisionCancellation = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        }
+
+        public void InvalidateSnapshot()
+        {
+            var old = revisionCancellation;
+            revisionCancellation = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            Snapshot = null;
+            old.Cancel();
+            old.Dispose();
         }
 
         public void Cancel()
         {
             cancellation.Cancel();
+            revisionCancellation.Dispose();
             cancellation.Dispose();
         }
     }
@@ -51,8 +65,9 @@ public partial class MainWindow
 
     private void ResetSourceReview()
     {
-        sourceReview?.Cancel();
+        var previous = sourceReview;
         sourceReview = null;
+        previous?.Cancel();
         ShowReviewCoverage("確認済み —", "ソースファイルを開くと確認済みノードの割合を表示します。");
     }
 
@@ -74,32 +89,29 @@ public partial class MainWindow
             while (true)
             {
                 token.ThrowIfCancellationRequested();
-                if (review.Loaded.Entries.Count > 0)
-                    ShowReviewCoverage("確認済み 集計中…", "このファイルの対象ノードと注釈を確認しています。");
                 var revision = annotationRevision;
                 var result = await ReadReviewSnapshotAsync(review, revision, token);
                 token.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(sourceReview, review)) return;
                 if (result is null || revision != annotationRevision) continue;
-                var coverage = result.Snapshot.Coverage;
-                var breakdown = $"マーク {coverage.Marked:N0} / グレーアウト {coverage.Gray:N0} / 未確認 {coverage.Total - coverage.Reviewed:N0}。";
-                var detail = breakdown + "\nこのファイル内の注釈対象ノードを数え、同じ処理の重複は除きます。";
-                var ratio = coverage.Percent is int percent
-                    ? percent == 0 && coverage.Reviewed != 0 ? "<1%" : $"{percent}%"
-                    : "参考";
-                var label = coverage.Total == 0 ? (coverage.Partial ? "確認済み 未確定" : "確認済み 対象なし")
-                    : $"確認済み {coverage.Reviewed:N0}/{coverage.Total:N0} · {ratio}";
-                if (coverage.Partial) detail += "\n部分解析のため、解析できた範囲のみです。";
-                ShowReviewCoverage(label, detail);
                 break;
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        finally
-        {
-            review.Updating = false;
-            PaintReviewedSource(review);
-        }
+        finally { review.Updating = false; }
+    }
+
+    private void PublishCoverage(ReviewCoverage coverage)
+    {
+        var breakdown = $"マーク {coverage.Marked:N0} / グレーアウト {coverage.Gray:N0} / 未確認 {coverage.Total - coverage.Reviewed:N0}。";
+        var detail = breakdown + "\nこのファイル内の注釈対象ノードを数え、同じ処理の重複は除きます。";
+        var ratio = coverage.Percent is int percent
+            ? percent == 0 && coverage.Reviewed != 0 ? "<1%" : $"{percent}%"
+            : "参考";
+        var label = coverage.Total == 0 ? (coverage.Partial ? "確認済み 未確定" : "確認済み 対象なし")
+            : $"確認済み {coverage.Reviewed:N0}/{coverage.Total:N0} · {ratio}";
+        if (coverage.Partial) detail += "\n部分解析のため、解析できた範囲のみです。";
+        ShowReviewCoverage(label, detail);
     }
 
     private async Task<ReviewSnapshotResult?> ReadReviewSnapshotAsync(SourceReview review, long revision, CancellationToken waiting)
@@ -117,6 +129,11 @@ public partial class MainWindow
             waiting.ThrowIfCancellationRequested();
             return ReferenceEquals(sourceReview, review) && revision == annotationRevision ? result : null;
         }
+        catch (OperationCanceledException) when (!waiting.IsCancellationRequested && !review.Token.IsCancellationRequested
+            && revision != annotationRevision)
+        {
+            return null; // The aggregate was superseded, not the entry shared with the replacement revision.
+        }
         finally
         {
             if ((work.Task.IsFaulted || work.Task.IsCanceled) && ReferenceEquals(review.Snapshot, work))
@@ -126,8 +143,10 @@ public partial class MainWindow
 
     private async Task<ReviewSnapshotResult?> BuildReviewSnapshotAsync(SourceReview review, long revision)
     {
+        var token = review.RevisionToken;
+        if (review.Loaded.Entries.Count > 0)
+            ShowReviewCoverage("確認済み 集計中…", "このファイルの対象ノードと注釈を確認しています。");
         var started = Stopwatch.GetTimestamp();
-        var token = review.Token;
         var entries = new List<ReviewEntry>(review.Loaded.Entries.Count);
         Exception? firstFailure = null;
         foreach (var entry in review.Loaded.Entries)
@@ -144,7 +163,14 @@ public partial class MainWindow
         if (revision != annotationRevision || !ReferenceEquals(sourceReview, review)) return null;
         var partial = firstFailure is not null || review.Loaded.Notices.Any(IsPartial);
         var snapshot = await Task.Run(() => BuildSnapshot(entries, partial, review.Loaded.CSharp is null, token), token);
+        token.ThrowIfCancellationRequested();
+        if (revision != annotationRevision || !ReferenceEquals(sourceReview, review)) return null;
         FlowTiming.Log.Record("source-review-snapshot", started, version);
+        // Publish here, not in the coverage waiter: navigation may be the only consumer after a failed build.
+        review.IncompleteCoverage = firstFailure is not null;
+        if (review.IncompleteCoverage) review.Snapshot = null;
+        PublishCoverage(snapshot.Coverage);
+        PaintReviewedSource(review);
         return new(snapshot, firstFailure);
     }
 
@@ -168,42 +194,48 @@ public partial class MainWindow
         review.Token.ThrowIfCancellationRequested();
         if (review.Entries.TryGetValue(entry.Id, out var cached)) return cached;
         if (!review.Pending.TryGetValue(entry.Id, out var work))
-            review.Pending.Add(entry.Id, work = AnalyzeReviewEntryAsync(review, entry));
-        try { return await work.WaitAsync(waiting); }
-        finally
         {
-            if (work.IsCompleted && review.Pending.TryGetValue(entry.Id, out var current) && ReferenceEquals(work, current))
-                review.Pending.Remove(entry.Id);
+            work = AnalyzeReviewEntryAsync(review, entry);
+            if (!work.IsCompleted) review.Pending.Add(entry.Id, work);
         }
+        return await work.WaitAsync(waiting);
     }
 
     private async Task<UnannotatedEntry> AnalyzeReviewEntryAsync(SourceReview review, MethodEntry entry)
     {
-        var token = review.Token;
-        var flow = method?.Id == entry.Id && annotationDiagramSourceVersion == sourceAnnotationVersion && diagram is { } displayed
-            ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(review.Loaded, entry.Id, token);
-        token.ThrowIfCancellationRequested();
-        var key = BuildAnnotationKey(review.File.Label, entry, flow.Mermaid);
-        while (true)
+        try
         {
-            var stored = key is not null ? annotationHistory.GetValueOrDefault(key) : null;
-            var snapshot = stored is null ? new NodeAnnotations()
-                : new NodeAnnotations { Marked = new(stored.Marked), GrayRoots = new(stored.GrayRoots) };
-            var (sites, marks, gray) = await Task.Run(() =>
-            {
-                var visible = snapshot.VisibleMarks(flow.Graph);
-                var grayed = snapshot.GrayNodes(flow.Graph);
-                var result = Collect(flow.Graph, review.File.Path, review.TextLength, snapshot.Marked, visible, grayed, token);
-                return (result, visible, grayed);
-            }, token);
+            var token = review.Token;
+            var flow = method?.Id == entry.Id && annotationDiagramSourceVersion == sourceAnnotationVersion && diagram is { } displayed
+                ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(review.Loaded, entry.Id, token);
             token.ThrowIfCancellationRequested();
-            if (key is not null)
+            var key = BuildAnnotationKey(review.File.Label, entry, flow.Mermaid);
+            while (true)
             {
-                if (!AnnotationRootsMatch(key, snapshot.Marked, snapshot.GrayRoots)) continue;
-                review.PaintPending |= SetSourceAnnotationGroup(key, flow.Graph, snapshot.Marked, snapshot.GrayRoots, marks, gray);
-                if (review.SavedPaintKeys.Remove(key) && review.SavedPaintKeys.Count == 0) PaintReviewedSource(review);
+                var stored = key is not null ? annotationHistory.GetValueOrDefault(key) : null;
+                var snapshot = stored is null ? new NodeAnnotations()
+                    : new NodeAnnotations { Marked = new(stored.Marked), GrayRoots = new(stored.GrayRoots) };
+                var (sites, marks, gray) = await Task.Run(() =>
+                {
+                    var visible = snapshot.VisibleMarks(flow.Graph);
+                    var grayed = snapshot.GrayNodes(flow.Graph);
+                    var result = Collect(flow.Graph, review.File.Path, review.TextLength, snapshot.Marked, visible, grayed, token);
+                    return (result, visible, grayed);
+                }, token);
+                token.ThrowIfCancellationRequested();
+                if (key is not null)
+                {
+                    if (!AnnotationRootsMatch(key, snapshot.Marked, snapshot.GrayRoots)) continue;
+                    review.PaintPending |= SetSourceAnnotationGroup(key, flow.Graph, snapshot.Marked, snapshot.GrayRoots, marks, gray);
+                    if (review.SavedPaintKeys.Remove(key) && review.SavedPaintKeys.Count == 0) PaintReviewedSource(review);
+                }
+                var result = review.Entries[entry.Id] = new(key, sites);
+                // C# navigation can recover an entry without requesting the file-wide index.
+                if (review.Loaded.CSharp is not null && review.IncompleteCoverage && review.Snapshot is null)
+                    UpdateReviewCoverage(review);
+                return result;
             }
-            return review.Entries[entry.Id] = new(key, sites);
         }
+        finally { review.Pending.Remove(entry.Id); }
     }
 }

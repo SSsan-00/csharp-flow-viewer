@@ -15,9 +15,9 @@ public partial class MainWindow
     {
         ++annotationRevision;
         if (sourceReview is not { } review) return;
-        review.Snapshot = null;
         foreach (var id in review.Entries.Where(item => item.Value.Key == key).Select(item => item.Key).ToArray())
             review.Entries.Remove(id);
+        review.InvalidateSnapshot();
         UpdateReviewCoverage(review);
     }
 
@@ -58,7 +58,17 @@ public partial class MainWindow
             SetStatus($"未確認ノードへ移動しました（L{found.Node.Source!.Line}）。");
         }, timing: "unannotated-node");
 
-        async Task<UnannotatedDestination?> FindAsync(CancellationToken token)
+        async Task<UnannotatedDestination?> FindAsync(CancellationToken waiting)
+        {
+            using var attempt = CancellationTokenSource.CreateLinkedTokenSource(waiting, review.RevisionToken);
+            try { return await FindCurrentAsync(attempt.Token); }
+            catch (OperationCanceledException) when (!waiting.IsCancellationRequested && attempt.IsCancellationRequested)
+            {
+                return null; // The existing apply guard reports the file/revision change without moving the caret.
+            }
+        }
+
+        async Task<UnannotatedDestination?> FindCurrentAsync(CancellationToken token)
         {
             if (loaded.CSharp is null)
             {
