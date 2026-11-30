@@ -1,0 +1,67 @@
+# Source-review performance probe (#61)
+
+Explicit, local Windows x64 / .NET 9 only. This project is not part of the solution or runtime distribution. It lays out real WPF/AvalonEdit offscreen, routes real unreviewed toolbar button events, and waits for the actual analysis/selection and Dispatcher idle. To avoid reading or opening the operator's last project it does not start the WPF application or create an embedded browser; it uses the native list fallback. It calls the existing file load UI entry with a synthetic ProjectSession/LoadedSource, and calls the actual Review/Jump UI handlers. Window construction may read its ordinary startup settings, but the probe fixes dark theme and call exclusions in memory before timing and leaves the product project/save fields unset. It never writes ordinary application state.
+
+```powershell
+$fixtures = 'C:\Temp\cfv-review-fixtures'    # generated once, synthetic only
+./tools/benchmarks/source-review/Run.ps1 -ViewerRoot C:\work\viewer-baseline -Fixtures $fixtures -Output C:\Temp\cfv-before -ColdSeries 20 -WarmSeries 20 -Clicks 100
+./tools/benchmarks/source-review/Run.ps1 -ViewerRoot C:\work\viewer-candidate -Fixtures $fixtures -Output C:\Temp\cfv-after -ColdSeries 20 -WarmSeries 20 -Clicks 100
+./tools/benchmarks/source-review/Compare.ps1 -Before C:\Temp\cfv-before -After C:\Temp\cfv-after
+```
+
+For a paired comparison use fresh output directories, a trusted clone, and only the synthetic fixture directory this tool created. The normal repository Release restore populates the NuGet cache. Use one compiled probe and separately build each clean committed product tree in Windows Release. A runner image may be paired as below when runtime dependencies are unchanged (otherwise record the difference and compare separate runners):
+
+```powershell
+$driver = Resolve-Path ./tools/benchmarks/source-review
+$baseRoot = 'C:\work\viewer-baseline'
+$candidateRoot = 'C:\work\viewer-candidate'
+$probeBefore = 'C:\Temp\cfv-probe-A'
+$probeAfter = 'C:\Temp\cfv-probe-B'    # both must be fresh
+$fixture = 'C:\Temp\cfv-review-fixtures'
+
+# Prepare one normal baseline probe, which also creates and restores the fixture.
+& "$driver/Run.ps1" -ViewerRoot $baseRoot -Fixtures $fixture -Output $probeBefore -Cases small -Clicks 1
+# Build candidate independently; use its own global.json/SDK.
+Push-Location $candidateRoot
+dotnet build src/Flow.Desktop -c Release
+Pop-Location
+
+Copy-Item -LiteralPath "$probeBefore/bin" -Destination $probeAfter -Recurse
+$candidateBin = Join-Path $candidateRoot 'src/Flow.Desktop/bin/Release/net9.0-windows10.0.17763.0'
+Get-ChildItem -LiteralPath $candidateBin -Filter '*.dll' | Where-Object {
+    $_.Name -like 'Flow.*' -or $_.Name -eq 'csharp-flow-viewer.dll'
+} | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $probeAfter -Force }
+
+$paired = @{
+    BaselineProbe = "$probeBefore/bin/SourceReviewBench.dll"
+    CandidateProbe = "$probeAfter/SourceReviewBench.dll"
+    BaselineSha = (git -C $baseRoot rev-parse HEAD)
+    CandidateSha = (git -C $candidateRoot rev-parse HEAD)
+    Fixtures = $fixture
+    Output = 'C:\Temp\cfv-paired'
+    Rounds = 20
+    Warmup = 5
+    Clicks = 100
+}
+& "$driver/Run-Paired.ps1" @paired
+```
+
+The paired script checks the probe byte hash, saves runtime/machine/assembly metadata, rotates cases and alternates A/B then B/A, and runs one process at a time. It writes one cold and one warm series per arm/case/round, as well as CPU sampled just before each arm and aggregate comparison after the last case. Do not run other heavy jobs in parallel. Neither script flushes OS caches. Cases can include `javascript-razor` (the same JS from a Razor navigation context) and `giant` in addition to the four defaults. The generator uses seed 61. The case manifest records physical LF line counts (large 5,000, small 150) and hashes; the small file is in the same project. The synthetic project's SDK and sources should be shared unmodified. Compile it separately with `dotnet build Synthetic.csproj -c Release` if needed; do not run it.
+
+Pass `-Density seed -Clicks 1` **once on baseline** for the needed cases to generate persisted per-diagram explicit mark roots (about 10%, 50%, 100% of diagram candidate occurrences; hashes and actual post-propagation coverage are separate). Then run both arms with the same `-Density sparse|dense|all|stale` and fixture directory. Stale adds one unmatched key to sparse; no state writes occur in timed runs. Candidate roots are obtained from the real reviewed graphs and their original storage keys. Zero-density is the default, and explicit roots do not separately benchmark gray mutation/import; presence of a mode in the tool is not evidence it has been run.
+
+Raw JSON records one cold file open per child, with project load, source parse, source/list interactive, first observed source paint, completed coverage/paint, first jump **after** coverage, and warm jump list including outcome/offset/length/node/entry and Dispatcher idle. Every fourth/warm sequence includes edge no-target cases. Selection equality checks and nearest-rank p95 are in Compare.ps1. Warm button timings include the probe's completion detection. The report separately gives the final warm in-product FlowTiming phase per result (productWarmFoundMs and productWarmMissingMs); its shorter interval is not interchangeable with end-to-end UI latency. The candidate-only snapshot phase distinguishes rebuilds from reuse; it is not, by itself, a count of each internal visit/UnionWith or graph-cache hits. “Cold” means a fresh process and empty product review/flow caches, not a flushed OS file cache. Allocation is process-wide synchronous/asynchronous inclusive, not thread-local. Peak working set/managed heap include the process and probe overhead, not an estimate of cache weight. Paint timing detects a nonempty source range set (when actually observed), not screen pixels. Full native WebView2/physical input, in-flight UI cancellation, settings/import transitions and restart restoration checks require separate tests and are not measured by this benchmark.
+
+After building the candidate, run the deterministic WPF lifecycle checks (synthetic Razor, list fallback):
+
+~~~powershell
+dotnet run --project tools/benchmarks/source-review/SourceReviewBench.csproj -c Release -- smoke
+~~~
+
+The checks route the actual Previous/Next and Cancel buttons and use test barriers at the background task boundary. They verify the selected source and node, no wrapping, preserved F12 return history, paint/serialized restore, and late results on annotation, caret, file or settings generation changes. For failed-analysis recovery the probe injects one failed entry read and checks the production coverage/navigation behavior; it does not confuse a real failure with a completed analysis having partial notices.
+
+With WebView2 available on the Windows desktop, run a separate native preview check. It shows a non-activating window offscreen, leaves the normal project restore/save state alone, and verifies the SVG and AvalonEdit selection after a real Next action. This is not a timing run:
+
+~~~powershell
+dotnet run --project tools/benchmarks/source-review/SourceReviewBench.csproj -c Release -- native-smoke
+~~~
