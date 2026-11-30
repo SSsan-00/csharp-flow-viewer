@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using Flow.Model;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 
@@ -27,19 +26,11 @@ internal sealed class SourceAnnotationColorizer : DocumentColorizingTransformer
     public bool Dark { get; set; }
     public (string Word, int Offset)? SelectedOccurrence { get; set; }
 
-    public void Clear() => ranges.Clear();
-
-    public void SetRanges(TextDocument document, IEnumerable<FlowNode> nodes,
-        IReadOnlySet<string> explicitMarks, IReadOnlySet<string> visibleMarks, IReadOnlySet<string> gray)
+    public void SetRanges(IEnumerable<SourceAnnotationRange> fileRanges)
     {
         ranges.Clear();
-        Func<int, int> lineEnd = offset => document.GetLineByOffset(offset).EndOffset;
-        foreach (var node in nodes)
-        {
-            if (SourceAnnotationRange.ForNode(node, explicitMarks.Contains(node.Id), visibleMarks.Contains(node.Id),
-                    gray.Contains(node.Id), document.TextLength, lineEnd) is { } span)
-                ranges.Add(new AnnotationSpan { StartOffset = span.Offset, Length = span.Length, Marked = span.Marked });
-        }
+        foreach (var span in SourceAnnotationRange.Resolve(fileRanges))
+            ranges.Add(new AnnotationSpan { StartOffset = span.Offset, Length = span.Length, Marked = span.Tone != SourceAnnotationTone.Gray });
     }
 
     protected override void ColorizeLine(DocumentLine line)

@@ -63,12 +63,30 @@ public sealed class SourceAnnotationRangeTests
     {
         const string source = "if (\r\n  condition\r\n) {\r\n\tact();\r\n}";
         var node = new FlowNode("if", NodeKind.Condition, "", new SourceRange(0, 19, 1));
-        Assert.AreEqual(new SourceAnnotationRange(0, 4, true), Paint(node, source, visibleMark: true));
-        Assert.AreEqual(new SourceAnnotationRange(0, 19, true), Paint(node, source, explicitMark: true, gray: true));
-        Assert.AreEqual(new SourceAnnotationRange(0, 19, false), Paint(node, source, visibleMark: true, gray: true));
+        Assert.AreEqual(new SourceAnnotationRange(0, 4, SourceAnnotationTone.AutomaticMark), Paint(node, source, visibleMark: true));
+        Assert.AreEqual(new SourceAnnotationRange(0, 19, SourceAnnotationTone.ExplicitMark), Paint(node, source, explicitMark: true, gray: true));
+        Assert.AreEqual(new SourceAnnotationRange(0, 19, SourceAnnotationTone.Gray), Paint(node, source, visibleMark: true, gray: true));
         Assert.IsNull(Paint(node with { Kind = NodeKind.Start }, source, visibleMark: true));
         Assert.IsNull(Paint(node with { Kind = NodeKind.End }, source, visibleMark: true));
         Assert.IsNull(Paint(node with { Source = null }, source, visibleMark: true));
+    }
+
+    [TestMethod]
+    public void FileWideOverlapUsesExplicitThenGrayThenAutomaticRegardlessOfInsertionOrder()
+    {
+        SourceAnnotationRange[] ranges =
+        [
+            new(2, 12, SourceAnnotationTone.AutomaticMark), new(4, 8, SourceAnnotationTone.Gray),
+            new(8, 2, SourceAnnotationTone.ExplicitMark), new(8, 2, SourceAnnotationTone.ExplicitMark)
+        ];
+        SourceAnnotationRange[] expected =
+        [
+            new(2, 2, SourceAnnotationTone.AutomaticMark), new(4, 4, SourceAnnotationTone.Gray),
+            new(8, 2, SourceAnnotationTone.ExplicitMark), new(10, 2, SourceAnnotationTone.Gray),
+            new(12, 2, SourceAnnotationTone.AutomaticMark)
+        ];
+        CollectionAssert.AreEqual(expected, SourceAnnotationRange.Resolve(ranges).ToArray());
+        CollectionAssert.AreEqual(expected, SourceAnnotationRange.Resolve(ranges.Reverse()).ToArray());
     }
 
     private static SourceAnnotationRange? Paint(FlowNode node, string source, bool explicitMark = false,

@@ -16,13 +16,14 @@ public partial class MainWindow
     private readonly SourceAnnotationColorizer editorAnnotations = new();
     private (FlowDiagram Graph, HashSet<string> Roots, Task<HashSet<string>> Work)? grayCalculation;
     private (FlowDiagram Graph, HashSet<string> Roots, Task<HashSet<string>> Work)? markCalculation;
-    private Task<HashSet<string>>? appliedGray;
-    private Task<HashSet<string>>? appliedMarks;
 
     private string? AnnotationKey { get; set; }
 
-    private void UpdateAnnotationKey() => AnnotationKey = method is { } entry
-        ? BuildAnnotationKey(SourceTitle.Text, entry, mermaid) : null;
+    private void UpdateAnnotationKey()
+    {
+        annotationDiagramSourceVersion = sourceAnnotationVersion;
+        AnnotationKey = method is { } entry ? BuildAnnotationKey(SourceTitle.Text, entry, mermaid) : null;
+    }
 
     private static string? BuildAnnotationKey(string title, Flow.Analysis.MethodEntry entry, string? graph) => graph is not null
         ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
@@ -94,6 +95,7 @@ public partial class MainWindow
     private async void ShowAnnotations()
     {
         if (diagram is not { } graph || AnnotationKey is not { } key) return;
+        var sourceGeneration = annotationDiagramSourceVersion;
         var annotations = annotationHistory.GetValueOrDefault(key) ?? new NodeAnnotations();
         if (markCalculation is not { } marked || !ReferenceEquals(marked.Graph, graph)
             || !marked.Roots.SetEquals(annotations.Marked))
@@ -119,17 +121,11 @@ public partial class MainWindow
             gray = await grayed.Work;
         }
         catch (OperationCanceledException) { return; }
+        if (!closed && sourceGeneration == sourceAnnotationVersion
+            && SetSourceAnnotationGroup(key, graph, marked.Roots, grayed.Roots, marks, gray))
+            RefreshSourceAnnotations();
         if (closed || !ReferenceEquals(diagram, graph) || AnnotationKey != key
             || markCalculation?.Work != marked.Work || grayCalculation?.Work != grayed.Work) return;
-
-        if (!ReferenceEquals(appliedGray, grayed.Work) || !ReferenceEquals(appliedMarks, marked.Work))
-        {
-            editorAnnotations.SetRanges(Editor.Document,
-                graph.Nodes.Where(node => node.Source is { } range && IsCurrentSource(range)), marked.Roots, marks, gray);
-            Editor.TextArea.TextView.Redraw();
-            appliedGray = grayed.Work;
-            appliedMarks = marked.Work;
-        }
         if (rendered)
             preview.Send(new { type = "annotations", marked = marks, gray, explicitMarks = marked.Roots, grayRoots = grayed.Roots });
     }
