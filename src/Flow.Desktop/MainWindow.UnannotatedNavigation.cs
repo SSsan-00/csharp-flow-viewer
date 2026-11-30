@@ -15,6 +15,7 @@ public partial class MainWindow
     {
         ++annotationRevision;
         if (sourceReview is not { } review) return;
+        review.Snapshot = null;
         foreach (var id in review.Entries.Where(item => item.Value.Key == key).Select(item => item.Key).ToArray())
             review.Entries.Remove(id);
         UpdateReviewCoverage(review);
@@ -59,37 +60,40 @@ public partial class MainWindow
 
         async Task<UnannotatedDestination?> FindAsync(CancellationToken token)
         {
-            MethodEntry? bestEntry = null;
-            FlowNode? bestNode = null;
-            // Roslyn nodes are anchored within their declaration. Razor graphs may refer to other
-            // locations in the same file (e.g. a script emitted by a view), so do not prune those.
-            var entries = loaded.CSharp is null ? loaded.Entries
-                : loaded.Entries.OrderBy(entry => forward ? entry.Source.Offset : -End(entry.Source)).ToArray();
-            HashSet<Position>? reviewed = null;
             if (loaded.CSharp is null)
             {
-                // Page, inline handler and function diagrams can represent the same source action.
-                // A mark in any representation is enough; do not jump to its uncolored duplicate.
-                reviewed = [];
-                foreach (var entry in entries)
-                {
-                    reviewed.UnionWith((await ReadReviewEntryAsync(review, entry, token)).Sites.Reviewed.Keys);
-                    if (annotations != annotationRevision) return null;
-                }
+                // Equal Razor/JS source positions in different diagrams share the same reviewed status.
+                var result = await ReadReviewSnapshotAsync(review, annotations, token);
+                if (result is null) return null;
+                if (result.Failure is { } failure) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
+                if (FindTarget(result.Snapshot.Targets, origin, forward) is not { } target) return null;
+                var entry = review.EntriesById[target.EntryId];
+                var flow = await FlowForEntryAsync(entry, token);
+                token.ThrowIfCancellationRequested();
+                if (annotations != annotationRevision || revision != diagramRevision || !ReferenceEquals(sourceReview, review))
+                    return null;
+                var node = method?.Id == entry.Id && ReferenceEquals(diagram, flow.Graph)
+                    ? nodes.GetValueOrDefault(target.NodeId)
+                    : flow.Graph.Nodes.FirstOrDefault(node => node.Id == target.NodeId);
+                if (node is null || !HasAnchor(node, file.Path, textLength) || Position.For(node) != target.Position)
+                    throw new InvalidOperationException("The review target no longer matches the prepared diagram.");
+                return new(entry, flow, node);
             }
+
+            MethodEntry? bestEntry = null;
+            FlowNode? bestNode = null;
+            // Roslyn nodes are anchored within their declaration, so this path can prune cold graphs.
+            var entries = forward ? review.ForwardEntries : review.BackwardEntries;
             foreach (var entry in entries)
             {
                 token.ThrowIfCancellationRequested();
                 if (annotations != annotationRevision) return null;
-                if (loaded.CSharp is not null)
-                {
-                    if (forward ? End(entry.Source) < origin.Offset : entry.Source.Offset > origin.Offset) continue;
-                    if (bestNode?.Source is { } best && (forward ? entry.Source.Offset > best.Offset : End(entry.Source) < best.Offset))
-                        break;
-                }
+                if (forward ? End(entry.Source) < origin.Offset : entry.Source.Offset > origin.Offset) continue;
+                if (bestNode?.Source is { } best && (forward ? entry.Source.Offset > best.Offset : End(entry.Source) < best.Offset))
+                    break;
                 var cached = await ReadReviewEntryAsync(review, entry, token);
                 if (annotations != annotationRevision) return null;
-                if (Find(cached.Sites.Candidates, origin, forward, reviewed) is not { } node) continue;
+                if (Find(cached.Sites.Candidates, origin, forward) is not { } node) continue;
                 if (bestNode is not null)
                 {
                     var order = Position.For(node).CompareTo(Position.For(bestNode));
@@ -99,12 +103,15 @@ public partial class MainWindow
                 bestNode = node;
             }
             if (bestEntry is null || bestNode is null) return null;
-            var selectedFlow = method?.Id == bestEntry.Id && diagram is { } displayed
-                ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(loaded, bestEntry.Id, token);
-            return new(bestEntry, selectedFlow, bestNode);
+            return new(bestEntry, await FlowForEntryAsync(bestEntry, token), bestNode);
         }
 
-        static int End(SourceRange source) => source.Offset + source.Length;
+        Task<PreparedFlow> FlowForEntryAsync(MethodEntry entry, CancellationToken token) =>
+            method?.Id == entry.Id && diagram is { } displayed
+                ? Task.FromResult(new PreparedFlow(displayed, mermaid)) : PrepareFlowAsync(loaded, entry.Id, token);
+
         static (int Length, int Offset, int Id) EntryRank(MethodEntry entry) => (entry.Source.Length, entry.Source.Offset, entry.Id);
     }
+
+    private static int End(SourceRange source) => source.Offset + source.Length;
 }

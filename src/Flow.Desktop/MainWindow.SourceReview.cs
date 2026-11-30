@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Flow.Analysis;
 using Flow.Model;
 using static Flow.Desktop.UnannotatedNodeNavigation;
@@ -6,6 +7,9 @@ namespace Flow.Desktop;
 
 public partial class MainWindow
 {
+    private sealed record ReviewSnapshotWork(long Revision, Task<ReviewSnapshotResult?> Task);
+    private sealed record ReviewSnapshotResult(ReviewSnapshot Snapshot, Exception? Failure);
+
     private sealed class SourceReview
     {
         private readonly CancellationTokenSource cancellation;
@@ -14,6 +18,10 @@ public partial class MainWindow
         public int TextLength { get; }
         public Dictionary<int, UnannotatedEntry> Entries { get; } = [];
         public Dictionary<int, Task<UnannotatedEntry>> Pending { get; } = [];
+        public ReviewSnapshotWork? Snapshot { get; set; }
+        public Dictionary<int, MethodEntry> EntriesById { get; }
+        public MethodEntry[] ForwardEntries { get; }
+        public MethodEntry[] BackwardEntries { get; }
         public bool Updating { get; set; }
         public bool PaintPending { get; set; }
         public CancellationToken Token { get; }
@@ -24,6 +32,9 @@ public partial class MainWindow
             File = file;
             Loaded = loaded;
             TextLength = textLength;
+            EntriesById = loaded.CSharp is null ? loaded.Entries.ToDictionary(entry => entry.Id) : [];
+            ForwardEntries = loaded.CSharp is null ? [] : loaded.Entries.OrderBy(entry => entry.Source.Offset).ToArray();
+            BackwardEntries = loaded.CSharp is null ? [] : loaded.Entries.OrderByDescending(entry => End(entry.Source)).ToArray();
             SavedPaintKeys = savedPaintKeys;
             cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             Token = cancellation.Token;
@@ -66,20 +77,11 @@ public partial class MainWindow
                 if (review.Loaded.Entries.Count > 0)
                     ShowReviewCoverage("確認済み 集計中…", "このファイルの対象ノードと注釈を確認しています。");
                 var revision = annotationRevision;
-                var statuses = new List<ReviewSites>(review.Loaded.Entries.Count);
-                var partial = review.Loaded.Notices.Any(IsPartial);
-                foreach (var entry in review.Loaded.Entries)
-                {
-                    try { statuses.Add((await ReadReviewEntryAsync(review, entry, token)).Sites); }
-                    catch (Exception failure) when (!token.IsCancellationRequested)
-                    {
-                        partial = true;
-                        System.Diagnostics.Trace.TraceWarning("Review coverage could not evaluate a diagram: {0}", failure.GetType().Name);
-                    }
-                }
-                var coverage = await Task.Run(() => Summarize(statuses, partial, token), token);
+                var result = await ReadReviewSnapshotAsync(review, revision, token);
                 token.ThrowIfCancellationRequested();
-                if (revision != annotationRevision) continue;
+                if (!ReferenceEquals(sourceReview, review)) return;
+                if (result is null || revision != annotationRevision) continue;
+                var coverage = result.Snapshot.Coverage;
                 var breakdown = $"マーク {coverage.Marked:N0} / グレーアウト {coverage.Gray:N0} / 未確認 {coverage.Total - coverage.Reviewed:N0}。";
                 var detail = breakdown + "\nこのファイル内の注釈対象ノードを数え、同じ処理の重複は除きます。";
                 var ratio = coverage.Percent is int percent
@@ -98,6 +100,52 @@ public partial class MainWindow
             review.Updating = false;
             PaintReviewedSource(review);
         }
+    }
+
+    private async Task<ReviewSnapshotResult?> ReadReviewSnapshotAsync(SourceReview review, long revision, CancellationToken waiting)
+    {
+        waiting.ThrowIfCancellationRequested();
+        review.Token.ThrowIfCancellationRequested();
+        if (!ReferenceEquals(sourceReview, review) || revision != annotationRevision) return null;
+        if (review.Snapshot is not { } work || work.Revision != revision)
+            review.Snapshot = work = new(revision, BuildReviewSnapshotAsync(review, revision));
+        try
+        {
+            var result = await work.Task.WaitAsync(waiting);
+            // Actual analyzer failures may be shown as incomplete coverage, but another jump must retry.
+            if ((result is null || result.Failure is not null) && ReferenceEquals(review.Snapshot, work)) review.Snapshot = null;
+            waiting.ThrowIfCancellationRequested();
+            return ReferenceEquals(sourceReview, review) && revision == annotationRevision ? result : null;
+        }
+        finally
+        {
+            if ((work.Task.IsFaulted || work.Task.IsCanceled) && ReferenceEquals(review.Snapshot, work))
+                review.Snapshot = null;
+        }
+    }
+
+    private async Task<ReviewSnapshotResult?> BuildReviewSnapshotAsync(SourceReview review, long revision)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var token = review.Token;
+        var entries = new List<ReviewEntry>(review.Loaded.Entries.Count);
+        Exception? firstFailure = null;
+        foreach (var entry in review.Loaded.Entries)
+        {
+            token.ThrowIfCancellationRequested();
+            if (revision != annotationRevision || !ReferenceEquals(sourceReview, review)) return null;
+            try { entries.Add(new(entry.Id, entry.Source, (await ReadReviewEntryAsync(review, entry, token)).Sites)); }
+            catch (Exception failure) when (!token.IsCancellationRequested)
+            {
+                firstFailure ??= failure;
+                Trace.TraceWarning("Review coverage could not evaluate a diagram: {0}", failure.GetType().Name);
+            }
+        }
+        if (revision != annotationRevision || !ReferenceEquals(sourceReview, review)) return null;
+        var partial = firstFailure is not null || review.Loaded.Notices.Any(IsPartial);
+        var snapshot = await Task.Run(() => BuildSnapshot(entries, partial, review.Loaded.CSharp is null, token), token);
+        FlowTiming.Log.Record("source-review-snapshot", started, version);
+        return new(snapshot, firstFailure);
     }
 
     private void PaintReviewedSource(SourceReview review)

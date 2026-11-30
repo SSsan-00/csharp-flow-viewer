@@ -1,0 +1,273 @@
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Diagnostics.Tracing;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Flow.Analysis;
+using Flow.Desktop;
+using Flow.Model;
+using ICSharpCode.AvalonEdit;
+
+internal static class Program
+{
+    private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private static readonly Type WindowType = typeof(MainWindow);
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ja-JP");
+            if (args is ["generate", var directory])
+            {
+                Fixtures.Generate(Path.GetFullPath(directory));
+                return 0;
+            }
+            var smoke = args is ["smoke"];
+            var nativeSmoke = args is ["native-smoke"];
+            if (!smoke && !nativeSmoke && (args.Length != 8 || args[0] != "measure"))
+                throw new ArgumentException("smoke | native-smoke | generate <fixture-dir> | measure <fixture-dir> <case> <clicks> <warmup> <series> <sha> <density>");
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/{WindowType.Assembly.GetName().Name};component/Styles.xaml")
+            });
+            Environment.SetEnvironmentVariable("DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE", "true");
+            Environment.SetEnvironmentVariable("MSBUILDDISABLENUGETSDKRESOLVER", "1");
+            Environment.SetEnvironmentVariable("MSBuildEnableWorkloadResolver", "false");
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+            if (smoke)
+            {
+                ReviewSmoke.Run();
+                return 0;
+            }
+            var frame = new DispatcherFrame();
+            var task = nativeSmoke ? NativeReviewSmoke.RunAsync() : MeasureAsync(Path.GetFullPath(args[1]), args[2], int.Parse(args[3]),
+                int.Parse(args[4]), int.Parse(args[5]), args[6], args[7]);
+            _ = task.ContinueWith(_ => dispatcher.BeginInvoke((Action)(() => frame.Continue = false)), TaskScheduler.Default);
+            Dispatcher.PushFrame(frame);
+            task.GetAwaiter().GetResult();
+            if (task is Task<object> measurement) Console.WriteLine(JsonSerializer.Serialize(measurement.Result));
+            return 0;
+        }
+        catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+    }
+
+    private static async Task<object> MeasureAsync(string root, string selected, int clicks, int warmup, int series, string sha, string density)
+    {
+        if (clicks <= 0 || warmup < 0 || series < 0) throw new ArgumentOutOfRangeException(nameof(clicks));
+        var fixture = Fixtures.Read(root, selected == "javascript-razor" ? "javascript" : selected);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(12));
+        var token = timeout.Token;
+        using var events = new Timings();
+        var start = Stopwatch.GetTimestamp();
+        using var project = await ProjectLoader.OpenAsync(Path.Combine(root, "Synthetic.csproj"), new("Release", "net9.0"), token);
+        var projectMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        var file = project.Files.Single(f => f.Path == Path.GetFullPath(fixture.Path, root));
+        var window = new MainWindow();
+        foreach (var startup in new[] { "StartPreview", "RestoreProject" })
+            window.Loaded -= (RoutedEventHandler)WindowType.GetMethod(startup, Members)!.CreateDelegate(typeof(RoutedEventHandler), window);
+        window.Width = 1200;
+        window.Height = 760;
+        Set("previewUnavailable", true);
+        Set("dark", true);
+        Set("excludedCalls", new CallExclusions(["Ignored"]));
+        Invoke("ApplyTheme");
+        var editor = Get<TextEditor>("Editor");
+        var label = Get<TextBlock>("SourceReviewLabel");
+        var next = Get<Button>("NextUnannotatedButton");
+        var previous = Get<Button>("PreviousUnannotatedButton");
+        var coldStart = Stopwatch.GetTimestamp();
+        var allocatedStart = GC.GetTotalAllocatedBytes(precise: true);
+        try
+        {
+            RazorSourceFile? razorContext = selected == "javascript-razor"
+                ? await project.ReadRazorAsync(project.Files.Single(f => f.IsRazor), token) : null;
+            var cs = !file.IsJavaScript && !file.IsRazor ? await project.ReadAsync(file,token) : null;
+            var rz = file.IsRazor ? await project.ReadRazorAsync(file,token) : null;
+            var js = file.IsJavaScript ? await project.ReadJavaScriptAsync(file,token,razorContext) : null;
+            var parseMs = Stopwatch.GetElapsedTime(coldStart).TotalMilliseconds;
+            var entries = cs?.Methods ?? rz?.Entries ?? js!.Entries;
+            var loaded = Activator.CreateInstance(WindowType.GetNestedType("LoadedSource", BindingFlags.NonPublic)!,
+                new object?[] { cs, rz, js, null });
+            var inputPath = Path.Combine(root, "annotations", selected + "-" + density + ".json");
+            var saved = density is "none" or "seed" ? null
+                : FileViewState.Read(inputPath) ?? throw new InvalidDataException("Generate baseline annotation files with density 'seed' first.");
+            var savedSha = saved is null ? null : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(inputPath)));
+            var roots = saved?.Annotations.Values.Sum(annotations => annotations.Marked.Count + annotations.GrayRoots.Count) ?? 0;
+            Invoke("ApplyLoadedFile", file, loaded, Path.Combine(root,"unused-state.json"), saved);
+            Set("fileStatePath", null);
+            window.Measure(new Size(1200,760));
+            window.Arrange(new Rect(0,0,1200,760));
+            await Layout();
+            if (window.IsLoaded || Get<bool>("ready") || Get<object?>("project") is not null || Application.Current.Windows.Count != 1)
+                throw new InvalidOperationException("The isolated benchmark unexpectedly entered product startup.");
+            if (!next.IsEnabled || !previous.IsEnabled || Get<bool>("busy"))
+                throw new InvalidOperationException("The source toolbar is not ready at the measured milestone.");
+            var interactiveMs = Stopwatch.GetElapsedTime(coldStart).TotalMilliseconds;
+            var review = Get<object>("sourceReview");
+            var groups = Get<IDictionary>("sourceAnnotationGroups");
+            double? firstPaint = null;
+            while (Property<bool>(review, "Updating"))
+            {
+                token.ThrowIfCancellationRequested();
+                if (firstPaint is null && PaintCount() > 0)
+                    firstPaint = Stopwatch.GetElapsedTime(coldStart).TotalMilliseconds;
+                await Task.Delay(1, token);
+            }
+            await Layout();
+            var coverageMs = Stopwatch.GetElapsedTime(coldStart).TotalMilliseconds;
+            var counts = Property<IDictionary>(review,"Entries");
+            var reviewedEntries = counts.Count;
+            var candidateRows = counts.Values.Cast<object>().Select(entry =>
+            {
+                var sites = Property<object>(entry, "Sites");
+                return (Key: Property<string?>(entry,"Key"), Nodes: Property<FlowNode[]>(sites,"Candidates"));
+            }).ToArray();
+            var candidates = candidateRows.Sum(row=>row.Nodes.Length);
+            var paint = PaintCount();
+            var coverage = label.Text;
+            if (density == "seed")
+                Seed(candidateRows);
+            var coldAllocated = GC.GetTotalAllocatedBytes(precise:true) - allocatedStart;
+            var coldJump = await Jump(0, true, 0, -1);
+            for (int i = 0; i < warmup; i++) await Replay(i,-1);
+            var warmAllocStart = GC.GetTotalAllocatedBytes(precise:true);
+            var warm = new List<JumpResult>(clicks * series);
+            for (int repeat = 0; repeat < series; repeat++)
+                for (int i = 0; i < clicks; i++) warm.Add(await Replay(i,repeat));
+            var warmAllocated = GC.GetTotalAllocatedBytes(precise:true) - warmAllocStart;
+            using var process = Process.GetCurrentProcess();
+            return new
+            {
+                sha, selected, fixture.Lines, fixture.Sha256, seed=Fixtures.Seed, sourceLength = editor.Document.TextLength,
+                density, savedSha, roots, savedGroups=groups.Count, paintRanges=paint, entries=entries.Count, reviewedEntries,
+                graphCandidateOccurrences=candidates, projectMs, parseMs, interactiveMs, reviewCoverageAndPaintMs=coverageMs,
+                firstPaintObservedMs=firstPaint, coverage, coldJump, coldAllocated, warmAllocated,
+                memory=new { process.PeakWorkingSet64, ManagedHeapBytes=GC.GetTotalMemory(false), Gc=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray() },
+                runtime=RuntimeInformation.FrameworkDescription, architecture=RuntimeInformation.ProcessArchitecture.ToString(),
+                os=RuntimeInformation.OSDescription, logicalCpu=Environment.ProcessorCount, dimensions="1200x760 DIP, dark",
+                webView2="not started; installed Edge version is not an embedded-runtime measurement",
+                cutoffBehavior="real WPF/AvalonEdit, preview list fallback, no app startup/last-project restore", warm, phases=events.Rows.ToArray()
+            };
+
+            int PaintCount()
+            {
+                var colorizer = Get<object>("editorAnnotations");
+                var ranges = colorizer.GetType().GetField("ranges",Members)!.GetValue(colorizer);
+                return ranges is IEnumerable items ? items.Cast<object>().Count() : 0;
+            }
+
+            Task<JumpResult> Replay(int index,int repeat)
+            {
+                var length = editor.Document.TextLength;
+                var offset = (index % 4) switch
+                {
+                    0 => length * (index % 9 + 1) / 10,
+                    1 => length,
+                    2 => length * (index % 9 + 1) / 10,
+                    _ => 0
+                };
+                return Jump(offset, index % 4 <= 1,index,repeat);
+            }
+
+            async Task<JumpResult> Jump(int original, bool forward,int index,int repeat)
+            {
+                editor.Select(original,0);
+                editor.CaretOffset = original;
+                var before = Stopwatch.GetTimestamp();
+                (forward ? next : previous).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                while (Get<bool>("busy"))
+                {
+                    token.ThrowIfCancellationRequested();
+                    await Task.Delay(1,token);
+                }
+                var afterOperation = Stopwatch.GetElapsedTime(before).TotalMilliseconds;
+                var idleStart = Stopwatch.GetTimestamp();
+                await Layout();
+                var idleMs = Stopwatch.GetElapsedTime(idleStart).TotalMilliseconds;
+                var node = Get<FlowNode?>("selectedNode");
+                var matched = editor.SelectionLength > 0 && node?.Source is { } range &&
+                    editor.SelectionStart == range.Offset && editor.SelectionLength == range.Length;
+                if (!matched && editor.SelectionLength > 0)
+                    throw new InvalidOperationException("Navigation selected a range distinct from the selected flow node.");
+                if (matched && (original == editor.Document.TextLength && forward || original == 0 && !forward))
+                    throw new InvalidOperationException("Boundary navigation wrapped unexpectedly.");
+                return new(repeat,index,original,forward,matched,matched ? editor.SelectionStart : null,
+                    matched ? editor.SelectionLength : null,matched ? node!.Kind.ToString() : null,
+                    matched ? Get<MethodEntry?>("method")?.Id : null, matched ? node!.Id : null, afterOperation, idleMs);
+            }
+
+            void Seed((string? Key,FlowNode[] Nodes)[] rows)
+            {
+                var keyed = rows.Where(row=>row.Key is not null).GroupBy(row=>row.Key!,StringComparer.Ordinal)
+                    .Select(group=>(Key:group.Key, Nodes:group.SelectMany(row=>row.Nodes).DistinctBy(n=>n.Id).OrderBy(n=>n.Id,StringComparer.Ordinal)));
+                foreach (var (mode, percent) in new[] { ("sparse",10), ("dense",50), ("all",100), ("stale",10) })
+                {
+                    var state = new Dictionary<string,NodeAnnotations>(StringComparer.Ordinal);
+                    foreach (var row in keyed)
+                    foreach (var node in row.Nodes)
+                    {
+                        var value=SHA256.HashData(Encoding.UTF8.GetBytes($"{Fixtures.Seed}|{row.Key}|{node.Id}"))[0];
+                        if (value * 100 >= percent * 256) continue;
+                        if (!state.TryGetValue(row.Key,out var item)) state.Add(row.Key,item=new());
+                        // Explicit marks avoid choosing a new product-dependent gray-dominance rule.
+                        item.Marked.Add(node.Id);
+                    }
+                    if (mode == "stale") state.Add(new string('0',64),new NodeAnnotations { Marked=["n1"] });
+                    var seedPath=Path.Combine(root,"annotations",selected+"-"+mode+".json");
+                    if (File.Exists(seedPath)) throw new IOException("Refusing to overwrite benchmark annotation seeds.");
+                    new FileViewState(1,null,0,1,1,0,null,null,null,state).Write(seedPath);
+                }
+            }
+        }
+        finally
+        {
+            Set("fileStatePath",null);
+            window.Close();
+        }
+
+        async Task Layout() =>
+            await Dispatcher.CurrentDispatcher.InvokeAsync(() => window.UpdateLayout(), DispatcherPriority.ApplicationIdle, token);
+        T Get<T>(string name) => (T)(WindowType.GetField(name,Members) ??
+            throw new MissingFieldException(WindowType.Name,name)).GetValue(window)!;
+        void Set(string name, object? value) => WindowType.GetField(name,Members)!.SetValue(window,value);
+        object? Invoke(string name, params object?[] args) => WindowType.GetMethod(name,Members)!.Invoke(window,args);
+    }
+
+    private static T Property<T>(object instance,string name) => (T)(instance.GetType().GetProperty(name,Members) ??
+        throw new MissingMemberException(instance.GetType().Name,name)).GetValue(instance)!;
+
+    private sealed record JumpResult(int Series,int Index,int Origin,bool Forward,bool Found,int? Offset,int? Length,string? Kind,int? EntryId,string? NodeId,
+        double OperationMs,double UntilIdleMs);
+
+    private sealed record PhaseRow(string Phase, double Milliseconds, int Version);
+
+    private sealed class Timings : EventListener
+    {
+        public ConcurrentQueue<PhaseRow> Rows { get; } = new();
+
+        protected override void OnEventSourceCreated(EventSource eventSource)
+        {
+            if (eventSource.Name == "CSharpFlowViewer-Performance") EnableEvents(eventSource,EventLevel.Informational);
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs data)
+        {
+            if (data.EventId == 1 && data.Payload is [string phase,double milliseconds,int version])
+                Rows.Enqueue(new(phase,milliseconds,version));
+        }
+    }
+}
