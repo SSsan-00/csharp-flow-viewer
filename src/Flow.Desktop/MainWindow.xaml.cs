@@ -56,6 +56,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SearchPanel.Install(Editor);
+        Editor.TextArea.SelectionChanged += (_, _) => SetOccurrenceSelection(null);
+        Editor.TextChanged += (_, _) => SetOccurrenceSelection(null);
         InstallSourceFolding();
         Editor.TextArea.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(EditorPressed), true);
         Editor.TextArea.AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler(EditorClicked), true);
@@ -232,7 +234,7 @@ public partial class MainWindow : Window
             SetStatus("追跡設定を保存しました。");
     }
 
-    private async Task AnalyzeMethodAsync(MethodEntry entry, string? returnTo = null, bool clearHistory = false)
+    private async Task AnalyzeMethodAsync(MethodEntry entry, string? returnTo = null, bool clearHistory = false, bool keepSourceSelection = false)
     {
         if (!HasSource) return;
         var loaded = new LoadedSource(source, razorSource, javaScriptSource);
@@ -243,19 +245,22 @@ public partial class MainWindow : Window
                 if (!MethodsBox.Items.Contains(entry)) Filter.Clear();
                 MethodsBox.SelectedItem = entry;
                 MethodsBox.ScrollIntoView(entry);
-                ApplyFlow(entry, flow, returnTo);
+                ApplyFlow(entry, flow, returnTo, keepSourceSelection: keepSourceSelection);
             }, "フロー図を取得できません。", "method");
         if (!applied && !closed)
             RestoreSelection(() => MethodsBox.SelectedItem = method);
     }
 
-    private void ApplyFlow(MethodEntry entry, PreparedFlow flow, string? returnTo = null, FileViewState? restored = null)
+    private void ApplyFlow(MethodEntry entry, PreparedFlow flow, string? returnTo = null, FileViewState? restored = null, bool keepSourceSelection = false)
     {
         ResetDiagram();
         method = entry;
         FlowTitle.Text = entry.Signature;
         FlowTitle.ToolTip = entry.Signature;
-        NavigateSource(entry.NavigationSource with { Length = 0 });
+        if (keepSourceSelection)
+            ShowSourceLine(Editor.TextArea.Caret.Line);
+        else
+            NavigateSource(entry.NavigationSource with { Length = 0 });
         var result = flow.Graph;
         diagram = result;
         nodes = result.Nodes.ToDictionary(node => node.Id);
@@ -405,8 +410,11 @@ public partial class MainWindow : Window
         RevealSourceOffset(offset);
         Editor.Select(offset, length);
         Editor.ScrollTo(position.Line, position.Column);
-        SourceLocation.Text = $"L{position.Line}  /  {Editor.LineCount:N0} 行";
+        ShowSourceLine(position.Line);
     }
+
+    private void ShowSourceLine(int line) =>
+        SourceLocation.Text = $"L{line}  /  {Editor.LineCount:N0} 行";
 
     private async void Follow(object sender, RoutedEventArgs args) => await FollowSelectedAsync();
 
@@ -450,24 +458,6 @@ public partial class MainWindow : Window
     }
 
     private async void Back(object? sender, RoutedEventArgs args) => await FindOrReturnToCallerAsync();
-
-    private async Task SelectMethodAsync(int id, string? returnTo = null)
-    {
-        if (CurrentEntries.FirstOrDefault(item => item.Id == id) is not { } entry)
-        {
-            SetStatus("移動先の解析対象が見つかりません。プロジェクトを再読み込みしてください。", attention: true);
-            return;
-        }
-        if (method?.Id == id && diagram is not null)
-        {
-            if (returnTo is not null && nodes.TryGetValue(returnTo, out var caller))
-                JumpToPreviewNode(caller, navigateSource: true);
-            SetBusy(false);
-            return;
-        }
-
-        await AnalyzeMethodAsync(entry, returnTo);
-    }
 
     private void Copy(object sender, RoutedEventArgs args)
     {

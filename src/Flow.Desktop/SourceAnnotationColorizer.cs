@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Media;
 using Flow.Model;
 using ICSharpCode.AvalonEdit.Document;
@@ -20,7 +21,11 @@ internal sealed class SourceAnnotationColorizer : DocumentColorizingTransformer
     private static readonly Brush DarkMark = Solid(0x60, 0x47, 0x1a);
     private static readonly Brush LightMark = Solid(0xff, 0xe5, 0xa1);
 
+    private static readonly Brush DarkOccurrence = Solid(0x33, 0x3e, 0x58);
+    private static readonly Brush LightOccurrence = Solid(0xe0, 0xe7, 0xf5);
+
     public bool Dark { get; set; }
+    public (string Word, int Offset)? SelectedOccurrence { get; set; }
 
     public void Clear() => ranges.Clear();
 
@@ -53,6 +58,21 @@ internal sealed class SourceAnnotationColorizer : DocumentColorizingTransformer
                     element.TextRunProperties.SetBackgroundBrush(Dark ? DarkGrayBackground : LightGrayBackground);
                     element.TextRunProperties.SetForegroundBrush(Dark ? DarkGray : LightGray);
                 }
+            });
+        }
+
+        if (SelectedOccurrence is not { } selected) return;
+        foreach (var index in SourceWordMatches.InLine(CurrentContext.Document.GetText(line), selected.Word))
+        {
+            var start = line.Offset + index;
+            if (start == selected.Offset) continue;
+            ChangeLinePart(start, start + selected.Word.Length, element =>
+            {
+                var properties = element.TextRunProperties;
+                if (properties.BackgroundBrush is null)
+                    properties.SetBackgroundBrush(Dark ? DarkOccurrence : LightOccurrence);
+                else
+                    properties.SetTextDecorations(TextDecorations.Underline);
             });
         }
     }

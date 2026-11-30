@@ -8,6 +8,7 @@
     <Compile Include="../../src/Flow.Desktop/SourceNodePicker.cs" Link="Desktop/SourceNodePicker.cs" />
     <Compile Include="../../src/Flow.Desktop/SourceGuideRange.cs" Link="Desktop/SourceGuideRange.cs" />
     <Compile Include="../../src/Flow.Desktop/SourceAnnotationRange.cs" Link="Desktop/SourceAnnotationRange.cs" />
+    <Compile Include="../../src/Flow.Desktop/SourceWordMatches.cs" Link="Desktop/SourceWordMatches.cs" />
     <None Include="../../global.json" Link="TestAssets/global.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Flow.Analysis/Flow.Analysis.csproj" />
     <ProjectReference Include="../../src/Flow.Mermaid/Flow.Mermaid.csproj" />

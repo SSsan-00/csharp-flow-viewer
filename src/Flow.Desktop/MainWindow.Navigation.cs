@@ -11,6 +11,7 @@ public partial class MainWindow
 {
     private bool pendingNodeCenter;
     private Point? editorPress;
+    private bool doubleClickedWord;
     private bool selectingFromSource;
     private DefinitionView definitionView;
     private CallerSearch? callerSearch;
@@ -104,6 +105,7 @@ public partial class MainWindow
     private void EditorPressed(object sender, MouseButtonEventArgs args)
     {
         editorPress = args.GetPosition(Editor.TextArea.TextView);
+        doubleClickedWord = args.ClickCount == 2;
     }
 
     private async void EditorClicked(object sender, MouseButtonEventArgs args)
@@ -112,12 +114,20 @@ public partial class MainWindow
         editorPress = null;
         var view = Editor.TextArea.TextView;
         var point = args.GetPosition(view);
-        if (busy || !HasSource || start is not { } pressed
+        if (!HasSource || start is not { } pressed
             || Math.Abs(pressed.X - point.X) > SystemParameters.MinimumHorizontalDragDistance
             || Math.Abs(pressed.Y - point.Y) > SystemParameters.MinimumVerticalDragDistance
             || !new Rect(view.RenderSize).Contains(point)
             || Editor.GetPositionFromPoint(args.GetPosition(Editor)) is not { } position)
             return;
+
+        if (doubleClickedWord)
+        {
+            var text = Editor.SelectedText;
+            SetOccurrenceSelection(SourceWordMatches.IsWord(text) ? text : null);
+            return;
+        }
+        if (busy) return;
 
         var offset = Editor.Document.GetOffset(position.Location);
         var target = CurrentEntries
@@ -128,15 +138,21 @@ public partial class MainWindow
         if (method?.Id != target.Id)
         {
             history.Clear();
-            await SelectMethodAsync(target.Id);
+            await AnalyzeMethodAsync(target, keepSourceSelection: true);
             if (closed) return;
-            Editor.Select(offset, 0);
-            Editor.ScrollTo(position.Line, position.Column);
         }
         var inlineEvent = razorSource?.IsInlineEvent(target.Id) == true;
         var atTerminator = inlineEvent && offset < Editor.Document.TextLength && Editor.Document.GetCharAt(offset) == ';';
         if (SourceNodePicker.Find(nodes.Values, currentFile?.Path, offset, position.Line, atTerminator) is { } node)
             JumpToPreviewNode(node, navigateSource: false);
+    }
+
+    private void SetOccurrenceSelection(string? word)
+    {
+        (string, int)? selected = word is null ? null : (word, Editor.SelectionStart);
+        if (editorAnnotations.SelectedOccurrence == selected) return;
+        editorAnnotations.SelectedOccurrence = selected;
+        Editor.TextArea.TextView.Redraw();
     }
 
     private void JumpToPreviewNode(FlowNode node, bool navigateSource, bool keepList = false)
