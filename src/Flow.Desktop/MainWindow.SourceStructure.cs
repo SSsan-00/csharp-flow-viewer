@@ -18,6 +18,7 @@ public partial class MainWindow
     private FoldingManager? sourceFolding;
     private IReadOnlyList<SourceBracket> sourceBrackets = [];
     private string? sourceFoldHash;
+    private SourceBracketHighlight? bracketHighlight;
 
     private void InstallSourceFolding()
     {
@@ -31,6 +32,7 @@ public partial class MainWindow
         Editor.SetResourceReference(FoldingMargin.FoldingMarkerBackgroundBrushProperty, "CanvasBrush");
         Editor.SetResourceReference(FoldingMargin.SelectedFoldingMarkerBrushProperty, "AccentBrush");
         Editor.SetResourceReference(FoldingMargin.SelectedFoldingMarkerBackgroundBrushProperty, "CanvasBrush");
+        bracketHighlight = new SourceBracketHighlight(area);
     }
 
     private void SourceZoomClick(object sender, RoutedEventArgs args) =>
@@ -69,6 +71,7 @@ public partial class MainWindow
     private void SetSourceBrackets(IReadOnlyList<SourceBracket> brackets, FoldViewState? saved)
     {
         sourceBrackets = brackets;
+        bracketHighlight?.SetBrackets(brackets);
         sourceFoldHash = null;
         if (sourceFolding is not { } folding) return;
         var document = Editor.Document;
@@ -109,7 +112,7 @@ public partial class MainWindow
     {
         if (busy || !HasSource) return;
         Editor.Focus();
-        if (SourceBracket.MatchAt(sourceBrackets, Editor.CaretOffset) is not int target)
+        if (bracketHighlight?.AtCaret is not { Target: var target })
         {
             SetStatus("カーソルを対応する括弧の上か直後に置いてください。");
             return;
