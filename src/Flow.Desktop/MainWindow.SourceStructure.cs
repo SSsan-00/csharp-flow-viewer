@@ -4,24 +4,54 @@ using System.Windows;
 using System.Windows.Media;
 using Flow.Model;
 using ICSharpCode.AvalonEdit.Folding;
+using ICSharpCode.AvalonEdit.Rendering;
 
 namespace Flow.Desktop;
 
 public partial class MainWindow
 {
+    private const int MinSourceZoom = 70;
+    private const int MaxSourceZoom = 200;
+    private readonly SourceBracketGuides sourceGuides = new();
+    private double sourceBaseFontSize;
+    private int sourceZoom = 100;
     private FoldingManager? sourceFolding;
     private IReadOnlyList<SourceBracket> sourceBrackets = [];
     private string? sourceFoldHash;
+    private SourceBracketHighlight? bracketHighlight;
 
     private void InstallSourceFolding()
     {
+        sourceBaseFontSize = Editor.FontSize;
         var area = Editor.TextArea;
+        area.TextView.BackgroundRenderers.Add(sourceGuides);
+        UpdateSourceZoom(100);
         sourceFolding = FoldingManager.Install(area);
         area.LeftMargins[^1] = new SourceFoldingMargin { FoldingManager = sourceFolding };
         Editor.SetResourceReference(FoldingMargin.FoldingMarkerBrushProperty, "MutedBrush");
         Editor.SetResourceReference(FoldingMargin.FoldingMarkerBackgroundBrushProperty, "CanvasBrush");
         Editor.SetResourceReference(FoldingMargin.SelectedFoldingMarkerBrushProperty, "AccentBrush");
         Editor.SetResourceReference(FoldingMargin.SelectedFoldingMarkerBackgroundBrushProperty, "CanvasBrush");
+        bracketHighlight = new SourceBracketHighlight(area);
+    }
+
+    private void SourceZoomClick(object sender, RoutedEventArgs args) =>
+        UpdateSourceZoom(sender == SourceZoomReset ? 100 : sourceZoom + (sender == SourceZoomIn ? 10 : -10));
+
+    private void SourceZoomWheel(object sender, System.Windows.Input.MouseWheelEventArgs args)
+    {
+        if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control || args.Delta == 0) return;
+        UpdateSourceZoom(sourceZoom + 10 * Math.Sign(args.Delta));
+        args.Handled = true;
+    }
+
+    private void UpdateSourceZoom(int zoom)
+    {
+        sourceZoom = Math.Clamp(zoom, MinSourceZoom, MaxSourceZoom);
+        Editor.FontSize = sourceBaseFontSize * sourceZoom / 100;
+        SourceZoomReset.Content = $"{sourceZoom}%";
+        SourceZoomOut.IsEnabled = sourceZoom > MinSourceZoom;
+        SourceZoomIn.IsEnabled = sourceZoom < MaxSourceZoom;
     }
 
     private sealed class SourceFoldingMargin : FoldingMargin
@@ -41,9 +71,12 @@ public partial class MainWindow
     private void SetSourceBrackets(IReadOnlyList<SourceBracket> brackets, FoldViewState? saved)
     {
         sourceBrackets = brackets;
+        bracketHighlight?.SetBrackets(brackets);
         sourceFoldHash = null;
         if (sourceFolding is not { } folding) return;
         var document = Editor.Document;
+        sourceGuides.Set(document, brackets);
+        Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
         var sections = brackets.Where(pair => pair.CanFold && pair.Open >= 0 && pair.Close < document.TextLength
                 && pair.Close > pair.Open + 1 && document.GetLineByOffset(pair.Open).LineNumber
                     != document.GetLineByOffset(pair.Close).LineNumber)
@@ -79,7 +112,7 @@ public partial class MainWindow
     {
         if (busy || !HasSource) return;
         Editor.Focus();
-        if (SourceBracket.MatchAt(sourceBrackets, Editor.CaretOffset) is not int target)
+        if (bracketHighlight?.AtCaret is not { Target: var target })
         {
             SetStatus("カーソルを対応する括弧の上か直後に置いてください。");
             return;

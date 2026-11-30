@@ -11,10 +11,20 @@ public sealed class SourceBracketTests
     public void TheBracketUnderTheCaretTakesPrecedenceOverAnAdjacentPair()
     {
         SourceBracket[] pairs = [new(2, 6), new(3, 5)];
-        Assert.AreEqual(5, SourceBracket.MatchAt(pairs, 3));
-        Assert.AreEqual(2, SourceBracket.MatchAt(pairs, 6));
-        Assert.AreEqual(2, SourceBracket.MatchAt(pairs, 7));
-        Assert.IsNull(SourceBracket.MatchAt(pairs, 1));
+        var index = new SourceBracketIndex(pairs);
+        Assert.AreEqual((3, 5), index.AtCaret(3));
+        Assert.AreEqual((6, 2), index.AtCaret(6));
+        Assert.AreEqual((6, 2), index.AtCaret(7));
+        Assert.IsNull(index.AtCaret(1));
+        Assert.IsNull(index.AtCaret(8));
+    }
+
+    [TestMethod]
+    public void OverlappingPairsRetainTheExactAndPrecedingJumpTargets()
+    {
+        var index = new SourceBracketIndex([new(2, 5), new(2, 9)]);
+        Assert.AreEqual((2, 5), index.AtCaret(2));
+        Assert.AreEqual((2, 9), index.AtCaret(3));
     }
 
     [TestMethod]
@@ -39,8 +49,9 @@ public sealed class SourceBracketTests
         AssertPair(source, brackets, "[0]", 0, "[0]", 2);
         var block = AssertPair(source, brackets, "> 0) {", 5, "        }", 8);
         Assert.IsTrue(block.CanFold);
-        Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf("(fake)", StringComparison.Ordinal)));
-        Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf("[comment]", StringComparison.Ordinal)));
+        var index = new SourceBracketIndex(brackets);
+        Assert.IsNull(index.AtCaret(source.IndexOf("(fake)", StringComparison.Ordinal)));
+        Assert.IsNull(index.AtCaret(source.IndexOf("[comment]", StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -66,6 +77,7 @@ public sealed class SourceBracketTests
             """.ReplaceLineEndings(newline);
         var page = new RazorSourceFile(source, Path.GetFullPath("Pair.cshtml"));
         var brackets = page.Brackets;
+        var index = new SourceBracketIndex(brackets);
         AssertPair(source, brackets, "(Model.Add", 0, "0]))", 3);
         Assert.IsTrue(AssertPair(source, brackets, newline + "{", newline.Length,
             newline + "}" + newline + "<script>", newline.Length).CanFold);
@@ -77,7 +89,7 @@ public sealed class SourceBracketTests
         AssertPair(source, brackets, "[value]", 0, "[value]", 6);
 
         foreach (var ignored in new[] { "{literal}", "(comment)", "[()]", "{plain}" })
-            Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf(ignored, StringComparison.Ordinal)), ignored);
+            Assert.IsNull(index.AtCaret(source.IndexOf(ignored, StringComparison.Ordinal)), ignored);
     }
 
     [TestMethod]
@@ -108,6 +120,7 @@ public sealed class SourceBracketTests
                 var unfinished = "}";
             """.ReplaceLineEndings(newline);
         var brackets = new RazorSourceFile(source, Path.GetFullPath("RazorBlocks.cshtml")).Brackets;
+        var index = new SourceBracketIndex(brackets);
         Assert.IsTrue(AssertPair(source, brackets, "@{" + newline, 1,
             "}" + newline + "@{}", 0).CanFold);
         Assert.IsTrue(AssertPair(source, brackets, "            @{" + newline, 13,
@@ -118,9 +131,9 @@ public sealed class SourceBracketTests
         AssertPair(source, brackets, "@{}", 1, "@{}", 2);
 
         foreach (var ignored in new[] { "ignored string", "ignored C# comment", "ignored attribute", "ignored Razor comment", "ignored escaped transition" })
-            Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf(ignored, StringComparison.Ordinal) - 2), ignored);
-        Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf("@functions {", StringComparison.Ordinal) + 11));
-        Assert.IsNull(SourceBracket.MatchAt(brackets, source.LastIndexOf("@{", StringComparison.Ordinal) + 1));
+            Assert.IsNull(index.AtCaret(source.IndexOf(ignored, StringComparison.Ordinal) - 2), ignored);
+        Assert.IsNull(index.AtCaret(source.IndexOf("@functions {", StringComparison.Ordinal) + 11));
+        Assert.IsNull(index.AtCaret(source.LastIndexOf("@{", StringComparison.Ordinal) + 1));
     }
 
     [TestMethod]
@@ -167,6 +180,7 @@ public sealed class SourceBracketTests
             }
             """.ReplaceLineEndings(newline);
         var brackets = new RazorSourceFile(source, Path.GetFullPath("GeneratedBrackets.cshtml")).Brackets;
+        var index = new SourceBracketIndex(brackets);
         Assert.IsTrue(AssertPair(source, brackets, "emitted() {", 10, "} // emitted function", 0).CanFold);
         Assert.IsTrue(AssertPair(source, brackets, "Ready)) {", 8, "} // inner text block", 0).CanFold);
         Assert.IsTrue(AssertPair(source, brackets, "(state.alternative) {", 20, "} // alternative block", 0).CanFold);
@@ -177,7 +191,7 @@ public sealed class SourceBracketTests
         {
             var start = source.IndexOf(ignored, StringComparison.Ordinal);
             Assert.IsGreaterThanOrEqualTo(0, start, ignored);
-            Assert.IsNull(SourceBracket.MatchAt(brackets, start + offset), ignored);
+            Assert.IsNull(index.AtCaret(start + offset), ignored);
         }
     }
 
@@ -190,8 +204,9 @@ public sealed class SourceBracketTests
             <script>function valid() { if (true) { call(); } }</script>
             """;
         var brackets = new RazorSourceFile(source, Path.GetFullPath("Unbalanced.cshtml")).Brackets;
-        Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf("broken(", StringComparison.Ordinal) + 6));
-        Assert.IsNull(SourceBracket.MatchAt(brackets, source.IndexOf("recover()", StringComparison.Ordinal) + 7));
+        var index = new SourceBracketIndex(brackets);
+        Assert.IsNull(index.AtCaret(source.IndexOf("broken(", StringComparison.Ordinal) + 6));
+        Assert.IsNull(index.AtCaret(source.IndexOf("recover()", StringComparison.Ordinal) + 7));
         AssertPair(source, brackets, "valid()", 5, "valid()", 6);
         AssertPair(source, brackets, "if (true)", 3, "if (true)", 8);
     }
@@ -205,8 +220,9 @@ public sealed class SourceBracketTests
         Assert.IsGreaterThanOrEqualTo(0, end, closeText);
         begin += openOffset;
         end += closeOffset;
-        Assert.AreEqual(end, SourceBracket.MatchAt(pairs, begin), openText);
-        Assert.AreEqual(begin, SourceBracket.MatchAt(pairs, end), closeText);
+        var index = new SourceBracketIndex(pairs);
+        Assert.AreEqual((begin, end), index.AtCaret(begin), openText);
+        Assert.AreEqual((end, begin), index.AtCaret(end), closeText);
         return pairs.Single(pair => pair.Open == begin && pair.Close == end);
     }
 }
