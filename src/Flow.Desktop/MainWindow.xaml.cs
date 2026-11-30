@@ -201,7 +201,7 @@ public partial class MainWindow : Window
         currentFile = file;
         Editor.Text = loaded.Text;
         sourceGuides.WebBrackets = loaded.WebGuides;
-        SetSourceBrackets(loaded.Brackets, state?.SourceFolds);
+        SetSourceBrackets(loaded.Brackets, loaded.TagPairs, state?.SourceFolds);
         ApplyFileState(statePath, state);
         SourceTitle.Text = file.Label;
         SourceTitle.ToolTip = file.Label;
@@ -314,7 +314,7 @@ public partial class MainWindow : Window
         MethodCount.Text = "メソッド";
         Filter.Clear();
         if (!preserveHistory) history.Clear();
-        SetSourceBrackets([], null);
+        SetSourceBrackets([], [], null);
         Editor.Clear();
         GoToPanel.Visibility = Visibility.Collapsed;
         SourceTitle.Text = "ソース";

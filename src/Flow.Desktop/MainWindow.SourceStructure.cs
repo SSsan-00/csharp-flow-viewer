@@ -68,10 +68,10 @@ public partial class MainWindow
         }
     }
 
-    private void SetSourceBrackets(IReadOnlyList<SourceBracket> brackets, FoldViewState? saved)
+    private void SetSourceBrackets(IReadOnlyList<SourceBracket> brackets, IReadOnlyList<SourceTagPair> tags, FoldViewState? saved)
     {
         sourceBrackets = brackets;
-        bracketHighlight?.SetBrackets(brackets);
+        bracketHighlight?.SetPairs(brackets, tags);
         sourceFoldHash = null;
         if (sourceFolding is not { } folding) return;
         var document = Editor.Document;
