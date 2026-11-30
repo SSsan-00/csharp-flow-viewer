@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Flow.Analysis;
 
-internal sealed class DiagramProjector(ControlFlowGraph graph, TransferMarkers markers,
+internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferMarkers markers,
     Func<TextSpan, SourceRange> range, IReadOnlySet<int> targets, CancellationToken token, CallExclusions? excludedCalls,
     IReadOnlySet<string>? navigableCSharpPaths)
 {
@@ -171,6 +171,13 @@ internal sealed class DiagramProjector(ControlFlowGraph graph, TransferMarkers m
                 expression.Parent is SwitchStatementSyntax statement && statement.Expression == expression &&
                 !switchesWithTests.Contains(expression.SpanStart))
                 Append([SwitchInput(expression)]);
+        }
+        if (TryCompoundCondition(block, out var condition, out var yes, out var no))
+        {
+            Append([new Visible(NodeKind.Condition, ShortLabel(condition), range(markers.OriginalSpan(condition.Span)))]);
+            edges.Add(new FlowEdge(last, GetBranchDestination(yes, state.Context, true), "True"));
+            edges.Add(new FlowEdge(last, GetBranchDestination(no, state.Context, true), "False"));
+            return;
         }
         if (block.BranchValue is { } value)
             Append(Evaluate(value));

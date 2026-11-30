@@ -218,6 +218,15 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
             Connect(unknown, no, "False");
             return unknown;
         }
+        if ((expression is LogicalExpression { Operator: Operator.LogicalAnd or Operator.LogicalOr }
+                || expression is UnaryExpression { Argument: LogicalExpression })
+            && CanGroup(expression))
+        {
+            var whole = Add(NodeKind.Condition, Text(expression), expression);
+            Connect(whole, yes, "True");
+            Connect(whole, no, "False");
+            return whole;
+        }
         if (expression is LogicalExpression logical)
         {
             if (logical.Operator == Operator.LogicalAnd)
@@ -231,6 +240,23 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
         Connect(condition, yes, "True");
         Connect(condition, no, "False");
         return Expression(expression, condition);
+    }
+
+    private bool CanGroup(Expression expression, int nesting = 0)
+    {
+        token.ThrowIfCancellationRequested();
+        if (nesting >= 128 || opaqueGeneratedExpression?.Invoke(expression) is not null) return false;
+        return expression switch
+        {
+            Identifier or Literal or ThisExpression => true,
+            UnaryExpression unary => CanGroup(unary.Argument, nesting + 1),
+            LogicalExpression logical => logical.Operator is Operator.LogicalAnd or Operator.LogicalOr
+                && CanGroup(logical.Left, nesting + 1) && CanGroup(logical.Right, nesting + 1),
+            BinaryExpression binary => CanGroup(binary.Left, nesting + 1) && CanGroup(binary.Right, nesting + 1),
+            MemberExpression member => CanGroup(member.Object, nesting + 1)
+                && (!member.Computed || CanGroup(member.Property, nesting + 1)),
+            _ => false
+        };
     }
 
     private string Expression(Expression expression, string next)
