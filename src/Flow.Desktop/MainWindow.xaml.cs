@@ -55,6 +55,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PreviousUnannotatedButton.Content = NavigationArrow.Create(PreviousUnannotatedButton, next: false);
+        NextUnannotatedButton.Content = NavigationArrow.Create(NextUnannotatedButton, next: true);
         SourceSearch.Install(Editor);
         Editor.TextArea.SelectionChanged += (_, _) => SetOccurrenceSelection(null);
         Editor.TextChanged += (_, _) => SetOccurrenceSelection(null);
@@ -104,6 +106,7 @@ public partial class MainWindow : Window
     private void CloseViewer(object? sender, EventArgs args)
     {
         closed = true;
+        sourceReview?.Cancel();
         lifetime.Cancel();
         project?.Dispose();
         preview.Close();
@@ -217,7 +220,7 @@ public partial class MainWindow : Window
                 : "ほかのファイルを選ぶか、構成と診断を確認してください。");
         var partial = loaded.Notices.Any(IsPartial);
         SetStatus(partial ? "部分解析 · 診断で解析範囲を確認できます。" : "ソースの読み込み完了", attention: partial);
-        RestoreSourceAnnotations(loaded);
+        StartSourceReview(file, loaded);
     }
 
     private async void MethodChanged(object sender, SelectionChangedEventArgs args)
@@ -234,8 +237,7 @@ public partial class MainWindow : Window
         excludedCalls = dialog.ExcludedCalls;
         ResetSourceAnnotations();
         flowCache.Clear();
-        unannotatedEntries.Clear();
-        if (HasSource) RestoreSourceAnnotations(new LoadedSource(source, razorSource, javaScriptSource, webSource));
+        if (currentFile is { } file) StartSourceReview(file, new LoadedSource(source, razorSource, javaScriptSource, webSource));
         if (method is { } current)
             await AnalyzeMethodAsync(current);
         else
@@ -308,7 +310,6 @@ public partial class MainWindow : Window
         fileStatePath = null;
         annotationHistory.Clear();
         ResetSourceAnnotations();
-        unannotatedEntries.Clear();
         source = null;
         razorSource = null;
         javaScriptSource = null;

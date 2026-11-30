@@ -217,10 +217,10 @@
               <TextBlock x:Name="SourceLanguage" DockPanel.Dock="Left" Text="C#" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" Margin="0,0,9,0" VerticalAlignment="Center"/>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
                 <TextBlock Text="未確認" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <Button x:Name="PreviousUnannotatedButton" Content="↑" MinWidth="25" Padding="4,1"
+                <Button x:Name="PreviousUnannotatedButton" MinWidth="25" Padding="4,1"
                         Click="JumpUnannotated" ToolTip="このファイルの前の未確認ノードへ移動"
                         AutomationProperties.Name="前の未確認ノードへ移動" IsEnabled="False"/>
-                <Button x:Name="NextUnannotatedButton" Content="↓" MinWidth="25" Padding="4,1"
+                <Button x:Name="NextUnannotatedButton" MinWidth="25" Padding="4,1"
                         Click="JumpUnannotated" ToolTip="このファイルの次の未確認ノードへ移動"
                         AutomationProperties.Name="次の未確認ノードへ移動" IsEnabled="False"/>
               </StackPanel>
@@ -254,7 +254,12 @@
               <Button Content="閉じる" Click="CloseGoToLineClick" Margin="4,0,0,0"/>
             </StackPanel>
           </Border>
-          <TextBlock Grid.Row="2" x:Name="SourceLocation" Style="{StaticResource Muted}" Text="—" Margin="11,6,10,4"/>
+          <DockPanel Grid.Row="2" Margin="11,6,10,4">
+            <TextBlock x:Name="SourceLocation" DockPanel.Dock="Left" Style="{StaticResource Muted}" Text="—" Margin="0,0,8,0"
+                       TextTrimming="CharacterEllipsis" MaxWidth="86" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            <TextBlock x:Name="SourceReviewLabel" Style="{StaticResource Muted}" Text="確認済み —" FontWeight="SemiBold"
+                       TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
         </Grid>
       </Border>
     </Grid>

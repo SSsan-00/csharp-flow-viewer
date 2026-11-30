@@ -13,11 +13,50 @@ public sealed class UnannotatedNodeNavigationTests
     public void AnnotationInAnotherDiagramSuppressesOnlyTheEquivalentAction()
     {
         var reviewed = UnannotatedNodeNavigation.Collect(new([Node("marked", 30, label: "Save()")], [], []),
-            File, 100, new NodeAnnotations { Marked = ["marked"] }, CancellationToken.None).Reviewed;
+            File, 100, new NodeAnnotations { Marked = ["marked"] }, CancellationToken.None).Reviewed.Keys.ToHashSet();
         var sorted = Eligible(new([Node("duplicate", 30, label: "Save()"), Node("different", 30, label: "Send()")], [], []));
         var start = new UnannotatedNodeNavigation.Position(0, int.MinValue, default, "");
         Assert.AreEqual("different", UnannotatedNodeNavigation.Find(sorted, start, true, reviewed)?.Id);
         Assert.IsNull(UnannotatedNodeNavigation.Find(sorted, UnannotatedNodeNavigation.Position.For(sorted[^1]), false, reviewed));
+    }
+
+    [TestMethod]
+    public void CoverageSharesNavigationScopeAndCountsAnEquivalentActionOnce()
+    {
+        var graph = new FlowDiagram(
+            [Node("start", 0, NodeKind.Start), Node("auto", 10, label: "Before()"), Node("marked", 20, label: "Save()"),
+             Node("gray", 40, label: "Hidden()"), Node("after", 50, label: "Send()"),
+             Node("unreachable", 60) with { IsReachable = false },
+             Node("foreign", 70) with { Source = new(70, 5, 1, @"C:\Project\Other.cshtml") }],
+            [new("start", "auto"), new("auto", "marked"), new("start", "gray"), new("gray", "after")], []);
+        var alternate = new FlowDiagram(
+            [Node("auto-gray", 10, label: "Before()"), Node("marked-gray", 20, label: "Save()"),
+             Node("gray-duplicate", 40, label: "Hidden()"), Node("available", 40, label: "Another()")],
+            [], []);
+        var first = Snapshot(graph, new NodeAnnotations { Marked = ["marked"], GrayRoots = ["gray"] });
+        var second = Snapshot(alternate, new NodeAnnotations { GrayRoots = ["auto-gray", "marked-gray"] });
+        var coverage = UnannotatedNodeNavigation.Summarize([first, second], false, CancellationToken.None);
+        Assert.AreEqual(5, coverage.Total);
+        Assert.AreEqual(1, coverage.Marked);
+        Assert.AreEqual(3, coverage.Gray);
+        Assert.AreEqual(80, coverage.Percent);
+        Assert.AreEqual(coverage, UnannotatedNodeNavigation.Summarize([second, first], false, CancellationToken.None));
+    }
+
+    [TestMethod]
+    public void PartialAndEmptyCoverageDoNotReportAPercentage()
+    {
+        var graph = new FlowDiagram([Node("check", 10)], [], [], IsPartial: true);
+        var partial = UnannotatedNodeNavigation.Summarize([Snapshot(graph, new NodeAnnotations { Marked = ["check"] })], false, CancellationToken.None);
+        Assert.IsTrue(partial.Partial);
+        Assert.AreEqual(1, partial.Reviewed);
+        Assert.AreEqual(1, partial.Total);
+        Assert.IsNull(partial.Percent);
+        var empty = UnannotatedNodeNavigation.Summarize([], false, CancellationToken.None);
+        Assert.AreEqual(0, empty.Total);
+        Assert.IsFalse(empty.Partial);
+        Assert.IsNull(empty.Percent);
+        Assert.AreEqual(99, new UnannotatedNodeNavigation.ReviewCoverage(10_000, 9999, 0, false).Percent);
     }
 
     [TestMethod]
@@ -78,7 +117,10 @@ public sealed class UnannotatedNodeNavigationTests
         new(id, kind, label ?? id, new(offset, 5, 1));
 
     private static FlowNode[] Eligible(FlowDiagram graph, NodeAnnotations? annotations = null) =>
-        UnannotatedNodeNavigation.Collect(graph, File, 100, annotations, CancellationToken.None).Candidates;
+        Snapshot(graph, annotations).Candidates;
+
+    private static UnannotatedNodeNavigation.ReviewSites Snapshot(FlowDiagram graph, NodeAnnotations? annotations = null) =>
+        UnannotatedNodeNavigation.Collect(graph, File, 100, annotations, CancellationToken.None);
 
     private static FlowNode? Next(FlowNode[] sorted, FlowNode origin, bool forward = true) =>
         UnannotatedNodeNavigation.Find(sorted, UnannotatedNodeNavigation.Position.For(origin), forward);
