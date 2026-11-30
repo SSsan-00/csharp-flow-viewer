@@ -70,12 +70,16 @@ internal static class SourceSearch
                 Color(button, Control.ForegroundProperty, SystemColors.ControlTextBrushKey, "TextBrush");
                 Color(button, Control.BackgroundProperty, SystemColors.ControlBrushKey, "RaisedBrush");
                 Color(button, Control.BorderBrushProperty, SystemColors.ControlTextBrushKey, "BorderBrush");
-                var arrow = new Path
+                if (!close)
                 {
-                    Data = Geometry.Parse(close ? "M 4,4 L 12,12 M 12,4 L 4,12" :
-                        next ? "M 2,8 L 8,14 L 14,8 M 8,2 L 8,14" : "M 2,8 L 8,2 L 14,8 M 8,2 L 8,14"),
-                    Width = close ? 11 : 17,
-                    Height = close ? 11 : 17,
+                    button.Content = NavigationArrow.Create(button, next);
+                    return;
+                }
+                var icon = new Path
+                {
+                    Data = Geometry.Parse("M 4,4 L 12,12 M 12,4 L 4,12"),
+                    Width = 11,
+                    Height = 11,
                     Stretch = Stretch.Uniform,
                     StrokeThickness = 2.2,
                     StrokeStartLineCap = PenLineCap.Round,
@@ -83,8 +87,8 @@ internal static class SourceSearch
                     StrokeLineJoin = PenLineJoin.Round,
                     IsHitTestVisible = false
                 };
-                arrow.SetBinding(Shape.StrokeProperty, new Binding(nameof(Control.Foreground)) { Source = button });
-                button.Content = arrow;
+                icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Control.Foreground)) { Source = button });
+                button.Content = icon;
             }
             return;
         }

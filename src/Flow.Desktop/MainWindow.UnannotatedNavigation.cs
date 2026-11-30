@@ -9,14 +9,15 @@ public partial class MainWindow
 {
     private sealed record UnannotatedEntry(string? Key, ReviewSites Sites);
     private sealed record UnannotatedDestination(MethodEntry Entry, PreparedFlow Flow, FlowNode Node);
-    private readonly Dictionary<int, UnannotatedEntry> unannotatedEntries = [];
     private long annotationRevision;
 
     private void InvalidateUnannotatedEntry(string key)
     {
         ++annotationRevision;
-        foreach (var id in unannotatedEntries.Where(item => item.Value.Key == key).Select(item => item.Key).ToArray())
-            unannotatedEntries.Remove(id);
+        if (sourceReview is not { } review) return;
+        foreach (var id in review.Entries.Where(item => item.Value.Key == key).Select(item => item.Key).ToArray())
+            review.Entries.Remove(id);
+        UpdateReviewCoverage(review);
     }
 
     private Position UnannotatedOrigin(string file, int textLength, bool forward)
@@ -32,16 +33,14 @@ public partial class MainWindow
 
     private async Task JumpUnannotatedAsync(bool forward)
     {
-        if (busy || currentFile is not { } file || CurrentEntries.Count == 0) return;
-        var loaded = new LoadedSource(source, razorSource, javaScriptSource, webSource);
-        var title = SourceTitle.Text;
-        var textLength = Editor.Document.TextLength;
+        if (busy || sourceReview is not { } review || review.Loaded.Entries.Count == 0) return;
+        var (file, loaded, textLength) = (review.File, review.Loaded, review.TextLength);
         var origin = UnannotatedOrigin(file.Path, textLength, forward);
         var annotations = annotationRevision;
         var revision = diagramRevision;
         await RunOperationAsync("このファイルの未確認ノードを探しています…", FindAsync, destination =>
         {
-            if (currentFile != file || revision != diagramRevision || annotations != annotationRevision
+            if (!ReferenceEquals(sourceReview, review) || revision != diagramRevision || annotations != annotationRevision
                 || origin != UnannotatedOrigin(file.Path, textLength, forward))
             {
                 SetStatus("位置または注釈が変わりました。もう一度移動してください。");
@@ -74,8 +73,8 @@ public partial class MainWindow
                 reviewed = [];
                 foreach (var entry in entries)
                 {
-                    if (await ReadEntryAsync(entry, token) is not { } cached) return null;
-                    reviewed.UnionWith(cached.Sites.Reviewed);
+                    reviewed.UnionWith((await ReadReviewEntryAsync(review, entry, token)).Sites.Reviewed.Keys);
+                    if (annotations != annotationRevision) return null;
                 }
             }
             foreach (var entry in entries)
@@ -88,7 +87,8 @@ public partial class MainWindow
                     if (bestNode?.Source is { } best && (forward ? entry.Source.Offset > best.Offset : End(entry.Source) < best.Offset))
                         break;
                 }
-                if (await ReadEntryAsync(entry, token) is not { } cached) return null;
+                var cached = await ReadReviewEntryAsync(review, entry, token);
+                if (annotations != annotationRevision) return null;
                 if (Find(cached.Sites.Candidates, origin, forward, reviewed) is not { } node) continue;
                 if (bestNode is not null)
                 {
@@ -102,24 +102,6 @@ public partial class MainWindow
             var selectedFlow = method?.Id == bestEntry.Id && diagram is { } displayed
                 ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(loaded, bestEntry.Id, token);
             return new(bestEntry, selectedFlow, bestNode);
-        }
-
-        async Task<UnannotatedEntry?> ReadEntryAsync(MethodEntry entry, CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            if (annotations != annotationRevision) return null;
-            if (unannotatedEntries.TryGetValue(entry.Id, out var cached)) return cached;
-            var flow = method?.Id == entry.Id && diagram is { } displayed
-                ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(loaded, entry.Id, token);
-            var key = BuildAnnotationKey(title, entry, flow.Mermaid);
-            var stored = key is not null ? annotationHistory.GetValueOrDefault(key) : null;
-            var snapshot = stored is null ? null : new NodeAnnotations
-            {
-                Marked = new(stored.Marked), GrayRoots = new(stored.GrayRoots)
-            };
-            var sites = await Task.Run(() => Collect(flow.Graph, file.Path, textLength, snapshot, token), token);
-            if (annotations != annotationRevision) return null;
-            return unannotatedEntries[entry.Id] = new(key, sites);
         }
 
         static int End(SourceRange source) => source.Offset + source.Length;

@@ -6,14 +6,13 @@ public partial class MainWindow
 {
     private sealed record SourceAnnotationGroup(HashSet<string> Marks, HashSet<string> GrayRoots, SourceAnnotationRange[] Ranges);
     private readonly Dictionary<string, SourceAnnotationGroup> sourceAnnotationGroups = [];
-    private CancellationTokenSource? sourceAnnotationRestore;
     private int sourceAnnotationVersion;
     private int annotationDiagramSourceVersion;
 
     private void ResetSourceAnnotations()
     {
         ++sourceAnnotationVersion;
-        sourceAnnotationRestore?.Cancel();
+        ResetSourceReview();
         sourceAnnotationGroups.Clear();
         RefreshSourceAnnotations();
     }
@@ -49,44 +48,4 @@ public partial class MainWindow
         return true;
     }
 
-    private async void RestoreSourceAnnotations(LoadedSource loaded)
-    {
-        var wanted = annotationHistory.Where(item => item.Value.Marked.Count > 0 || item.Value.GrayRoots.Count > 0)
-            .Select(item => item.Key).Where(key => !sourceAnnotationGroups.ContainsKey(key)).ToHashSet();
-        if (wanted.Count == 0 || loaded.Entries.Count == 0) return;
-
-        var generation = sourceAnnotationVersion;
-        var title = SourceTitle.Text;
-        using var restore = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        sourceAnnotationRestore = restore;
-        var token = restore.Token;
-        var changed = false;
-        try
-        {
-            foreach (var entry in loaded.Entries)
-            {
-                token.ThrowIfCancellationRequested();
-                if (wanted.Count == 0) break;
-                var flow = await PrepareFlowAsync(loaded, entry.Id, token);
-                token.ThrowIfCancellationRequested();
-                if (BuildAnnotationKey(title, entry, flow.Mermaid) is not { } key || !wanted.Remove(key)
-                    || sourceAnnotationGroups.ContainsKey(key) || !annotationHistory.TryGetValue(key, out var annotations)) continue;
-
-                var snapshot = new NodeAnnotations { Marked = new(annotations.Marked), GrayRoots = new(annotations.GrayRoots) };
-                var (marks, gray) = await Task.Run(() => (snapshot.VisibleMarks(flow.Graph), snapshot.GrayNodes(flow.Graph)), token);
-                token.ThrowIfCancellationRequested();
-                changed |= SetSourceAnnotationGroup(key, flow.Graph, snapshot.Marked, snapshot.GrayRoots, marks, gray);
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception)
-        {
-            System.Diagnostics.Trace.TraceWarning("Source annotations could not be restored: {0}", exception.GetType().Name);
-        }
-        finally
-        {
-            if (ReferenceEquals(sourceAnnotationRestore, restore)) sourceAnnotationRestore = null;
-            if (changed && !closed && generation == sourceAnnotationVersion) RefreshSourceAnnotations();
-        }
-    }
 }

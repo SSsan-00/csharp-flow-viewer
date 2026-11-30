@@ -62,3 +62,5 @@ body[data-theme="light"] { --link: #43516b; --node-fill: #dceeea; --condition-fi
   font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--link); border-radius: 3px;
 }
 #preview-search button:disabled { opacity: .45; }
+.navigation-arrow { display: block; width: 12px; height: 12px; fill: none; stroke: currentColor;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
