@@ -18,7 +18,7 @@ public sealed class RazorScriptRecoveryTests
         var page = Page($$"""
             {{before}}
             function reload() {
-                return 11;
+                return Number(11);
             }
             {{after}}
             """);
@@ -30,9 +30,9 @@ public sealed class RazorScriptRecoveryTests
         var detail = Assert.ContainsSingle(page.Analyze(eventEntry.Id).Nodes.Where(node => node.Label == "reload()"));
         Assert.AreEqual(definition.Id, detail.TargetMethod);
         var flow = page.Analyze(definition.Id);
-        var result = Assert.ContainsSingle(flow.Nodes.Where(node => node.Label == "return 11;"));
+        var result = Assert.ContainsSingle(flow.Nodes.Where(node => node.Label == "return Number(11);"));
         Assert.AreEqual(4, definition.Source.Line);
-        Assert.AreEqual(page.Text.IndexOf("return 11;", StringComparison.Ordinal), result.Source!.Offset);
+        Assert.AreEqual(page.Text.IndexOf("return Number(11);", StringComparison.Ordinal), result.Source!.Offset);
         Assert.AreEqual(5, result.Source.Line);
         Assert.IsTrue(flow.IsPartial);
         Assert.Contains(notice => notice.Contains("JavaScript構文エラー", StringComparison.Ordinal), page.Notices);
@@ -60,14 +60,14 @@ public sealed class RazorScriptRecoveryTests
     [TestMethod]
     public void TargetWithMalformedBodyRetainsItsDefinitionButNotAClaimOfCompleteness()
     {
-        var page = Page("function reload() { let broken=; return 11; }");
+        var page = Page("function reload() { let broken=; return Number(11); }");
         var target = Assert.ContainsSingle(page.Entries.Where(entry => entry.Name == "reload"));
         Assert.AreEqual(target.Id, EventNode(page).TargetMethod);
         var flow = page.Analyze(target.Id);
         Assert.IsTrue(flow.IsPartial);
         Assert.Contains(notice => notice.Contains("元のJavaScriptに構文エラー", StringComparison.Ordinal), flow.Notices);
         Assert.DoesNotContain(node => node.Label.StartsWith("broken=", StringComparison.Ordinal), flow.Nodes);
-        var returned = Assert.ContainsSingle(flow.Nodes.Where(node => node.Label == "return 11;"));
+        var returned = Assert.ContainsSingle(flow.Nodes.Where(node => node.Label == "return Number(11);"));
         Assert.AreEqual(page.Text.IndexOf(returned.Label, StringComparison.Ordinal), returned.Source?.Offset);
     }
 

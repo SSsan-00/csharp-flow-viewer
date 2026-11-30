@@ -71,10 +71,22 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
 
     private string Body(Node node)
     {
-        if (node is not Expression expression) return Statement(node, end, null, null);
-        var returning = Add(NodeKind.Transfer, "return " + Text(expression), expression);
-        Connect(returning, end);
-        return Expression(expression, returning);
+        return node is Expression expression ? Return(expression, expression) : Statement(node, end, null, null);
+    }
+
+    private string Return(Expression? value, Node source)
+    {
+        if (value is null) return end;
+        var destination = end;
+        foreach (var part in RazorJavaScript.Descendants(value, skipFunctionBodies: true))
+        {
+            token.ThrowIfCancellationRequested();
+            if (part is not (CallExpression or TaggedTemplateExpression)) continue;
+            destination = Add(NodeKind.Transfer, source == value ? "return " + Text(value) : Text(source), source);
+            Connect(destination, end);
+            break;
+        }
+        return Expression(value, destination);
     }
 
     private string Statement(Node statement, string next, string? breakTarget, string? continueTarget)
@@ -120,19 +132,15 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
                         Statement(conditional.Consequent, next, breakTarget, continueTarget),
                         conditional.Alternate is { } alternate ? Statement(alternate, next, breakTarget, continueTarget) : next);
                 case ReturnStatement returning:
-                    var returnNode = Add(NodeKind.Transfer, Text(returning), returning);
-                    Connect(returnNode, end);
-                    return returning.Argument is { } value ? Expression(value, returnNode) : returnNode;
+                    return Return(returning.Argument, returning);
                 case ThrowStatement throwing:
                     var throwNode = Add(NodeKind.Exception, Text(throwing), throwing);
                     MarkPartial("JavaScriptの例外伝播先はこの図では解決しません。");
                     Connect(throwNode, end, "例外");
                     return Expression(throwing.Argument, throwNode);
                 case BreakStatement { Label: null }:
-                    var breaking = Add(NodeKind.Transfer, "break", statement);
-                    Connect(breaking, breakTarget ?? end);
                     if (breakTarget is null) MarkPartial("breakの移動先を解決できません。");
-                    return breaking;
+                    return breakTarget ?? end;
                 case ContinueStatement { Label: null }:
                     var continuing = Add(NodeKind.Transfer, "continue", statement);
                     Connect(continuing, continueTarget ?? end);
@@ -210,6 +218,15 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
             Connect(unknown, no, "False");
             return unknown;
         }
+        if ((expression is LogicalExpression { Operator: Operator.LogicalAnd or Operator.LogicalOr }
+                || expression is UnaryExpression { Argument: LogicalExpression })
+            && CanGroup(expression))
+        {
+            var whole = Add(NodeKind.Condition, Text(expression), expression);
+            Connect(whole, yes, "True");
+            Connect(whole, no, "False");
+            return whole;
+        }
         if (expression is LogicalExpression logical)
         {
             if (logical.Operator == Operator.LogicalAnd)
@@ -223,6 +240,23 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
         Connect(condition, yes, "True");
         Connect(condition, no, "False");
         return Expression(expression, condition);
+    }
+
+    private bool CanGroup(Expression expression, int nesting = 0)
+    {
+        token.ThrowIfCancellationRequested();
+        if (nesting >= 128 || opaqueGeneratedExpression?.Invoke(expression) is not null) return false;
+        return expression switch
+        {
+            Identifier or Literal or ThisExpression => true,
+            UnaryExpression unary => CanGroup(unary.Argument, nesting + 1),
+            LogicalExpression logical => logical.Operator is Operator.LogicalAnd or Operator.LogicalOr
+                && CanGroup(logical.Left, nesting + 1) && CanGroup(logical.Right, nesting + 1),
+            BinaryExpression binary => CanGroup(binary.Left, nesting + 1) && CanGroup(binary.Right, nesting + 1),
+            MemberExpression member => CanGroup(member.Object, nesting + 1)
+                && (!member.Computed || CanGroup(member.Property, nesting + 1)),
+            _ => false
+        };
     }
 
     private string Expression(Expression expression, string next)

@@ -14,6 +14,30 @@ public sealed class RazorJavaScriptTests
             new SourceRange(prefix.Length, code.Length, 1 + prefix.Count(ch => ch == '\n'), PagePath))]);
 
     [TestMethod]
+    public void SwitchBreakAndLoopBreakLinkToTheirOwnContinuation()
+    {
+        var source = Parse("""
+            function run(more, choice, stop) {
+                while (more) {
+                    switch (choice) { case 1: first(); break; default: other(); }
+                    if (stop) break;
+                    repeat();
+                }
+                done();
+            }
+            """);
+        var graph = source.Analyze(source.Entries.Single(entry => entry.Name == "run").Id);
+        Assert.DoesNotContain(node => node.Label == "break", graph.Nodes);
+        var guard = graph.Nodes.Single(node => node.Label == "stop");
+        var done = graph.Nodes.Single(node => node.Label == "done()");
+        var repeat = graph.Nodes.Single(node => node.Label == "repeat()");
+        var first = graph.Nodes.Single(node => node.Label == "first()");
+        Assert.Contains(new FlowEdge(first.Id, guard.Id), graph.Edges);
+        Assert.Contains(new FlowEdge(guard.Id, done.Id, "True"), graph.Edges);
+        Assert.Contains(new FlowEdge(guard.Id, repeat.Id, "False"), graph.Edges);
+    }
+
+    [TestMethod]
     public void ChangeRegistrationsIncludeNativeJQueryAndLegacyForms()
     {
         var source = Parse("""
@@ -54,7 +78,7 @@ public sealed class RazorJavaScriptTests
         Assert.AreEqual(PagePath, caller.TargetFilePath);
         var graph = source.Analyze(target.Id);
         Assert.Contains(node => node.Kind == NodeKind.Condition && node.Label == "value", graph.Nodes);
-        Assert.Contains(node => node.Label.StartsWith("return false", StringComparison.Ordinal), graph.Nodes);
+        Assert.DoesNotContain(node => node.Label.StartsWith("return false", StringComparison.Ordinal), graph.Nodes);
         Assert.IsTrue(graph.Nodes.Where(node => node.Source is not null).All(node =>
             node.Source!.Offset >= prefix.Length && node.Source.Offset + node.Source.Length <= prefix.Length + script.Length
             && node.Source.FilePath == PagePath && node.Source.Line == 3));
@@ -265,8 +289,8 @@ public sealed class RazorJavaScriptTests
         var source = Parse("function submitOrder(ok) { if (!ok) return false; form.submit(); }");
         var entry = source.Entries.Single(item => item.Name == "submitOrder");
         var graph = source.Analyze(entry.Id);
-        var returning = graph.Nodes.Single(node => node.Label.StartsWith("return false", StringComparison.Ordinal));
-        var successor = graph.Nodes.Single(node => node.Id == graph.Edges.Single(edge => edge.From == returning.Id).To);
+        var guard = graph.Nodes.Single(node => node.Label == "!ok");
+        var successor = graph.Nodes.Single(node => node.Id == graph.Edges.Single(edge => edge.From == guard.Id && edge.Label == "True").To);
         Assert.AreEqual(NodeKind.End, successor.Kind);
         Assert.Contains(node => node.Label == "form.submit()", graph.Nodes);
     }

@@ -1276,9 +1276,10 @@ public sealed class RazorJavaScript
         ? StringValue(member.Property) : (member.Property as Identifier)?.Name;
     private static string? StringValue(Expression expression) => (expression as StringLiteral)?.Value;
 
-    internal static IEnumerable<Node> Descendants(Node root)
+    internal static IEnumerable<Node> Descendants(Node root, bool skipFunctionBodies = false)
     {
         yield return root;
+        if (skipFunctionBodies && root is IFunction) yield break;
         var pending = new Stack<ChildNodes.Enumerator>();
         var children = root.ChildNodes.GetEnumerator();
         while (true)
@@ -1290,6 +1291,7 @@ public sealed class RazorJavaScript
             }
             var node = children.Current;
             yield return node;
+            if (skipFunctionBodies && node is IFunction) continue;
             pending.Push(children);
             children = node.ChildNodes.GetEnumerator();
         }

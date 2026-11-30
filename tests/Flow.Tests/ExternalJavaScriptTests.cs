@@ -236,7 +236,7 @@ public sealed class ExternalJavaScriptTests
             </script>
             <script language="javascript">
             {{unrelated}}
-            function reload() { return 42; }
+            function reload() { return Number(42); }
             </script>
             """.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", newline, StringComparison.Ordinal);
         using var tree = new Files();
@@ -267,8 +267,8 @@ public sealed class ExternalJavaScriptTests
         Assert.AreEqual(path, clicked.TargetFilePath);
         Assert.AreEqual(target.Id, clicked.TargetMethod);
         Assert.AreEqual(target.Id, overview.TargetMethod);
-        var body = Assert.ContainsSingle(page.Analyze(target.Id).Nodes.Where(node => node.Label == "return 42;"));
-        Assert.AreEqual(text.IndexOf("return 42;", StringComparison.Ordinal), body.Source?.Offset);
+        var body = Assert.ContainsSingle(page.Analyze(target.Id).Nodes.Where(node => node.Label == "return Number(42);"));
+        Assert.AreEqual(text.IndexOf("return Number(42);", StringComparison.Ordinal), body.Source?.Offset);
         Assert.AreEqual(1 + text.AsSpan(0, body.Source!.Offset).Count('\n'), body.Source.Line);
     }
 
@@ -400,7 +400,7 @@ public sealed class ExternalJavaScriptTests
     [DataRow("runtime-language", false, false)]
     public async Task EventJumpComparesInlineScriptDiscoveryToExternalScript(string shape, bool listedInPage, bool follows)
     {
-        const string definition = "function reload() { return 42; }";
+        const string definition = "function reload() { return Number(42); }";
         const string tag = "<select onchange=\"reload();\"></select>";
         var block = shape switch
         {
@@ -457,16 +457,16 @@ public sealed class ExternalJavaScriptTests
         {
             Assert.AreEqual(definitions[0].Id, clicked.TargetMethod);
             var reopened = await session.ReadRazorAsync(destination, CancellationToken.None);
-            var body = Assert.ContainsSingle(reopened.Analyze(definitions[0].Id).Nodes.Where(node => node.Label == "return 42;"));
-            Assert.AreEqual(text.IndexOf("return 42;", StringComparison.Ordinal), body.Source?.Offset);
+            var body = Assert.ContainsSingle(reopened.Analyze(definitions[0].Id).Nodes.Where(node => node.Label == "return Number(42);"));
+            Assert.AreEqual(text.IndexOf("return Number(42);", StringComparison.Ordinal), body.Source?.Offset);
         }
         else
         {
             var opened = await session.ReadJavaScriptAsync(destination, CancellationToken.None, page);
             var target = Assert.ContainsSingle(opened.Entries.Where(entry => entry.Name == "reload"));
             Assert.AreEqual(target.Id, clicked.TargetMethod);
-            var body = Assert.ContainsSingle(opened.Analyze(target.Id).Nodes.Where(node => node.Label == "return 42;"));
-            Assert.AreEqual(definition.IndexOf("return 42;", StringComparison.Ordinal), body.Source?.Offset);
+            var body = Assert.ContainsSingle(opened.Analyze(target.Id).Nodes.Where(node => node.Label == "return Number(42);"));
+            Assert.AreEqual(definition.IndexOf("return Number(42);", StringComparison.Ordinal), body.Source?.Offset);
         }
     }
 
@@ -491,7 +491,7 @@ public sealed class ExternalJavaScriptTests
     [DataRow("conditional-script-line", false)]
     public async Task InlineRazorSyntaxDoesNotLoseAStaticDefinition(string shape, bool links)
     {
-        const string definition = "function reload() { return 42; }";
+        const string definition = "function reload() { return Number(42); }";
         var input = shape switch
         {
             "literal" => """<select onchange="@("reload();")"></select>""",
@@ -575,8 +575,8 @@ public sealed class ExternalJavaScriptTests
         Assert.AreEqual(target.Id, clicked.TargetMethod);
         var destination = session.Files.Single(file => file.Path == clicked.TargetFilePath);
         var reopened = await session.ReadRazorAsync(destination, CancellationToken.None);
-        var body = Assert.ContainsSingle(reopened.Analyze(target.Id).Nodes.Where(node => node.Label == "return 42;"));
-        Assert.AreEqual(text.IndexOf("return 42;", StringComparison.Ordinal), body.Source?.Offset);
+        var body = Assert.ContainsSingle(reopened.Analyze(target.Id).Nodes.Where(node => node.Label == "return Number(42);"));
+        Assert.AreEqual(text.IndexOf("return Number(42);", StringComparison.Ordinal), body.Source?.Offset);
         var eventNode = Assert.ContainsSingle(page.Analyze(-1).Nodes.Where(node =>
             node.Label.StartsWith("onchange", StringComparison.Ordinal)));
         Assert.AreEqual(target.Id, eventNode.TargetMethod);
@@ -694,7 +694,7 @@ public sealed class ExternalJavaScriptTests
             <script src="~/js/legacy.js"></script>
             <select onchange="reload();"></select>
             """);
-        const string source = "const broken=;\r\nfunction reload() { return 7; }";
+        const string source = "const broken=;\r\nfunction reload() { return Number(7); }";
         var script = tree.Add("wwwroot/js/legacy.js", source);
         using var session = tree.Open(pagePath, script);
         var page = await ReadPage(session);
@@ -710,8 +710,8 @@ public sealed class ExternalJavaScriptTests
             Assert.AreEqual(2, definition.Source.Line);
             var body = opened.Analyze(definition.Id);
             Assert.IsTrue(body.IsPartial);
-            var result = FindCall(body, "return 7;");
-            Assert.AreEqual(source.IndexOf("return 7;", StringComparison.Ordinal), result.Source!.Offset);
+            var result = FindCall(body, "return Number(7);");
+            Assert.AreEqual(source.IndexOf("return Number(7);", StringComparison.Ordinal), result.Source!.Offset);
         }
     }
 
@@ -721,11 +721,11 @@ public sealed class ExternalJavaScriptTests
     public async Task EditorClickOnEncodedRazorEventOpensTheExactDefinition(bool external)
     {
         using var tree = new Files();
-        var script = tree.Add("wwwroot/js/orders.js", "// external definition\nfunction reload(value) { return value; }");
+        var script = tree.Add("wwwroot/js/orders.js", "// external definition\nfunction reload(value) { return Number(value); }");
         var pagePath = tree.Add("Pages/Index.cshtml", """
             <select onchange="return reload(&quot;orders&quot;);"></select>
             """ + "\n" + (external ? """<script src="~/js/orders.js"></script>"""
-                                   : "<script>\nfunction reload(value) { return value; }\n</script>"));
+                                   : "<script>\nfunction reload(value) { return Number(value); }\n</script>"));
         using var session = tree.Open(pagePath, script);
         var page = await ReadPage(session);
         var handler = page.Entries.Single(entry => page.Text.AsSpan(entry.Source.Offset, entry.Source.Length)
@@ -747,7 +747,7 @@ public sealed class ExternalJavaScriptTests
         var definitionFlow = external
             ? (await session.ReadJavaScriptAsync(targetFile, CancellationToken.None, page)).Analyze(definition.Id)
             : page.Analyze(definition.Id);
-        Assert.Contains(node => node.Label == "return value;", definitionFlow.Nodes);
+        Assert.Contains(node => node.Label == "return Number(value);", definitionFlow.Nodes);
     }
 
     [TestMethod]
@@ -818,18 +818,18 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
-    [DataRow("function reload() { return 42; }", true)]
-    [DataRow("function reload() { return 42; } var reload;", true)]
-    [DataRow("var reload; function reload() { return 42; }", true)]
-    [DataRow("window.reload = reload; function reload() { return 42; }", true)]
-    [DataRow("function reload() { return 42; } window['reload'] = reload;", true)]
-    [DataRow("var reload; window.reload = reload; function reload() { return 42; }", true)]
-    [DataRow("function reload() { return 42; } var reload = other;", false)]
-    [DataRow("function reload() { return 42; } function reload() { return 0; } var reload;", false)]
-    [DataRow("function reload() { return 42; } var reload; if (flag) window.reload = reload;", false)]
-    [DataRow("function reload() { return 42; } window.reload = factory(); window.reload = reload;", false)]
-    [DataRow("function reload() { return 42; } window.reload = reload; let window;", false)]
-    [DataRow("function reload() { return 42; } var reload; function modify() { eval(code); }", false)]
+    [DataRow("function reload() { return Number(42); }", true)]
+    [DataRow("function reload() { return Number(42); } var reload;", true)]
+    [DataRow("var reload; function reload() { return Number(42); }", true)]
+    [DataRow("window.reload = reload; function reload() { return Number(42); }", true)]
+    [DataRow("function reload() { return Number(42); } window['reload'] = reload;", true)]
+    [DataRow("var reload; window.reload = reload; function reload() { return Number(42); }", true)]
+    [DataRow("function reload() { return Number(42); } var reload = other;", false)]
+    [DataRow("function reload() { return Number(42); } function reload() { return 0; } var reload;", false)]
+    [DataRow("function reload() { return Number(42); } var reload; if (flag) window.reload = reload;", false)]
+    [DataRow("function reload() { return Number(42); } window.reload = factory(); window.reload = reload;", false)]
+    [DataRow("function reload() { return Number(42); } window.reload = reload; let window;", false)]
+    [DataRow("function reload() { return Number(42); } var reload; function modify() { eval(code); }", false)]
     public async Task InlineChangeNavigatesOnlyToAnUnchangedClassicFunction(string script, bool links)
     {
         using var tree = new Files();
@@ -861,8 +861,8 @@ public sealed class ExternalJavaScriptTests
         Assert.AreEqual(method.Id, picked.TargetMethod);
         var destination = session.Files.Single(file => file.Path == picked.TargetFilePath);
         var reopened = await session.ReadRazorAsync(destination, CancellationToken.None);
-        var body = reopened.Analyze(method.Id).Nodes.Single(node => node.Label == "return 42;");
-        Assert.AreEqual(page.Text.IndexOf("return 42;", StringComparison.Ordinal), body.Source!.Offset);
+        var body = reopened.Analyze(method.Id).Nodes.Single(node => node.Label == "return Number(42);");
+        Assert.AreEqual(page.Text.IndexOf("return Number(42);", StringComparison.Ordinal), body.Source!.Offset);
     }
 
     [TestMethod]
@@ -963,7 +963,7 @@ public sealed class ExternalJavaScriptTests
         Assert.AreEqual(0, linked.Entries[0].Id);
 
         var body = linked.Analyze(definition.Id);
-        Assert.Contains(item => item.Label == "return false;", body.Nodes);
+        Assert.DoesNotContain(item => item.Label == "return false;", body.Nodes);
         var downstream = FindCall(body, "window.saveOrder(value)");
         Assert.AreEqual(secondPath, downstream.TargetFilePath);
         var second = await session.ReadJavaScriptAsync(session.Files.Single(file => file.Path == secondPath),
@@ -1058,7 +1058,7 @@ public sealed class ExternalJavaScriptTests
         using var session = tree.Open(null, script);
         var source = await session.ReadJavaScriptAsync(Assert.ContainsSingle(session.Files), CancellationToken.None);
         var legacy = source.Entries.Single(entry => entry.Name == "legacy");
-        Assert.Contains(node => node.Label == "return false;", source.Analyze(legacy.Id).Nodes);
+        Assert.DoesNotContain(node => node.Label == "return false;", source.Analyze(legacy.Id).Nodes);
     }
 
     [TestMethod]
