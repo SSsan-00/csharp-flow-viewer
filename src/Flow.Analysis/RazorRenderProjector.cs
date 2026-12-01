@@ -308,7 +308,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                 : javaScript.AnalyzeGeneratedBranch(start, document.Html.Substring(range.Start, range.Length), source,
                     remaining, token, hasIterationLineBreak: hasIterationLineBreak, splitPrefix: splitPrefix,
                     hasTrailingOutputLineBreak: !pre63 && !splitPrefix
-                        && document.HasRenderedLineBreak(range.End, span.End));
+                        && document.HasRenderedLineBreak(range.End, span.End)
+                        && document.HasOnlyRenderedLineBreaks(range));
             if (branch is null || branch.IsUncertain || branch.ClientFlow is { IsPartial: true }
                 || branch.ClientFlow?.Nodes.Count > remaining)
                 IncompleteAnnotationEvidence = true;

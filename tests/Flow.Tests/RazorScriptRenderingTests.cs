@@ -57,6 +57,28 @@ public sealed class RazorScriptRenderingTests
     }
 
     [TestMethod]
+    public void ErasedRazorCommentNewlineDoesNotProveJavaScriptStatementSeparation()
+    {
+        var source = """
+            <script>
+            function run() {
+                @if (Model.Ready) {
+                    <text>first()@* Razor-only
+                    newline *@last()
+            </text>
+                }
+            }
+            </script>
+            """;
+        var page = new RazorSourceFile(source, Path.GetFullPath("CommentBoundary.cshtml"));
+        var graph = Analyze(page, "run");
+        var generated = Next(graph, Condition(graph, "Model.Ready"), "True");
+        Assert.AreEqual("生成JS（未確定）", generated.Label);
+        Assert.DoesNotContain(edge => edge.From == generated.Id && edge.Label == "生成JS（候補）", graph.Edges);
+    }
+
+
+    [TestMethod]
     [DataRow("<text>result = load();</text>")]
     [DataRow("@:result = load();")]
     public void CompleteGeneratedCallsHaveNodesAndDefinitionJumpsWithoutAClientCondition(string emitted)
