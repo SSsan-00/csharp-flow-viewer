@@ -188,6 +188,17 @@ internal sealed class RazorMarkupDocument
         return index < renderedLineBreaks.Count && renderedLineBreaks[index] < end;
     }
 
+    internal bool HasOnlyRenderedLineBreaks(TextSpan span)
+    {
+        // The length-preserving projection also keeps newlines inside erased Razor comments.
+        // The client cannot use those newlines for ASI.
+        for (var offset = span.Start; offset < span.End; offset++)
+            if (Html[offset] is '\r' or '\n' && renderedLineBreaks.BinarySearch(offset) < 0)
+                return false;
+        return true;
+    }
+
+
     internal bool HasOnlyQuotedReferences(SourceRange output, SourceRange literal)
     {
         if (literal.Length < 3) return false;

@@ -12,6 +12,36 @@ public sealed class RazorRenderOracleTests
     private const string Candidate = "生成JS（候補）";
     private const string ChangeEvent = "change 発生時（候補）";
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ConsecutiveLineOutputUsesRenderedNewlinesWithoutSplittingContinuations(bool show)
+    {
+        var observed = await RenderOracle.ObserveAsync(TestContext, "LineOutput", Query(show),
+            "() => { runLines(); runContinuedLines(); return window.trace.slice(); }");
+        CheckTrace(observed.Before, []);
+        CheckTrace(observed.After, show
+            ? ["def:first", "def:last", "def:after", "def:first", "def:factory", "def:after", "continued"]
+            : ["def:after", "def:after"]);
+        foreach (var site in new[] { "first", "last", "continued-first", "continued-factory" })
+            CheckMarker(observed, site, show ? 1 : 0);
+
+        var page = Parse(observed);
+        var graph = Analyze(page, "runLines");
+        var output = Next(graph, Condition(page, graph, "Model.ShowActions == true"), "True");
+        Assert.AreEqual("生成JS", output.Label);
+        var first = Next(graph, output, Candidate);
+        var last = Next(graph, first);
+        Assert.AreEqual("def:first", VerifyCall(page, first, "first"));
+        Assert.AreEqual("def:last", VerifyCall(page, last, "last"));
+        Assert.AreEqual("JS断片の終了", Next(graph, last).Label);
+
+        var continued = Analyze(page, "runContinuedLines");
+        var uncertain = Next(continued, Condition(page, continued, "true == Model.ShowActions"), "True");
+        Assert.AreEqual("生成JS（未確定）", uncertain.Label);
+        Assert.IsFalse(continued.Edges.Any(edge => edge.From == uncertain.Id && edge.Label == Candidate));
+    }
+
     // サーバー条件 × クライアント条件。未選択のサーバー分岐を
     // 静的グラフから削除することは要求しない（候補グラフだから）。
     [TestMethod]

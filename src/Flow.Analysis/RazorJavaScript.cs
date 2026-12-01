@@ -347,7 +347,8 @@ public sealed class RazorJavaScript
 
     internal GeneratedBranch? AnalyzeGeneratedBranch(int controlStart, string text, SourceRange source, int maxNodes,
         CancellationToken token, RazorMarkupDocument? dynamicOutput = null, bool unfoldMixedLoop = false,
-        bool hasIterationLineBreak = false, bool allowConditionalData = false, bool splitPrefix = false)
+        bool hasIterationLineBreak = false, bool allowConditionalData = false, bool splitPrefix = false,
+        bool hasTrailingOutputLineBreak = false)
     {
         if (!generatedStatementScopes.TryGetValue(controlStart, out var scope)
             || (unfoldMixedLoop || splitPrefix) && scope is null) return null;
@@ -378,8 +379,8 @@ public sealed class RazorJavaScript
         catch (InsufficientExecutionStackException) { return null; }
         var root = parsed;
         var lastEnd = root.Body.Count == 0 ? 0 : root.Body[^1].End;
-        var nextToken = lastEnd > 0 && text[lastEnd - 1] != ';'
-            ? FirstAfterOwningSlot(owner, controlStart) : null;
+        var (nextToken, canStartStatement) = lastEnd > 0 && text[lastEnd - 1] != ';'
+            ? AfterOwningSlot(owner, controlStart) : (null, false);
         // A condition earlier in the fragment cannot detach f() from an outer (arg), [key] or tagged template.
         var continuedCallEnd = nextToken is '(' or '[' or '.' or '`' or '?' ? lastEnd : -1;
         var openCall = false;
@@ -410,7 +411,9 @@ public sealed class RazorJavaScript
             && !graph.Edges.Any(edge => edge.Label == dynamicEvent))
             return null;
         var standalone = (!graph.IsPartial || unfoldMixedLoop) && root.Body is { Count: > 0 } statements
-            && (text[statements[^1].End - 1] == ';' || hasIterationLineBreak && nextToken is ('\0' or '}' or ';'))
+            && (text[statements[^1].End - 1] == ';' || hasIterationLineBreak && nextToken is ('\0' or '}' or ';')
+                || hasTrailingOutputLineBreak && canStartStatement
+                    && (!unfoldMixedLoop || statements.All(statement => statement is ExpressionStatement)))
             && text[statements[0].Start] is not ('(' or '[' or '`' or '/' or '+' or '-' or '.')
             && graph.Nodes.Any(node => node.Kind is NodeKind.Call or NodeKind.Transfer);
         if (splitPrefix && !IsCompletePrefix()) return null;
@@ -428,21 +431,32 @@ public sealed class RazorJavaScript
                     && text[last.End - 1] == ';';
         }
 
-        static char? FirstAfterOwningSlot(EntryData? owner, int start)
+        static (char? Token, bool CanStartStatement) AfterOwningSlot(EntryData? owner, int start)
         {
-            if (owner?.Unit.RenderingSlots is not { } slots) return null;
+            if (owner?.Unit.RenderingSlots is not { } slots) return default;
             var unit = owner.Unit;
             if (!slots.TryGetValue(start - unit.Source.Offset, out var slot) || slot.Offset != start)
-                return null;
+                return default;
             var rest = unit.OriginalText.AsSpan(slot.Offset + slot.Length - unit.Source.Offset).TrimStart();
             while (rest.StartsWith("//") || rest.StartsWith("/*"))
             {
                 var block = rest[1] == '*';
                 var end = block ? rest[2..].IndexOf("*/") : rest.IndexOfAny("\r\n\u2028\u2029");
-                if (end < 0) return block ? null : '\0';
+                if (end < 0) return block ? default : ('\0', true);
                 rest = rest[(block ? end + 4 : end + 1)..].TrimStart();
             }
-            return rest.IsEmpty ? '\0' : rest[0];
+            if (rest.IsEmpty) return ('\0', true);
+            if (rest[0] is '}' or ';') return (rest[0], true);
+
+            // Punctuation can continue the emitted expression. A plain identifier or keyword
+            // cannot, except for word operators. Do not infer the role of escaped or Unicode tokens.
+            var length = 0;
+            if (char.IsAsciiLetter(rest[0]) || rest[0] is '_' or '$')
+                while (length < rest.Length && (char.IsAsciiLetterOrDigit(rest[length]) || rest[length] is '_' or '$'))
+                    length++;
+            var independent = length > 0 && (length == rest.Length || rest[length] is not '\\' and <= '\u007f')
+                && rest[..length] is not ("in" or "instanceof" or "else");
+            return (rest[0], independent);
         }
 
         bool ContainsRazor(Node node) => dynamicOutput?.IsDynamic(source.Offset + node.Start, node.End - node.Start) == true;
