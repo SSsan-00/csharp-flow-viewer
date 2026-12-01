@@ -1,0 +1,26 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<script>
+window.trace = [];
+function accept(value) { window.trace.push("accept:" + value); }
+function reject() { window.trace.push("reject"); }
+function runRaw() {
+    @if (Model.ShowActions == true) {
+@:if (window.clientReady === @Html.Raw(Json.Serialize(true))) {
+@:    /*site:raw-accept*/ accept(@Html.Raw(Json.Serialize(42)));
+@:} else {
+@:    /*site:raw-reject*/ reject();
+@:}
+    }
+}
+function runUnboundedRaw() {
+    @if (true == Model.ShowActions) {
+@:@Html.Raw("window.trace.push('raw:exit'); return;")
+@:if (window.clientReady) { /*site:unbounded*/ accept(99); }
+    }
+}
+</script>
+</body></html>

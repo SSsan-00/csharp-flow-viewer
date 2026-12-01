@@ -168,6 +168,54 @@ public sealed class RazorGeneratedIfTests
         Assert.IsTrue(graph.IsPartial);
     }
 
+    [TestMethod]
+    [DataRow("foo === \"@Html.Raw(Model.Value)\"", "apply();")]
+    [DataRow("foo === @Html.Raw(Json.Serialize(Model.Value))", "apply(@Html.Raw(Json.Serialize(Model.Value)));")]
+    [DataRow("@Html.Raw(Json.Serialize(Model.Value))", "apply();")]
+    public void RawValueInLineOutputShowsOnlyClientCandidates(string condition, string call)
+    {
+        var source = $$"""
+            <script>
+            function apply(value) {}
+            function cancel() {}
+            function run() {
+                @if (Model.Enabled) {
+            @:if ({{condition}}) {
+            @:    {{call}}
+            @:} else {
+            @:    cancel();
+            @:}
+                }
+            }
+            </script>
+            """;
+        var path = Path.GetFullPath("RawValue.cshtml");
+        var page = new RazorSourceFile(source, path);
+        var graph = page.Analyze(page.Entries.Single(entry => entry.Name == "run").Id);
+        var server = Assert.ContainsSingle(graph.Nodes.Where(node => node.Label == "Model.Enabled"));
+        var output = Next(graph, server, "True");
+        StringAssert.Contains(output.Label, "未確定");
+        var client = Next(graph, output, "生成JS（候補）");
+        Assert.AreEqual(NodeKind.Condition, client.Kind);
+        if (condition.StartsWith("@Html.Raw", StringComparison.Ordinal))
+            Assert.AreEqual("Razorで生成される条件（未確定）", client.Label);
+        Assert.AreEqual(source.IndexOf(condition, StringComparison.Ordinal), client.Source!.Offset);
+        Assert.AreEqual(condition.Length, client.Source.Length);
+        Assert.AreEqual(path, client.Source.FilePath);
+        var apply = Next(graph, client, "True");
+        Assert.AreEqual(NodeKind.Call, apply.Kind);
+        Assert.IsTrue(apply.Label.StartsWith("apply(", StringComparison.Ordinal));
+        Assert.AreEqual(source.IndexOf(call, StringComparison.Ordinal), apply.Source!.Offset);
+        Assert.IsNull(apply.TargetMethod);
+        var cancel = Next(graph, client, "False");
+        Assert.AreEqual("cancel()", cancel.Label);
+        Assert.IsNull(cancel.TargetMethod);
+        Assert.IsNull(apply.TargetFilePath);
+        Assert.IsNull(cancel.TargetFilePath);
+        Assert.IsTrue(graph.IncompleteAnnotationEvidence);
+        Assert.IsTrue(graph.IsPartial);
+    }
+
     private static FlowNode Next(FlowDiagram graph, FlowNode from, string? outcome)
     {
         var edge = Assert.ContainsSingle(graph.Edges.Where(edge => edge.From == from.Id && edge.Label == outcome));

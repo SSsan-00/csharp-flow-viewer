@@ -42,6 +42,40 @@ public sealed class RazorRenderOracleTests
         Assert.IsFalse(continued.Edges.Any(edge => edge.From == uncertain.Id && edge.Label == Candidate));
     }
 
+    [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(false, false)]
+    public async Task RawValuesInLineOutputExposeCandidatesWithoutCertifyingRuntimeSyntax(bool show, bool ready)
+    {
+        var observed = await RenderOracle.ObserveAsync(TestContext, "RawLineOutput", Query(show),
+            "() => { window.clientReady = " + JsBool(ready) + "; runRaw(); runUnboundedRaw(); return window.trace.slice(); }");
+        CheckTrace(observed.Before, []);
+        CheckTrace(observed.After, show ? [ready ? "accept:42" : "reject", "raw:exit"] : []);
+        foreach (var site in new[] { "raw-accept", "raw-reject", "unbounded" })
+            CheckMarker(observed, site, show ? 1 : 0);
+
+        var page = Parse(observed);
+        var graph = Analyze(page, "runRaw");
+        var output = Next(graph, Condition(page, graph, "Model.ShowActions == true"), "True");
+        var client = Next(graph, output, Candidate);
+        Assert.AreEqual(Condition(page, graph, "window.clientReady === @Html.Raw(Json.Serialize(true))"), client);
+        var accepted = Next(graph, client, "True");
+        var rejected = Next(graph, client, "False");
+        Assert.AreEqual("accept(@Html.Raw(Json.Serialize(42)))", accepted.Label);
+        Assert.AreEqual("reject()", rejected.Label);
+        Assert.IsNull(accepted.TargetMethod);
+        Assert.IsNull(rejected.TargetMethod);
+        Assert.IsTrue(graph.IsPartial);
+
+        var unbounded = Analyze(page, "runUnboundedRaw");
+        var unknown = Next(unbounded, Condition(page, unbounded, "true == Model.ShowActions"), "True");
+        Assert.AreEqual("生成JS（未確定）", unknown.Label);
+        Assert.IsFalse(unbounded.Edges.Any(edge => edge.From == unknown.Id && edge.Label == Candidate));
+        Assert.IsTrue(unbounded.IsPartial);
+    }
+
     // サーバー条件 × クライアント条件。未選択のサーバー分岐を
     // 静的グラフから削除することは要求しない（候補グラフだから）。
     [TestMethod]

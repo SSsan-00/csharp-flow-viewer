@@ -325,7 +325,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                 && (document.HasRenderedLineBreak(span.Start, range.Start) || document.HasRenderedLineBreak(range.End, span.End));
             var branch = dynamic
                 ? javaScript.AnalyzeGeneratedBranch(start,
-                    document.ProjectJavaScript(range.Start, Math.Min(range.Length, MaxGeneratedScriptLength)), source,
+                    document.ProjectJavaScript(range.Start, Math.Min(range.Length, MaxGeneratedScriptLength),
+                        preserveRawValueExtent: allowConditionalData && !unfoldMixedLoop), source,
                     remaining, token, document, unfoldMixedLoop, hasIterationLineBreak, allowConditionalData)
                 : javaScript.AnalyzeGeneratedBranch(start, document.Html.Substring(range.Start, range.Length), source,
                     remaining, token, hasIterationLineBreak: hasIterationLineBreak, splitPrefix: splitPrefix,
