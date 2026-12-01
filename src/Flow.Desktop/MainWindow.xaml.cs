@@ -277,6 +277,7 @@ public partial class MainWindow : Window
         NodesBox.ItemsSource = result.Nodes;
         mermaid = flow.Mermaid;
         UpdateAnnotationKey();
+        UpdateDiagramReviewCount();
         showList = previewUnavailable;
         SetState("フロー図を取得できません", "診断を確認するか、別の解析対象を選んでください。");
         RefreshDiagnostics();
@@ -344,6 +345,7 @@ public partial class MainWindow : Window
         method = null;
         mermaid = null;
         AnnotationKey = null;
+        UpdateDiagramReviewCount();
         viewport = null;
         nodes.Clear();
         NodesBox.ItemsSource = null;
