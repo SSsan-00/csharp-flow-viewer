@@ -1,0 +1,46 @@
+{
+  "productMethod": "MainWindow.PublishDiagramReviewCount",
+  "environment": "Windows 11, .NET 9 Release, actual WebView2",
+  "scope": "Working candidate desktop binary identified by hash. Same count publication method as pin 9fe0942; see storage.md for the mutation.",
+  "runs": [
+    {
+      "test": "R07",
+      "phase": "normal-preliminary",
+      "code": 0,
+      "sourceSha256": "125D2A847AF82F492BF9029ACD38525ED2C8101A13C0EF50AA96979AD5207B30",
+      "productSha256": "3D38AFF85684A375EAC491444FC699C547E7A0D9E6A55AAB381980CC772F1A1E",
+      "timestampUtc": "2026-12-01T04:15:34.675243+00:00",
+      "runLogSha256": "BD09A0F565C70DF0B2C92DC55AF3C9FB18BEFD301597943F49466FFC1B1EBD90",
+      "runLogExcerpt": [
+        "PASS native diagram shows the count for Beta only",
+        "WebView2 158.0.4370.45; coverage 確認済み 1/7 ・ 参考"
+      ]
+    },
+    {
+      "test": "R07",
+      "phase": "mutant-preliminary",
+      "code": 1,
+      "sourceSha256": "EB7C6E87066096D14B8FA5E799BCE17ADE47049F23821ECAA85222C9CB588274",
+      "productSha256": "99AA0864B89F952F32B1B72408A6573212EF362B99064C42177D0A8DAE32AAE0",
+      "timestampUtc": "2026-12-01T04:21:28.693534+00:00",
+      "runLogSha256": "8F458D6121B00947EC95323E84738EB475DD10F2DBC8A2FBAA69020C50FE8B64",
+      "runLogExcerpt": [
+        "R07 injected file coverage = 0/7",
+        "System.InvalidOperationException: native diagram shows the count for Beta only: 4 ノード  /  3 遷移  ・  画面イベントと送信先"
+      ]
+    },
+    {
+      "test": "R07",
+      "phase": "reverted-preliminary",
+      "code": 0,
+      "sourceSha256": "125D2A847AF82F492BF9029ACD38525ED2C8101A13C0EF50AA96979AD5207B30",
+      "productSha256": "3D38AFF85684A375EAC491444FC699C547E7A0D9E6A55AAB381980CC772F1A1E",
+      "timestampUtc": "2026-12-01T04:22:34.361219+00:00",
+      "runLogSha256": "51890603FACA9F57FA5FC755901E94C4AB7CDFBD313B1BE8230411D72864FADB",
+      "runLogExcerpt": [
+        "PASS native diagram shows the count for Beta only",
+        "WebView2 158.0.4370.45; coverage 確認済み 1/7 ・ 参考"
+      ]
+    }
+  ]
+}

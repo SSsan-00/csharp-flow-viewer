@@ -8,6 +8,7 @@
     <Compile Include="../../src/Flow.Desktop/SourceNodePicker.cs" Link="Desktop/SourceNodePicker.cs" />
     <Compile Include="../../src/Flow.Desktop/UnannotatedNodeNavigation.cs" Link="Desktop/UnannotatedNodeNavigation.cs" />
     <Compile Include="../../src/Flow.Desktop/FlowTiming.cs" Link="Desktop/FlowTiming.cs" />
+    <Compile Include="../../src/Flow.Desktop/Pre63AnnotationRescue.cs" Link="Desktop/Pre63AnnotationRescue.cs" />
     <Compile Include="../../src/Flow.Desktop/SourceGuideRange.cs" Link="Desktop/SourceGuideRange.cs" />
     <Compile Include="../../src/Flow.Desktop/SourceAnnotationRange.cs" Link="Desktop/SourceAnnotationRange.cs" />
     <Compile Include="../../src/Flow.Desktop/SourceWordMatches.cs" Link="Desktop/SourceWordMatches.cs" />

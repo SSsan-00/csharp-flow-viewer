@@ -1,0 +1,22 @@
+{
+  "product": "1.0.0+b5dea8dfeb3b810708be49e77e76d2534acaba83",
+  "modelSha256": "5E5C169BFCF9EB0559B997EC550E9B7838D227F05C94897E93EF0451E0ADE6BB",
+  "testDllSha256": "5A5A8A6EE2878CE804E39F6654799F8A8CF0D61D370530FBC68DBF7B546D0957",
+  "testSourceSha256": "0AD3BF7410DFACB0D755D6D1B9950DA7DB3DCCC09DA2B905079DA8DC6B94B9D6",
+  "trxSha256": "4D45D2764AD6A16D64147AA35C7BE226BF0E55A4A547ACF151676334BE808370",
+  "entry": "dotnet vstest tests/Flow.Tests/bin/Release/net9.0/Flow.Tests.dll --TestCaseFilter:FullyQualifiedName~HeldAnnotationEvidenceTests",
+  "cases": [
+    {
+      "test": "FullyAcceptedRootsSelectionAndCoordinatesDoNotLeaveAHeldCopy",
+      "outcome": "Passed"
+    },
+    {
+      "test": "IncompatibleCoordinatesRemainSeparateFromAnAcceptedSelection",
+      "outcome": "Passed"
+    },
+    {
+      "test": "MixedRootsRetainOnlyUnresolvedOldIdsAndTheirGraph",
+      "outcome": "Passed"
+    }
+  ]
+}

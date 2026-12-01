@@ -45,6 +45,7 @@ internal static class Program
                 return 0;
             }
             if (args is not ["run", var root, var output, var sha, var sdk]) throw new ArgumentException("Use Run.ps1");
+            IsolatedViewer.Redirect(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "viewer-data"));
             var assembly = WindowType.Assembly;
             var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             if (!(info?.Contains(sha, StringComparison.OrdinalIgnoreCase) ?? false))
@@ -93,7 +94,9 @@ internal static class Program
             w.Loaded -= (RoutedEventHandler)WindowType.GetMethod(startup, Members)!.CreateDelegate(typeof(RoutedEventHandler),w);
         Set(w,"previewUnavailable",true);
         Set(w,"project",project);
+        Set(w,"path",Path.Combine(root,"Synthetic.csproj"));
         var reviews = new List<WeakReference>();
+        var anchorProjections = new List<WeakReference>();
         var inflight = new List<Task>();
         var importer = WindowType.GetMethod("ImportAnnotationsFromFile",Members);
         int started = 0, livePeak = 0, annotations = 0, imports = 0, settings = 0, interruptions = 0, reacquired = 0, aba = 0;
@@ -126,8 +129,8 @@ internal static class Program
             var file = files[id];
             object loaded = await Read(file);
             Call(w,"ResetFile",false);
-            Call(w,"ApplyLoadedFile",file,loaded,Path.Combine(root,"isolated-state.json"),null);
-            Set(w,"fileStatePath",null);
+            var statePath = (string)Call(w,"GetFileStatePath",file)!;
+            Call(w,"ApplyLoadedFile",file,loaded,statePath,null);
             reviews.Add(new(Review()));
             Observe();
         }
@@ -151,7 +154,7 @@ internal static class Program
         {
             var entries = ((IEnumerable)Prop(Prop(Review(),"Loaded")!,"Entries")!).Cast<MethodEntry>();
             var counts = (IDictionary)Prop(Review(),"Entries")!;
-            var entry = entries.First(e => ((FlowNode[])Prop(Prop(counts[e.Id]!,"Sites")!,"Candidates")!).Length>0);
+            var entry = entries.First(e => ((FlowNode[])Prop(Prop(counts[e.Id]!,"Sites")!,"Candidates")!).Length>=2);
             var nodes = (FlowNode[])Prop(Prop(counts[entry.Id]!,"Sites")!,"Candidates")!;
             ((ListBox)Field(w,"MethodsBox")!).SelectedItem = entry;
             await Ready();
@@ -166,6 +169,8 @@ internal static class Program
                 if (state.Marked.Contains(id) != (action=="mark")) throw new InvalidOperationException("Annotation transition was not applied.");
                 annotations++;
             }
+            // The cleared root has a durable edit receipt. Import an untouched second root.
+            id = nodes[1].Id;
             // Exercise the import's validated-state transition without displaying an OS file dialog.
             var json = JsonSerializer.Serialize(new { Version=1, Diagram=key, Annotations=new NodeAnnotations { GrayRoots=[id] } });
             if (importer is not null)
@@ -187,6 +192,8 @@ internal static class Program
             await Ready();
             if (!((Dictionary<string,NodeAnnotations>)Field(w,"annotationHistory")!)[key].GrayRoots.Contains(id)) throw new InvalidDataException("Import state lost.");
             imports++;
+            if (WindowType.GetField("activeAnchors", Members)?.GetValue(w) is { } active)
+                anchorProjections.Add(new(active));
         }
 
         using var process = Process.GetCurrentProcess();
@@ -272,8 +279,11 @@ internal static class Program
             Call(w,"ResetFile",false);
             for(int round=0;round<3;round++) { await Idle(); await Task.Delay(10,ct); Collect(); Sample(sequence.Length,-1,"retiredFullGC"); }
             if (reacquired==0 || livePeak==0 || inflight.Any(t=>!t.IsCompleted)) throw new InvalidOperationException("Missing eviction or unsettled aggregate task.");
+            if (oldPrepared!.IsAlive || anchorProjections.Any(reference => reference.IsAlive) || reviews.Any(reference => reference.IsAlive))
+                throw new InvalidOperationException("A retired diagram, annotation projection or file review remained live.");
             write(new {phase="complete",opens=sequence.Length,switches=sequence.Length-1,distinct=files.Length,aba,
-                annotations,imports,importScope=importer is null ? "emulated post-validation transition" : "actual JSON import without OS file picker",settings,interruptions,reacquired,observedStartedPending=started,observedPeak=livePeak,lastAlive=reviews.Count(r=>r.IsAlive)});
+                annotations,imports,importScope=importer is null ? "emulated post-validation transition" : "actual JSON import without OS file picker",settings,interruptions,reacquired,observedStartedPending=started,observedPeak=livePeak,lastAlive=reviews.Count(r=>r.IsAlive),
+                oldPreparedAlive=oldPrepared.IsAlive, anchorProjections=anchorProjections.Count, anchorProjectionsAlive=anchorProjections.Count(reference => reference.IsAlive)});
         }
         finally
         {

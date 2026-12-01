@@ -1,0 +1,48 @@
+{
+  "productCommit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "case": "R15",
+  "command": "vstest FailedPublicationPreservesOriginalAndLastRevisionAndAllowsRetry",
+  "phases": [
+    {
+      "phase": "normal",
+      "buildExit": 0,
+      "testExit": 0,
+      "assertions": [],
+      "buildLogSha256": "0782F67E6C5C216B6EB88F8AC8BC5D8CF928DA677DF9BF876D1563DED509FA8B",
+      "testLogSha256": [
+        "9366E99C7900E673890B280BB028773F32E179F7FAA83B946FBFECEC12902E3E"
+      ],
+      "productSha256": "0C26E8FEC3E9E085E4758381FBC43F45D4F6C42BD83BD89671C52D297B112D9D",
+      "sourceSha256": "EAE1BE12B7A69FA1C71533A9E82A6F536A5159C2F6E322C9D353749366037465",
+      "completedUtc": "2026-12-01T05:22:12.018672+00:00"
+    },
+    {
+      "phase": "mutant",
+      "buildExit": 0,
+      "testExit": 1,
+      "assertions": [
+        "The interrupted save erased the v1 original before commit."
+      ],
+      "buildLogSha256": "EB61D087AAF2EBB8FBB5845B9BDE2AAB115ECF88CF40F1F2744ADACE386892B8",
+      "testLogSha256": [
+        "A4A2DCF3D7D8D2D24BD0231EECD19D41A3278A38176FD5E24C5236F20C803220"
+      ],
+      "productSha256": "8F59BCB64402C7C56604A28113D50F25192242F43E6C88D1818F1CFE85E8EA0F",
+      "sourceSha256": "2D81F1ABDB29FD1D20506A5A8CA824A1CA0422F99AE4A900973F6F7C232443B0",
+      "completedUtc": "2026-12-01T05:23:36.770407+00:00"
+    },
+    {
+      "phase": "reverted",
+      "buildExit": 0,
+      "testExit": 0,
+      "assertions": [],
+      "buildLogSha256": "6419BD22395494929CC6907F63EA797437F955F14104EBDD6876D66841FA72E9",
+      "testLogSha256": [
+        "7B0706C4D542C6739585996CB286A31795394E468259BC3C9694EA971D8234F0"
+      ],
+      "productSha256": "0C26E8FEC3E9E085E4758381FBC43F45D4F6C42BD83BD89671C52D297B112D9D",
+      "sourceSha256": "EAE1BE12B7A69FA1C71533A9E82A6F536A5159C2F6E322C9D353749366037465",
+      "completedUtc": "2026-12-01T05:24:37.677224+00:00"
+    }
+  ]
+}

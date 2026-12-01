@@ -1,0 +1,119 @@
+{
+  "stage": "candidate-cross-reopen",
+  "commit": "22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+  "productSha256": "39CE69E81218D65396094208A9B2C534C09328CFE0741AD0605B7AE2E4989C41",
+  "inputSha256": "9DC3EA52250F8E98A2C1E3BEABC3895067A16336B72D99AFDB13FADDB3E5EEFA",
+  "products": [
+    {
+      "name": "csharp-flow-viewer.dll",
+      "sha256": "39CE69E81218D65396094208A9B2C534C09328CFE0741AD0605B7AE2E4989C41",
+      "version": "1.0.0\u002B22dddcbc1539550cdf714c9ba0dce3a78b592dc3"
+    },
+    {
+      "name": "Flow.Analysis.dll",
+      "sha256": "BC16B475B82F0A3F192C09B2C7C7A2F61610207A4EAC76A8675A4D0417482D2F",
+      "version": "1.0.0\u002B22dddcbc1539550cdf714c9ba0dce3a78b592dc3"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "sha256": "AEDD8F8516A03C913EA5B09DE1693E3DB8B191B20A1E3A4479F4D3C0A58EDEE9",
+      "version": "1.0.0\u002B22dddcbc1539550cdf714c9ba0dce3a78b592dc3"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "sha256": "27167E95D9BDF34AE07C09874C2D46045B4BF8A37E60A9FDFFE46AC195146489",
+      "version": "1.0.0\u002B22dddcbc1539550cdf714c9ba0dce3a78b592dc3"
+    }
+  ],
+  "probeSha256": "4A5D6AC99FC6FC7A349BDA2EDF3093128B3E39C884761D90E36BAC066F8CF3CB",
+  "runtime": "9.0.15",
+  "exportSha256": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+  "proofSha256": "E99F718B9D9AAE9978541A8836DDA1830CC71551511E393C50465D1229F9AB20",
+  "sites": [
+    {
+      "name": "KeepA",
+      "offset": 60,
+      "length": 7
+    },
+    {
+      "name": "MarkB",
+      "offset": 110,
+      "length": 7
+    },
+    {
+      "name": "GrayB",
+      "offset": 127,
+      "length": 7
+    }
+  ],
+  "records": [
+    {
+      "label": "background B before its diagram opens",
+      "active": "A",
+      "key": "8AC7B28934EFFC165A0ED0294500214717147AA9A6369389520D8FF3D2A8400E",
+      "explicitMarks": [
+        "n3"
+      ],
+      "explicitGray": [],
+      "file": "\u78BA\u8A8D\u6E08\u307F 1/3 \u00B7 33%",
+      "diagram": "\u78BA\u8A8D\u6E08\u307F 1/1",
+      "backgroundB": "0/2",
+      "sourceColors": {
+        "KeepA": "#FF60471A",
+        "MarkB": null,
+        "GrayB": null
+      }
+    },
+    {
+      "label": "first open of B",
+      "active": "B",
+      "key": "BB37320484BD9BE31BBB1A32201246272BB48050A34D5833D19E792AF1061536",
+      "explicitMarks": [],
+      "explicitGray": [],
+      "file": "\u78BA\u8A8D\u6E08\u307F 1/3 \u00B7 33%",
+      "diagram": "\u78BA\u8A8D\u6E08\u307F 0/2",
+      "backgroundB": "0/2",
+      "sourceColors": {
+        "KeepA": "#FF60471A",
+        "MarkB": null,
+        "GrayB": null
+      }
+    },
+    {
+      "label": "renamed identical B import",
+      "active": "B",
+      "key": "BB37320484BD9BE31BBB1A32201246272BB48050A34D5833D19E792AF1061536",
+      "explicitMarks": [],
+      "explicitGray": [],
+      "file": "\u78BA\u8A8D\u6E08\u307F 1/3 \u00B7 33%",
+      "diagram": "\u78BA\u8A8D\u6E08\u307F 0/2",
+      "backgroundB": "0/2",
+      "sourceColors": {
+        "KeepA": "#FF60471A",
+        "MarkB": null,
+        "GrayB": null
+      }
+    },
+    {
+      "label": "A positive control after B import",
+      "active": "A",
+      "key": "8AC7B28934EFFC165A0ED0294500214717147AA9A6369389520D8FF3D2A8400E",
+      "explicitMarks": [
+        "n3"
+      ],
+      "explicitGray": [],
+      "file": "\u78BA\u8A8D\u6E08\u307F 1/3 \u00B7 33%",
+      "diagram": "\u78BA\u8A8D\u6E08\u307F 1/1",
+      "backgroundB": "0/2",
+      "sourceColors": {
+        "KeepA": "#FF60471A",
+        "MarkB": null,
+        "GrayB": null
+      }
+    },
+    {
+      "renamedSha256": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+      "adjacentRenamedProof": false
+    }
+  ]
+}

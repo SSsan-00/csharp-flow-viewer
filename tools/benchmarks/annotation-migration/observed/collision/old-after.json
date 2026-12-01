@@ -1,0 +1,562 @@
+{
+  "stage": "old-reopen",
+  "manualConfirmation": false,
+  "hiddenSelection": false,
+  "collision": true,
+  "commit": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+  "os": "Microsoft Windows NT 10.0.22000.0",
+  "runtime": "9.0.15",
+  "configuration": "Release",
+  "targetFramework": "net9.0",
+  "tracking": [],
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0\u002B77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+      "sha256": "BF36DFE34C008047E27C62949612D05C0C9DA635ABE2CD1E8553E473A928FE0E"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0\u002B77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+      "sha256": "D0A7B1F733BF3627A7892B36DDE51737F93961F0E37628EB3373F7C1726747EB"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0\u002B77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+      "sha256": "A53F3F5B959B0D74F7BA3CB9714357D7D54BBF757E948F6E954AB1DF1541D1EA"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0\u002B77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+      "sha256": "735E211AE6DF95A7D60F8891D55C98A2EEBF149E409EB2B8D5D958E85D1D0FB3"
+    }
+  ],
+  "observations": [
+    {
+      "file": "Changed.cs",
+      "projectPath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Synthetic.csproj",
+      "sourcePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Changed.cs",
+      "receipts": null,
+      "sourceSha256": "45AC8DA41DC4997DC86943BE30CD81CF6F57480B7FEC86819B90B15C3557E98D",
+      "projectSha256": "EE626CF3BF4F38D220D1658E67A3BF3EB43C35E4BD7AB639CE9D737CAEA44F49",
+      "inputSha256": "D75AF4805E60D34F30800E46D7C5D393CAC78669DEBFCB0AFD2AE67DD293CFDE",
+      "originalSha256": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+      "savedKey": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+      "key": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+      "mermaid": "flowchart TD\n  n0([\u0022Start  \u00B7  L3\u0022]):::flow_start\n  n3[\u0022Changed#46;audit#40;#41;  \u00B7  L6\u0022]:::flow_call\n  b2_c0([\u0022End\u0022]):::flow_end\n  n5[\u0022return  \u00B7  L7\u0022]:::flow_transfer\n  n0 --\u003E n3\n  n5 --\u003E b2_c0\n  n3 --\u003E n5\n  classDef flow_start,flow_end fill:#17453c,stroke:#75e4b6,color:#f0fff9,stroke-width:2px\r\n  classDef flow_condition fill:#382f62,stroke:#aaa0fa,color:#fbf9ff,stroke-width:2px\r\n  classDef flow_call fill:#183d3d,stroke:#69c9ae,color:#eafff8\r\n  classDef flow_transfer fill:#302b4b,stroke:#b2a5ee,color:#faf6ff\r\n  classDef flow_exception fill:#533243,stroke:#f1a2b0,color:#fff3f5\r\n  classDef flow_junction fill:#29344d,stroke:#92a3c6,color:#f2f6ff\r\n  classDef flow_unreachable fill:#343843,stroke:#a0a7b5,color:#f5f6f9,stroke-dasharray:4 3\n",
+      "mermaidSha256": "9BB5CFB01C6DA0C48657A44A4F2522EB74843F7220876D8ADB72736F9415C517",
+      "entry": {
+        "Id": 27,
+        "Name": "Review",
+        "Signature": "Changed.Review()",
+        "Source": {
+          "Offset": 27,
+          "Length": 98,
+          "Line": 3,
+          "FilePath": null
+        },
+        "NavigationSource": {
+          "Offset": 27,
+          "Length": 98,
+          "Line": 3,
+          "FilePath": null
+        }
+      },
+      "diagram": {
+        "Nodes": [
+          {
+            "Id": "n0",
+            "Kind": 0,
+            "Label": "Start",
+            "Source": {
+              "Offset": 27,
+              "Length": 0,
+              "Line": 3,
+              "FilePath": null
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "n3",
+            "Kind": 2,
+            "Label": "Changed.audit()",
+            "Source": {
+              "Offset": 89,
+              "Length": 7,
+              "Line": 6,
+              "FilePath": null
+            },
+            "TargetMethod": 131,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "b2_c0",
+            "Kind": 1,
+            "Label": "End",
+            "Source": null,
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "n5",
+            "Kind": 4,
+            "Label": "return",
+            "Source": {
+              "Offset": 106,
+              "Length": 13,
+              "Line": 7,
+              "FilePath": null
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          }
+        ],
+        "Edges": [
+          {
+            "From": "n0",
+            "To": "n3",
+            "Label": null,
+            "IsReachable": true
+          },
+          {
+            "From": "n5",
+            "To": "b2_c0",
+            "Label": null,
+            "IsReachable": true
+          },
+          {
+            "From": "n3",
+            "To": "n5",
+            "Label": null,
+            "IsReachable": true
+          }
+        ],
+        "Notices": [],
+        "IsPartial": false
+      },
+      "audit": {
+        "Id": "n3",
+        "Source": {
+          "Offset": 89,
+          "Length": 7,
+          "Line": 6,
+          "FilePath": null
+        }
+      },
+      "removed": [
+        {
+          "Id": "n5",
+          "Source": {
+            "Offset": 106,
+            "Length": 13,
+            "Line": 7,
+            "FilePath": null
+          }
+        }
+      ],
+      "selected": "n3",
+      "viewport": {
+        "X": 17,
+        "Y": 29,
+        "Scale": 1.25,
+        "IsValid": true
+      },
+      "mark": [
+        "n3"
+      ],
+      "gray": [
+        "n5"
+      ],
+      "browser": null,
+      "sourceLine": 6,
+      "sourceColumn": 16
+    },
+    {
+      "file": "Pages/Changed.cshtml",
+      "projectPath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Synthetic.csproj",
+      "sourcePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml",
+      "receipts": null,
+      "sourceSha256": "088E4E17C713725EE53FBF9642C68E6586483C2C8D6C74AE634A6BC4FA865D9C",
+      "projectSha256": "EE626CF3BF4F38D220D1658E67A3BF3EB43C35E4BD7AB639CE9D737CAEA44F49",
+      "inputSha256": "09A68B5DD93A715349129C558EC07083C900452A3DA4498D93AA9F44FDB04438",
+      "originalSha256": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+      "savedKey": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+      "key": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+      "mermaid": "flowchart TD\n  js0([\u0022JavaScript \u7D42\u4E86  \u00B7  L2\u0022]):::flow_end\n  js1[\u0022return false#59;  \u00B7  L5\u0022]:::flow_transfer\n  js2[\u0022audit#40;#41;  \u00B7  L4\u0022]:::flow_call\n  js3([\u0022Review  \u00B7  L2\u0022]):::flow_start\n  js1 --\u003E js0\n  js2 --\u003E js1\n  js3 --\u003E js2\n  classDef flow_start,flow_end fill:#17453c,stroke:#75e4b6,color:#f0fff9,stroke-width:2px\r\n  classDef flow_condition fill:#382f62,stroke:#aaa0fa,color:#fbf9ff,stroke-width:2px\r\n  classDef flow_call fill:#183d3d,stroke:#69c9ae,color:#eafff8\r\n  classDef flow_transfer fill:#302b4b,stroke:#b2a5ee,color:#faf6ff\r\n  classDef flow_exception fill:#533243,stroke:#f1a2b0,color:#fff3f5\r\n  classDef flow_junction fill:#29344d,stroke:#92a3c6,color:#f2f6ff\r\n  classDef flow_unreachable fill:#343843,stroke:#a0a7b5,color:#f5f6f9,stroke-dasharray:4 3\n",
+      "mermaidSha256": "4052C32078179D884886B9AEC3AFCBDACF9ED57A1D053588BBDBD5FACE2DCF22",
+      "entry": {
+        "Id": -3,
+        "Name": "Review",
+        "Signature": "Review",
+        "Source": {
+          "Offset": 27,
+          "Length": 57,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+        },
+        "NavigationSource": {
+          "Offset": 9,
+          "Length": 75,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+        }
+      },
+      "diagram": {
+        "Nodes": [
+          {
+            "Id": "js0",
+            "Kind": 1,
+            "Label": "JavaScript \u7D42\u4E86",
+            "Source": {
+              "Offset": 27,
+              "Length": 57,
+              "Line": 2,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "js1",
+            "Kind": 4,
+            "Label": "return false;",
+            "Source": {
+              "Offset": 69,
+              "Length": 13,
+              "Line": 5,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "js2",
+            "Kind": 2,
+            "Label": "audit()",
+            "Source": {
+              "Offset": 56,
+              "Length": 7,
+              "Line": 4,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "js3",
+            "Kind": 0,
+            "Label": "Review",
+            "Source": {
+              "Offset": 9,
+              "Length": 75,
+              "Line": 2,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          }
+        ],
+        "Edges": [
+          {
+            "From": "js1",
+            "To": "js0",
+            "Label": null,
+            "IsReachable": true
+          },
+          {
+            "From": "js2",
+            "To": "js1",
+            "Label": null,
+            "IsReachable": true
+          },
+          {
+            "From": "js3",
+            "To": "js2",
+            "Label": null,
+            "IsReachable": true
+          }
+        ],
+        "Notices": [],
+        "IsPartial": false
+      },
+      "audit": {
+        "Id": "js2",
+        "Source": {
+          "Offset": 56,
+          "Length": 7,
+          "Line": 4,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+        }
+      },
+      "removed": [
+        {
+          "Id": "js1",
+          "Source": {
+            "Offset": 69,
+            "Length": 13,
+            "Line": 5,
+            "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Pages\\Changed.cshtml"
+          }
+        }
+      ],
+      "selected": "js2",
+      "viewport": {
+        "X": 17,
+        "Y": 29,
+        "Scale": 1.25,
+        "IsValid": true
+      },
+      "mark": [
+        "js2"
+      ],
+      "gray": [
+        "js1"
+      ],
+      "browser": null,
+      "sourceLine": 4,
+      "sourceColumn": 12
+    },
+    {
+      "file": "wwwroot/Changed.js",
+      "projectPath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\Synthetic.csproj",
+      "sourcePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js",
+      "receipts": null,
+      "sourceSha256": "D044849908653C7C4D2DC10CE08DC04F2233140D3B4FD5FB30F407A53EF0A5EA",
+      "projectSha256": "EE626CF3BF4F38D220D1658E67A3BF3EB43C35E4BD7AB639CE9D737CAEA44F49",
+      "inputSha256": "730B1CCEBD96BC67FC6FA2F55C04744850708461E442555211224D072322130B",
+      "originalSha256": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+      "savedKey": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+      "key": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+      "mermaid": "flowchart TD\n  js0([\u0022JavaScript \u7D42\u4E86  \u00B7  L1\u0022]):::flow_end\n  js1[\u0022return false#59;  \u00B7  L4\u0022]:::flow_transfer\n  js2[\u0022audit#40;#41;  \u00B7  L3\u0022]:::flow_call\n  js3([\u0022Review  \u00B7  L1\u0022]):::flow_start\n  js1 --\u003E js0\n  js2 --\u003E js1\n  js3 --\u003E js2\n  classDef flow_start,flow_end fill:#17453c,stroke:#75e4b6,color:#f0fff9,stroke-width:2px\r\n  classDef flow_condition fill:#382f62,stroke:#aaa0fa,color:#fbf9ff,stroke-width:2px\r\n  classDef flow_call fill:#183d3d,stroke:#69c9ae,color:#eafff8\r\n  classDef flow_transfer fill:#302b4b,stroke:#b2a5ee,color:#faf6ff\r\n  classDef flow_exception fill:#533243,stroke:#f1a2b0,color:#fff3f5\r\n  classDef flow_junction fill:#29344d,stroke:#92a3c6,color:#f2f6ff\r\n  classDef flow_unreachable fill:#343843,stroke:#a0a7b5,color:#f5f6f9,stroke-dasharray:4 3\n",
+      "mermaidSha256": "04F4DF3DCFF7E3A96B1468634D778E2526FBE75C54BA6F2665DFECC6C46D3D29",
+      "entry": {
+        "Id": 18,
+        "Name": "Review",
+        "Signature": "Review",
+        "Source": {
+          "Offset": 18,
+          "Length": 57,
+          "Line": 1,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+        },
+        "NavigationSource": {
+          "Offset": 0,
+          "Length": 75,
+          "Line": 1,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+        }
+      },
+      "diagram": {
+        "Nodes": [
+          {
+            "Id": "js0",
+            "Kind": 1,
+            "Label": "JavaScript \u7D42\u4E86",
+            "Source": {
+              "Offset": 18,
+              "Length": 57,
+              "Line": 1,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "js1",
+            "Kind": 4,
+            "Label": "return false;",
+            "Source": {
+              "Offset": 60,
+              "Length": 13,
+              "Line": 4,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "js2",
+            "Kind": 2,
+            "Label": "audit()",
+            "Source": {
+              "Offset": 47,
+              "Length": 7,
+              "Line": 3,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          },
+          {
+            "Id": "js3",
+            "Kind": 0,
+            "Label": "Review",
+            "Source": {
+              "Offset": 0,
+              "Length": 75,
+              "Line": 1,
+              "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+            },
+            "TargetMethod": null,
+            "IsReachable": true,
+            "IsCaseTest": false,
+            "TargetFilePath": null,
+            "RequiresRuntimeDispatch": false,
+            "TargetDeclaration": null,
+            "ImplementationCandidates": null,
+            "CallTargets": null,
+            "IsDefinitionCandidate": false,
+            "IsIndependentEntry": false
+          }
+        ],
+        "Edges": [
+          {
+            "From": "js1",
+            "To": "js0",
+            "Label": null,
+            "IsReachable": true
+          },
+          {
+            "From": "js2",
+            "To": "js1",
+            "Label": null,
+            "IsReachable": true
+          },
+          {
+            "From": "js3",
+            "To": "js2",
+            "Label": null,
+            "IsReachable": true
+          }
+        ],
+        "Notices": [],
+        "IsPartial": false
+      },
+      "audit": {
+        "Id": "js2",
+        "Source": {
+          "Offset": 47,
+          "Length": 7,
+          "Line": 3,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+        }
+      },
+      "removed": [
+        {
+          "Id": "js1",
+          "Source": {
+            "Offset": 60,
+            "Length": 13,
+            "Line": 4,
+            "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\collision-inputs\\wwwroot\\Changed.js"
+          }
+        }
+      ],
+      "selected": "js2",
+      "viewport": {
+        "X": 17,
+        "Y": 29,
+        "Scale": 1.25,
+        "IsValid": true
+      },
+      "mark": [
+        "js2"
+      ],
+      "gray": [
+        "js1"
+      ],
+      "browser": null,
+      "sourceLine": 3,
+      "sourceColumn": 12
+    }
+  ]
+}

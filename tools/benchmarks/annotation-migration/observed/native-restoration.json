@@ -1,0 +1,636 @@
+{
+  "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "48C7B6789FEB506957D0621D5817F74584AB922A554D7CA265E0EF7678ED6DB7"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "4B766F783B08CF490A630573175F1039A3B6ED1089D9C15AF675015D648DB297"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "1C2488D6AE7FCC075023F65D024590EC353C86E6712F204E43BE850BBCB5DCBD"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B"
+    }
+  ],
+  "samples": [
+    {
+      "mode": "proof",
+      "file": "Changed.cs",
+      "original": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+      "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+      "audit": {
+        "Id": "n3",
+        "Source": {
+          "Offset": 62,
+          "Length": 7,
+          "Line": 5,
+          "FilePath": null
+        }
+      },
+      "marked": [
+        "n3"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": 0,
+          "dy": 0,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1,
+          "selected": "n3",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 174.516,
+          "y": 76.75
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "n3",
+      "editor": [
+        5,
+        16
+      ]
+    },
+    {
+      "mode": "proof",
+      "file": "Control.cs",
+      "original": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": {
+        "Id": "n3",
+        "Source": {
+          "Offset": 62,
+          "Length": 7,
+          "Line": 5,
+          "FilePath": null
+        }
+      },
+      "marked": [
+        "n3"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -134.14453887939453,
+          "dy": -17.18750762939453,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1.25,
+          "selected": "n3",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 17,
+          "y": 29
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "n3",
+      "editor": [
+        5,
+        16
+      ]
+    },
+    {
+      "mode": "proof",
+      "file": "Pages/Changed.cshtml",
+      "original": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+      "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 33,
+          "Length": 7,
+          "Line": 3,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\Pages\\Changed.cshtml"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": 0,
+          "dy": 7.62939453125e-06,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1,
+          "selected": "js1",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 174.516,
+          "y": 85
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 参考",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "js1",
+      "editor": [
+        3,
+        12
+      ]
+    },
+    {
+      "mode": "proof",
+      "file": "Pages/Control.cshtml",
+      "original": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+      "key": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 33,
+          "Length": 7,
+          "Line": 3,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\Pages\\Control.cshtml"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -134.14453887939453,
+          "dy": -27.50000762939453,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1.25,
+          "selected": "js1",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 17,
+          "y": 29
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 参考",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "js1",
+      "editor": [
+        3,
+        12
+      ]
+    },
+    {
+      "mode": "proof",
+      "file": "wwwroot/Changed.js",
+      "original": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+      "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 24,
+          "Length": 7,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\wwwroot\\Changed.js"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": 0,
+          "dy": 7.62939453125e-06,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1,
+          "selected": "js1",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 174.516,
+          "y": 85
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "js1",
+      "editor": [
+        2,
+        12
+      ]
+    },
+    {
+      "mode": "proof",
+      "file": "wwwroot/Control.js",
+      "original": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+      "key": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 24,
+          "Length": 7,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\wwwroot\\Control.js"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -134.14453887939453,
+          "dy": -27.50000762939453,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1.25,
+          "selected": "js1",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 17,
+          "y": 29
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "js1",
+      "editor": [
+        2,
+        12
+      ]
+    },
+    {
+      "mode": "bare",
+      "file": "Changed.cs",
+      "original": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+      "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+      "audit": {
+        "Id": "n3",
+        "Source": {
+          "Offset": 62,
+          "Length": 7,
+          "Line": 5,
+          "FilePath": null
+        }
+      },
+      "marked": [],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -0.00431060791015625,
+          "dy": 0,
+          "fits": true,
+          "gray": false,
+          "marked": false,
+          "scale": 1,
+          "selected": null,
+          "stroke": "rgb(105, 201, 174)",
+          "x": 174.511,
+          "y": 81.75
+        },
+        "diagram": "確認済み 0/1",
+        "file": "確認済み 0/1 · 0%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": null,
+      "editor": [
+        5,
+        16
+      ]
+    },
+    {
+      "mode": "bare",
+      "file": "Control.cs",
+      "original": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": {
+        "Id": "n3",
+        "Source": {
+          "Offset": 62,
+          "Length": 7,
+          "Line": 5,
+          "FilePath": null
+        }
+      },
+      "marked": [
+        "n3"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -134.14453887939453,
+          "dy": -17.18750762939453,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1.25,
+          "selected": "n3",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 17,
+          "y": 29
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "n3",
+      "editor": [
+        5,
+        16
+      ]
+    },
+    {
+      "mode": "bare",
+      "file": "Pages/Changed.cshtml",
+      "original": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+      "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 33,
+          "Length": 7,
+          "Line": 3,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\Pages\\Changed.cshtml"
+        }
+      },
+      "marked": [],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -0.00431060791015625,
+          "dy": -7.62939453125e-06,
+          "fits": true,
+          "gray": false,
+          "marked": false,
+          "scale": 1,
+          "selected": null,
+          "stroke": "rgb(105, 201, 174)",
+          "x": 174.511,
+          "y": 90
+        },
+        "diagram": "確認済み 0/1",
+        "file": "確認済み 0/1 · 参考",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": null,
+      "editor": [
+        3,
+        12
+      ]
+    },
+    {
+      "mode": "bare",
+      "file": "Pages/Control.cshtml",
+      "original": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+      "key": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 33,
+          "Length": 7,
+          "Line": 3,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\Pages\\Control.cshtml"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -134.14453887939453,
+          "dy": -27.50000762939453,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1.25,
+          "selected": "js1",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 17,
+          "y": 29
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 参考",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "js1",
+      "editor": [
+        3,
+        12
+      ]
+    },
+    {
+      "mode": "bare",
+      "file": "wwwroot/Changed.js",
+      "original": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+      "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 24,
+          "Length": 7,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\wwwroot\\Changed.js"
+        }
+      },
+      "marked": [],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -0.00431060791015625,
+          "dy": -7.62939453125e-06,
+          "fits": true,
+          "gray": false,
+          "marked": false,
+          "scale": 1,
+          "selected": null,
+          "stroke": "rgb(105, 201, 174)",
+          "x": 174.511,
+          "y": 90
+        },
+        "diagram": "確認済み 0/1",
+        "file": "確認済み 0/1 · 0%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": null,
+      "editor": [
+        2,
+        12
+      ]
+    },
+    {
+      "mode": "bare",
+      "file": "wwwroot/Control.js",
+      "original": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+      "key": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 24,
+          "Length": 7,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\wwwroot\\Control.js"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -134.14453887939453,
+          "dy": -27.50000762939453,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1.25,
+          "selected": "js1",
+          "stroke": "rgb(255, 207, 114)",
+          "x": 17,
+          "y": 29
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": "js1",
+      "editor": [
+        2,
+        12
+      ]
+    },
+    {
+      "mode": "hidden",
+      "file": "Changed.cs",
+      "original": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+      "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+      "audit": {
+        "Id": "n3",
+        "Source": {
+          "Offset": 62,
+          "Length": 7,
+          "Line": 5,
+          "FilePath": null
+        }
+      },
+      "marked": [
+        "n3"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -0.00431060791015625,
+          "dy": 0,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1,
+          "selected": null,
+          "stroke": "rgb(255, 207, 114)",
+          "x": 174.511,
+          "y": 81.75
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": null,
+      "editor": [
+        6,
+        22
+      ]
+    },
+    {
+      "mode": "hidden",
+      "file": "Pages/Changed.cshtml",
+      "original": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+      "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 33,
+          "Length": 7,
+          "Line": 3,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\Pages\\Changed.cshtml"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -0.00431060791015625,
+          "dy": -7.62939453125e-06,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1,
+          "selected": null,
+          "stroke": "rgb(255, 207, 114)",
+          "x": 174.511,
+          "y": 90
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 参考",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": null,
+      "editor": [
+        4,
+        18
+      ]
+    },
+    {
+      "mode": "hidden",
+      "file": "wwwroot/Changed.js",
+      "original": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+      "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+      "audit": {
+        "Id": "js1",
+        "Source": {
+          "Offset": 24,
+          "Length": 7,
+          "Line": 2,
+          "FilePath": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\fixture-run\\inputs\\wwwroot\\Changed.js"
+        }
+      },
+      "marked": [
+        "js1"
+      ],
+      "gray": [],
+      "browser": {
+        "dom": {
+          "dx": -0.00431060791015625,
+          "dy": -7.62939453125e-06,
+          "fits": true,
+          "gray": false,
+          "marked": true,
+          "scale": 1,
+          "selected": null,
+          "stroke": "rgb(255, 207, 114)",
+          "x": 174.511,
+          "y": 90
+        },
+        "diagram": "確認済み 1/1",
+        "file": "確認済み 1/1 · 100%",
+        "runtime": "158.0.4370.45"
+      },
+      "selected": null,
+      "editor": [
+        3,
+        18
+      ]
+    }
+  ]
+}

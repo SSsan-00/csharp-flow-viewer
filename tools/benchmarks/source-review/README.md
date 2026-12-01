@@ -1,6 +1,6 @@
 # Source-review performance probe (#61)
 
-Explicit, local Windows x64 / .NET 9 only. This project is not part of the solution or runtime distribution. It lays out real WPF/AvalonEdit offscreen, routes real unreviewed toolbar button events, and waits for the actual analysis/selection and Dispatcher idle. To avoid reading or opening the operator's last project it does not start the WPF application or create an embedded browser; it uses the native list fallback. It calls the existing file load UI entry with a synthetic ProjectSession/LoadedSource, and calls the actual Review/Jump UI handlers. Window construction may read its ordinary startup settings, but the probe fixes dark theme and call exclusions in memory before timing and leaves the product project/save fields unset. It never writes ordinary application state.
+Explicit, local Windows x64 / .NET 9 only. This project lays out real WPF/AvalonEdit offscreen, routes the unreviewed toolbar button events, and waits for analysis, selection and Dispatcher idle. Timed navigation uses the native list fallback. The probe redirects preferences, file/project state and WebView2 profile before constructing a window. The timing fixture uses dark theme, fixed call exclusions and synthetic sources.
 
 ```powershell
 $fixtures = 'C:\Temp\cfv-review-fixtures'    # generated once, synthetic only
@@ -91,3 +91,61 @@ For every cold/recorded warm action, the probe separately checks the destination
 The launch scripts opt out of both .NET CLI and MSBuild telemetry before starting a process; new fixture directories have no NuGet feed. The optional EventSource listener is in-process and writes to the local sample only. These opt-outs are not a network firewall; for strict offline verification run with outbound traffic denied, using preinstalled SDK, browser, synthetic assets and the local package cache.
 
 Each trial records Windows system CPU utilization from two local GetSystemTimes readings bracketing the measured work, alongside GC mode/collection counts and process CPU time. Optional CIM host metadata can be null on restricted desktops; no administrative elevation is required to obtain the trial CPU reading.
+
+## Annotation recovery cost (#67)
+
+The [annotation migration harness](../annotation-migration/README.md) builds the historical product, creates v1 records through WPF and checks their recovery. To measure the additional cost on the same 150/5,000-line inputs, run the following from a checkout containing the current harness. Build one probe per product in a fresh output directory, or use a common probe with the corresponding product assemblies as described above.
+
+```powershell
+dotnet build tools/benchmarks/source-review/SourceReviewBench.csproj -c Release -o C:\Temp\cfv67-probe
+dotnet C:\Temp\cfv67-probe\SourceReviewBench.dll generate-restore C:\Temp\cfv67-input
+dotnet restore C:\Temp\cfv67-input\Synthetic.csproj
+$probe = 'C:\Temp\cfv67-probe\SourceReviewBench.dll'
+./tools/benchmarks/source-review/Run-RestoreCost.ps1 -Probe $probe -Fixtures C:\Temp\cfv67-input -Output C:\Temp\cfv67-normal
+./tools/benchmarks/source-review/Run-RestoreCost.ps1 -Probe $probe -Fixtures C:\Temp\cfv67-input -Output C:\Temp\cfv67-detail -Detailed
+```
+
+`generate-restore` creates a regular Razor view for the positive recovery measurement. It changes the first line of the original 5,000-line Razor input and preserves the rest of the file, including the embedded and external scripts. The C#, JavaScript and small input hashes are identical in both fixture sets. With ordinary `generate`, the page has an `@page` directive and lacks a resolvable `@model`. Its selected function has 13 nodes and 16 edges, but its incomplete file-level context holds the saved mark on reopening. Run the original workload in a fresh directory and isolated profile. Each `reopen-held` checks the zero confirmed counts and the retained original record through closing the window. [Measured Razor input evidence](../annotation-migration/observed/razor-cost-inputs.json)
+
+```powershell
+$partial = 'C:\Temp\cfv67-partial-input'
+$state = 'C:\Temp\cfv67-partial-state'
+dotnet $probe generate $partial
+dotnet restore "$partial\Synthetic.csproj"
+dotnet $probe restore-cost $partial razor $state save
+dotnet $probe restore-cost $partial razor $state reopen-held
+dotnet $probe restore-cost $partial razor $state reopen-held
+```
+
+Each case saves a mark at a fixed source slice and reopens the same file in a new process. The reports include file-open through coverage, mark through paint, six real toolbar clicks, source destinations, process allocations, live managed bytes after GC and per-file storage sizes. Detailed runs additionally record fingerprint calculations, anchor matching and historical replay separately before and during warm navigation. The graph verification, browser and lifetime runs use separate commands.
+
+The probe waits for the file's current review task to finish successfully before recording coverage or starting the six clicks. To measure the first candidate reopen of a v1 file, pass `-KeepSavedProfiles` to the baseline run. This preserves the baseline profile immediately after save. Reopen a copy with the candidate probe in a fresh process for each language.
+
+```powershell
+$env:CFV_REVIEW_DETAIL = '1'
+foreach ($kind in 'csharp','razor','javascript') {
+    $seed = Join-Path 'C:\Temp\cfv67-base-normal\saved-profiles' $kind
+    $copy = "C:\Temp\cfv67-v1-$kind"
+    Copy-Item -LiteralPath $seed -Destination $copy -Recurse
+    dotnet $probe restore-cost C:\Temp\cfv67-input $kind $copy reopen
+}
+```
+
+The supplemental normal-mode comparison reopens the small and 5,000-line profiles in alternating product order. To reproduce it, keep initial save profiles with `-KeepSavedProfiles` for both products. Use the same fixture directory and byte-identical harness assembly with the respective product dependencies. Each result records its source witness, coverage labels, six click destinations, timing and memory values.
+
+```powershell
+$env:CFV_REVIEW_DETAIL = '0'
+$probes = @{ base = $baseProbe; final = $finalProbe }
+$saved = @{ base = 'C:\Temp\cfv67-base-normal\saved-profiles'; final = 'C:\Temp\cfv67-final-detail\saved-profiles' }
+$cases = @('small', 'csharp', 'razor', 'javascript')
+for ($i = 0; $i -lt $cases.Count; $i++) {
+    $kind = $cases[$i]
+    $arms = if ($i % 2 -eq 0) { 'base', 'final' } else { 'final', 'base' }
+    foreach ($arm in $arms) {
+        $copy = "C:\Temp\cfv67-paired-$arm-$kind"
+        if (Test-Path -LiteralPath $copy) { throw "Choose a fresh comparison directory." }
+        Copy-Item -LiteralPath (Join-Path $saved[$arm] $kind) -Destination $copy -Recurse
+        dotnet $probes[$arm] restore-cost C:\Temp\cfv67-input $kind $copy reopen
+    }
+}
+```

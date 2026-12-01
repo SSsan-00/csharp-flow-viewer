@@ -1,0 +1,36 @@
+{
+  "test": "SameLengthInvisibleEditAndContextChangeBothReproduceOldKeyWithoutProvingHistory",
+  "baselineCommit": "aec50ec24df0163ef72d25ba46c301a728853f29",
+  "scope": "Isolated pre-integration snapshot of the production legacy proof verifier and matcher on Windows/.NET 9. The checked-in final WPF tests were run separately.",
+  "sdk": "9.0.313",
+  "configuration": "Release",
+  "productFile": "src/Flow.Desktop/Pre63AnnotationRescue.cs",
+  "sourceSha256": "51C5445E0ABF145D6F0B8F4E675C4E636A197B78BBD127A8FB35DF4112FB743A",
+  "mutatedSourceSha256": "E5B99DAEF3B63D21E37859821B784098D7C38C2124576086A6DD942019F4F4E2",
+  "testSourceSha256": "FD48C25F957B01AEA65E6131930BAF7BB83BA9D5C226DB40C51F9681D619B02C",
+  "mutation": "After regenerating an exact old key, replace the call to LegacyAnnotationProof.Verifies and its mismatch branch with Verified for every non-null proof.",
+  "failedAssertion": "Assert.AreEqual(LegacyEvidenceStatus.Mismatch, result.Evidence): expected Mismatch, actual Verified",
+  "stages": [
+    {
+      "stage": "before",
+      "buildExit": 0,
+      "testExit": 0,
+      "buildLogSha256": "65228780853CB1375C70C65B24B56F9DBFEE31F693786628856740514705FCE2",
+      "testLogSha256": "9204C1764CE2F4533D7E3D04F05D54A0175C9A9710CAC984BEFAD6C2DE31E2CA"
+    },
+    {
+      "stage": "old-key-as-history",
+      "buildExit": 0,
+      "testExit": 1,
+      "buildLogSha256": "67BE231C416970F1012D2607AF0F9F4B81ACCE8A9E4CA97D1089A2D81380B0E6",
+      "testLogSha256": "A6FC181F84F2C6270937F26D092252C74D29F8127F48489446B8A6F260D4CDD4"
+    },
+    {
+      "stage": "restored",
+      "buildExit": 0,
+      "testExit": 0,
+      "buildLogSha256": "0B2238FC1FEA7AE4250D5E830339551AF8D8F754A8850AF1CC476913A90DA88D",
+      "testLogSha256": "35E7141ABB046DE9AC098C4D24905ED7445617F83B19A09C8E441E41B23B22BC"
+    }
+  ]
+}

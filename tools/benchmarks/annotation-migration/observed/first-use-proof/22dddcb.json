@@ -1,0 +1,144 @@
+{
+  "product": "22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+  "os": "Microsoft Windows NT 10.0.22000.0",
+  "runtime": "9.0.15",
+  "probeSha": "867D1AA57761E99682DE8827FD8292378572A0410E11ED13251E6F3A730DE57D",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0+22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+      "sha256": "BC16B475B82F0A3F192C09B2C7C7A2F61610207A4EAC76A8675A4D0417482D2F"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0+22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+      "sha256": "27167E95D9BDF34AE07C09874C2D46045B4BF8A37E60A9FDFFE46AC195146489"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0+22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+      "sha256": "AEDD8F8516A03C913EA5B09DE1693E3DB8B191B20A1E3A4479F4D3C0A58EDEE9"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0+22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+      "sha256": "39CE69E81218D65396094208A9B2C534C09328CFE0741AD0605B7AE2E4989C41"
+    }
+  ],
+  "oldGenerator": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+  "originalProof": {
+    "Version": 1,
+    "GeneratorCommit": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+    "OriginalSha256": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+    "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+    "InputSha256": "8A25717CDAB83DD7B5200D852526569AB7555E60149B084795C4ABE4CBEDFD37",
+    "ContextSha256": "C19F5B7946D4D33C4AAE9324631E59151D7EA3DE8AF3BF00B405FE48A1F09F9D",
+    "OwnerSha256": "9C923A6BD860ECEBEC89801038E235AD2FBC85142DBC3FD3102C0FB01F587635"
+  },
+  "historicalProbeReportSha": "03BD5DBEF000C48A2B77B682A05A273C4873579FAC5CC8BEE77FB3426CF30571",
+  "passed": 4,
+  "cases": [
+    {
+      "case": "verified",
+      "expected": "Applied",
+      "passed": true,
+      "fullyApplied": true,
+      "observed": {
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "journalSha": "FB69D3F4742D9241E09AC33A1DC98296495EA0F1E2DD13AB6468383F8FA97795",
+        "inputSha": "8A25717CDAB83DD7B5200D852526569AB7555E60149B084795C4ABE4CBEDFD37",
+        "proofSha": "A7D0A979BBBBF635B19B734F935AB9F124880006AB6583E5DD51E907E1B0DF3B",
+        "mark": [
+          "n3"
+        ],
+        "gray": [],
+        "selected": "n3",
+        "viewport": {
+          "X": 17,
+          "Y": 29,
+          "Scale": 1.25,
+          "IsValid": true
+        },
+        "receipt": {
+          "Mark": "Applied",
+          "Selection": "Applied"
+        }
+      }
+    },
+    {
+      "case": "bare",
+      "expected": "Applied",
+      "passed": true,
+      "fullyApplied": true,
+      "observed": {
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "journalSha": "88BDF8D9657E53FBDCE9DAAD1E20495AFDFD2DD0BE4D576BEDF4FF2F44ACF85E",
+        "inputSha": "FC495364F972D6B49FBB28B08C6D6C610FF44F3156F942F122A8FA71035DB4F1",
+        "proofSha": null,
+        "mark": [
+          "n3"
+        ],
+        "gray": [],
+        "selected": "n3",
+        "viewport": {
+          "X": 17,
+          "Y": 29,
+          "Scale": 1.25,
+          "IsValid": true
+        },
+        "receipt": {
+          "Mark": "Applied",
+          "Selection": "Applied"
+        }
+      }
+    },
+    {
+      "case": "input-mismatch",
+      "expected": "InputMismatch",
+      "passed": true,
+      "fullyApplied": false,
+      "observed": {
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "journalSha": "C9D26075DC3D903082A61481386427931FAB2143950D308F7944A6545562AE4E",
+        "inputSha": "FC495364F972D6B49FBB28B08C6D6C610FF44F3156F942F122A8FA71035DB4F1",
+        "proofSha": "A7D0A979BBBBF635B19B734F935AB9F124880006AB6583E5DD51E907E1B0DF3B",
+        "mark": [],
+        "gray": [],
+        "selected": null,
+        "viewport": null,
+        "receipt": {
+          "Mark": "InputMismatch",
+          "Selection": "InputMismatch"
+        }
+      }
+    },
+    {
+      "case": "owner-mismatch",
+      "expected": "InputMismatch",
+      "passed": true,
+      "fullyApplied": false,
+      "observed": {
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "journalSha": "0CA75151D0F34BC11EE707EE32CF9680B3692A81DC4DBDB67A0F34FBC19BB7E4",
+        "inputSha": "8A25717CDAB83DD7B5200D852526569AB7555E60149B084795C4ABE4CBEDFD37",
+        "proofSha": "FCBAE7E63CCB64773C4DD64A386EAB4CC83AF85EF2B697F66094E90DAADB2D04",
+        "mark": [],
+        "gray": [],
+        "selected": null,
+        "viewport": null,
+        "receipt": {
+          "Mark": "InputMismatch",
+          "Selection": "InputMismatch"
+        }
+      }
+    }
+  ]
+}

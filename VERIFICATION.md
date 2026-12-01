@@ -1,5 +1,107 @@
 # 検証結果
 
+## 簡略化前の確認作業の引き継ぎ（Issue #67、2026-12-01）
+
+Windows 11 Pro 10.0.22000 x64、SDK 9.0.313、.NET / Windows Desktop 9.0.15、Release。旧版は `77b1f2ce0b9e029be89a2720210f4ad8375569eb`、比較元は #66 を含む `aec50ec24df0163ef72d25ba46c301a728853f29`。最終製品は `98fed4c9d3064db436e8c23d3a5eed16e93fcb86`。途中候補 `9fe094229ec1b19907c8414ec9a21c48c4e25e94` と `22dddcbc1539550cdf714c9ba0dce3a78b592dc3` で見つかった不具合と区別できるよう、各証跡に読み込んだ製品を記録した。各製品を独立 worktree でビルドし、プロジェクト、設定、ファイル状態、エクスポート先、ブラウザープロファイルを合成試験用に隔離した。
+
+### 旧版で保存した注釈の再現
+
+旧版の WPF に6ファイルを開き、図のノードに明示マークを付け、変更図では省略前の `return false;` もグレーアウトした。同じ旧版で開き直すと全6図が復元された。比較元 main では対照3図は復元されたが、変更3図は旧キーが一致せず、図内選択・注釈・viewport が復元されなかった。エディタのキャレットは6図とも復元された。キー、Mermaid 全文、保存時のノードと辺、製品 DLL・入力・保存 JSON の SHA-256 は [実測ファイル](tools/benchmarks/annotation-migration/observed/) に、独立した期待値と再現用コマンドは [ハーネス README](tools/benchmarks/annotation-migration/README.md) に収録した。
+
+| 変更図の言語 | `audit()` の旧ID → 現ID | UTF-16 offset / length | 省略された旧 return の ID |
+|---|---|---|---|
+| C# | n3 → n3 | 62 / 7 | n5 |
+| Razor の埋め込み script | js2 → js1 | 33 / 7 | js1 |
+| 単独 JavaScript | js2 → js1 | 24 / 7 | js1 |
+
+3言語の別 fixture で、非表示の代入の数値を `101` から `202` に変えると、旧版自身が同じ Mermaid・キー・ID を生成し、ソースの SHA-256 だけが変わった。証拠を伴う自動移行ではこの不一致を保留する。保存時の manifest は元 JSON・入力・解析文脈・図の所属・既知の旧版に結び付く。当時の信頼できる採取物が必要であり、manifest の歴史的時刻や出所に電子署名を付ける仕組みはない。
+
+### 固定した製品での復元
+
+最終製品の実 WPF で7シナリオ31件を完走し、終了後にも v1 原本・固定バックアップ・確定 v2 を読み直した。表の数字は根と選択を別に数えた移行記録で、画面の確認済みノード数とは単位が異なる。実験用 Desktop DLL の SHA-256 は `86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B`。[保存元と移行先のハッシュ・全判定](tools/benchmarks/annotation-migration/observed/final-reopen.json)
+
+| 入力・操作 | 図数 | 確定した判定 |
+|---|---:|---|
+| 現行キーに完全一致する v1 | 6 | 適用12 |
+| 保存時点の入力・文脈の証拠付き v1 | 6 | 適用12、現在は非表示3 |
+| v1 のみ | 6 | 適用6、情報不足9 |
+| WPF で候補のソース切片を確認して記録 | 6 | 適用6、手動3、情報不足6 |
+| 省略 return を選択し、残る audit をマーク | 3 | 適用3、現在は非表示6 |
+| 旧キーが同じで非表示の代入内容が異なる | 3 | 入力不一致9 |
+| 図キー不一致時のエディタ位置 | 1 | 情報不足3。155行16列、縦スクロール312を復元 |
+
+実 WebView2 158.0.4370.45 では上の証拠付き・v1 のみ・省略選択の15図で SVG と WPF を照合した。変更図で復元した `audit()` は描画後に中央へ移り、元と同じ図では `(17,29,1.25)` を復元した。選択できない変更図はグラフ全体が表示範囲に収まった。SVG の ID・色・変換行列と、図単位およびファイル全体の実際の表示文字列を保存した。[WebView2 実測15図](tools/benchmarks/annotation-migration/observed/native-restoration.json)
+
+実 WPF で共有の照合処理を公開直前に停止し、UI 操作後に再開した12ケースはすべて成功した。import、mark、gray、clear、全解除、キャレット、選択、A→B→A、再読込、設定変更、待機の中断、ウィンドウを閉じる操作を個別のプロセスで検査した。解析失敗後の索引・描画・件数の再試行は既存 smoke でも確認した。[照合と UI 操作の競合12件](tools/benchmarks/annotation-migration/observed/publication-races.json)・[WPF と WebView2 の各検査](tools/benchmarks/annotation-migration/observed/wpf-native-smoke.json)
+
+Release ビルドは警告0・エラー0。Flow.Tests は **448/448** 成功、スキップ0。既存 WPF smoke は57件、実 WebView2 smoke は14件の PASS を記録した。未確認移動後の SVG 選択 `Alpha/js2` は AvalonEdit の UTF-16 範囲 `29:8` と一致した。言語別の意味解析・モデル照合・WPF を分けた R01～R17 の対応表を参照。[単体テストと DLL ハッシュ](tools/benchmarks/annotation-migration/observed/unit-tests.json)・[WPF ログ](tools/benchmarks/annotation-migration/observed/wpf-smoke.log)・[WebView2 ログ](tools/benchmarks/annotation-migration/observed/webview2-smoke.log)・[回帰項目別の証跡](tools/benchmarks/annotation-migration/coverage.md)
+
+同じ旧キー・同じ ID のまま入力を A→B→A と変えて起動した試験は、元の A で適用、B で入力不一致、A に戻すと元の注釈を復元した。4回目は旧版の実行ファイルで v1 を解除・再保存した。旧版終了後まで確定 v2 と固定原本の SHA-256 は不変だった。[4起動のディスク照合](tools/benchmarks/annotation-migration/observed/receipt-rebinding-98fed4c.json)
+
+最終製品の実 Razor・Edge の照合は16件すべて成功し、スキップ0。6ページで17回の観測を行った。これは Razor の生成と JavaScript の解析結果を実ブラウザーに照らす試験で、上の注釈復元試験と件数を分けた。[入力・各テスト・Edge trace のハッシュ](tools/benchmarks/annotation-migration/observed/render-oracle-98fed4c.json)
+
+### 試験で判明した再現条件
+
+複数の図を持つファイルでは、`9fe0942` で先行する集計処理が B の照合を飛ばした。B の旧エクスポートの SHA、旧キー、元入力、解析文脈、所属はすべて保存時の証拠と一致したが、確定後も2根が情報不足だった。`22dddcb` では同じ集計処理が注釈 revision の更新後に証拠を取り直し、インポートの確定前にファイル全体の集計結果を確認する。
+
+`98fed4c` の実 WPF では、B の明示 mark と gray を復元してから両方を解除し、A の明示 mark だけを残して閉じた。別プロセスを A で起動し、B の図を初めて開く前にファイルは1/3、A の図は1/1、A の処理だけが AvalonEdit で着色され、B の2箇所に背景色がないことを検査した。B を初めて開くと0/2だった。証拠の sidecar を添えず元の v1 の別名コピーを再 import しても、両方の件数とソース色は同じだった。[修正前の失敗](tools/benchmarks/annotation-migration/observed/cross-method/before-fix.json)・[保存と明示解除](tools/benchmarks/annotation-migration/observed/cross-method/clear.json)・[再起動と別名 import](tools/benchmarks/annotation-migration/observed/cross-method/reopen.json)
+
+初回の完全一致でも、保存時の証拠と現在の入力または所属が矛盾するケースがあった。`9fe0942` では同じ旧キー・同じ ID に mark と選択を適用し、旧 viewport も復元していた。`22dddcb` と最終製品の両方で、どちらの矛盾でも両記録を入力不一致として保留し、選択と座標も適用しなかった。正しい証拠と証拠なしの従来完全一致はそれぞれ復元した。[同じ v1 を使った4つの初回復元と原本のハッシュ](tools/benchmarks/annotation-migration/observed/first-use-proof/)
+
+5,000行の Razor Page に `@page` がありモデルを解決できない例では、選択中の関数のグラフは完全でもファイルの解析文脈は部分的だった。初期候補の再起動時は照合を保留したが、何も編集せず閉じると v2 が9,549バイトから1,713バイトに減り、明示根と頂点が失われた。この試行は成功した復元コストの比較から除外した。
+
+小規模な回復解析の Razor でも `22dddcb` は、別の呼出を gray にして閉じると先の明示 mark を失った。`98fed4c` では4つの独立した WPF プロセスで、元の頂点・辺とともに js2 の mark と js1 の gray が各1件残った。編集せず再び開いて閉じても記録のキーと件数は変化せず、ファイルと図の参考件数はともに0/2だった。[修正前と4起動の記録](tools/benchmarks/annotation-migration/observed/held-local/)・[5,000行の部分解析を使った独立再現](tools/benchmarks/annotation-migration/observed/partial-page-loss-control.json)
+
+元の5,000行の部分解析 Page でも `98fed4c` は2回の再起動・終了を通して、元の13頂点と明示根を含む記録の SHA-256 が一致した。図は0/10、ファイルは0/1,685、情報不足は1根で、保存ファイルは3回とも9,550バイトだった。復元コストの比較用には、元と先頭行だけ異なる通常の Razor View を採用し、図の13頂点・16辺・対象の呼出が一致し、解析文脈が確定することを実ローダーで確かめた。[5,000行の保留・再保存](tools/benchmarks/annotation-migration/observed/partial-page-retention.json)・[2入力のハッシュと解析結果](tools/benchmarks/annotation-migration/observed/razor-cost-inputs.json)
+
+### 21ファイル切替とオブジェクトの解放
+
+5,000行の合成入力21ファイルを各版で108回開き、107回の切替、10回の編集、5回の import、4回の設定変更、4回の中断を行った。LRU から退避したファイルを再解析した。GC 後の5回の観測で現在のレビューだけが生存し、最後に表示を解除すると生成したレビュー116件と退避した図はすべて解放された。候補版で別途観測した注釈投影5件も解放された。最後の GC 後のプロセス全体のマネージドメモリは基準版70,352,944バイト、最終製品73,437,368バイトだった。最終製品の全行程は同時検証中のホストで924.10秒。[基準版の記録](tools/benchmarks/annotation-migration/observed/lifetime/baseline-aec50ec.jsonl)・[候補版の記録](tools/benchmarks/annotation-migration/observed/lifetime/final-98fed4c.jsonl)・[切替手順](tools/benchmarks/source-review-lifetime/README.md)
+
+### 通常操作、初回復元、保存サイズ
+
+異なる2つの製品を同じ測定ハーネスと同じ合成入力で開き、それぞれの WPF で1根を保存し、別プロセスで開き直した。表は通常計測で、各セルは **基準版 → 最終製品**。初回はファイルを開いて確認件数が確定するまで、温間は未確認移動6回の中央値、割当は同じ6回の合計、保持量はその後の GC で残ったマネージドメモリ。保存サイズはこのファイル状態1件のバイト数。6回の各移動先、明示根、図とファイルの件数は両製品で一致した。
+
+| 合成入力 | 初回 (秒) | 温間移動 (ms) | 6回の割当 (バイト) | GC 後 (MiB) | 保存サイズ (バイト) |
+|---|---:|---:|---:|---:|---:|
+| C# 150行 | 8.01 → 6.37 | 5.15 → 14.30 | 471,128 → 471,272 | 17.5 → 18.2 | 397 → 17,900 |
+| C# 5,000行 | 11.86 → 10.53 | 5.27 → 4.07 | 471,184 → 471,488 | 24.7 → 25.7 | 397 → 17,929 |
+| Razor 5,000行 | 8.73 → 8.46 | 27.42 → 21.13 | 2,847,848 → 2,856,592 | 21.2 → 21.8 | 399 → 9,685 |
+| JavaScript 5,000行 | 2.82 → 0.97 | 5.11 → 9.28 | 267,104 → 267,144 | 10.1 → 10.7 | 399 → 13,955 |
+
+v2 は明示根の元位置と派生範囲を再検証できるグラフを保存するため、この入力では状態ファイルが大きくなった。通常計測時のシステム CPU は基準版99.99%、最終製品100.00%で、実行中の dotnet プロセス数も変わった。この表の経過時間だけで速度改善を判断できない。[ハーネスのコマンドと測定境界](tools/benchmarks/source-review/README.md)
+
+他の重い検証の終了後、保存済みの同じ入力を使い、基準版と最終製品の順序を交互に変えて8起動を追加した。5,000行の温間移動中央値は C# 3.30 → 3.30 ms、Razor 26.94 → 20.29 ms、JavaScript 2.89 → 3.24 ms。C# 小規模対照は3.23 → 6.70 ms。各ケース1起動と6回の移動を観測した値であり、初回の所要時間とともに入力別に報告する。[交互順の8起動](tools/benchmarks/annotation-migration/observed/recovery-cost-interleaved.json)・[ホストの稼働状況](tools/benchmarks/annotation-migration/observed/recovery-cost-host.json)
+
+詳細計測では、最終製品を開き直す各ケースで解析入力の指紋、スコープの確定、アンカーの準備、照合をそれぞれ1回観測した。続く温間移動6回でこれらの再実行は0件だった。単位は ms。通常・詳細を合わせた保存と別プロセスでの復元32件について、各段階の計測条件・割当・保持量・元レポートの SHA-256 を記録した。[32件の測定結果](tools/benchmarks/annotation-migration/observed/recovery-cost.json)
+
+| 入力 | 指紋計算 | スコープ確定 | アンカー準備 | 照合 |
+|---|---:|---:|---:|---:|
+| C# 150行 | 278.63 | 1.45 | 19.13 | 35.34 |
+| C# 5,000行 | 522.79 | 2.60 | 42.50 | 71.95 |
+| Razor 5,000行 | 27.24 | 2.58 | 18.43 | 36.84 |
+| JavaScript 5,000行 | 57.21 | 4.32 | 19.71 | 53.10 |
+
+別に、基準版が書いた各5,000行の v1 をそのまま最終製品で開くと、所属を探す初回の旧図投影は C# 199回・計2,068.6 ms、Razor 495回・計118.1 ms、単独 JavaScript 205回・計72.2 ms だった。所属を記録しない旧形式では、1根でも多数の候補を調べる費用がある。3言語とも続く温間移動6回では旧図投影・指紋の再実行は0件で、旧 JSON のバイト列は終了後も一致した。[実 v1 を使った独立計測](tools/benchmarks/annotation-migration/observed/recovery-cost-v1.json)
+
+### 陰性対照
+
+正常版で動作した入力に対して製品を一箇所ずつ改変し、ビルド後に狙ったアサーションが失敗して、ソースを戻した後に同じ試験が成功することを検査した。比較器への不一致注入と製品の変異は別に数えた。各記録には採取した製品または変更箇所と DLL のハッシュを含む。
+
+| 対象 | 本数 | 検出した変化 |
+|---|---:|---|
+| [照合モデル](tools/benchmarks/annotation-migration/controls/matcher-results.json) | 9 | 旧ID、offsetのみ、複数候補の先頭、入力・文脈チェック除去、部分条件の昇格、派生色の明示化、派生集合または制御検査除去、旧viewport |
+| [実入力・依存](tools/benchmarks/annotation-migration/observed/context-mutations.json) | 2 | 参照アセンブリの内容、外部 JavaScript 本文を指紋から除外 |
+| [v1 の証拠](tools/benchmarks/annotation-migration/controls/legacy-proof.json) | 1 | 旧図のキー一致を保存時点の入力証拠として使用 |
+| [保存](tools/benchmarks/annotation-migration/controls/pinned-r15.json)・[解除](tools/benchmarks/annotation-migration/controls/pinned-r13.json)・[図の件数](tools/benchmarks/annotation-migration/controls/pinned-r07.json) | 3 | v2 確定前に原本を消去、解除記録を無視、図単位表示にファイル全体の値を使用 |
+| [WPF 公開と WebView2](tools/benchmarks/annotation-migration/controls/desktop-results.json) | 2 | 古い照合の公開を許可、変更図に旧座標を適用 |
+
+独立した期待表の比較器には offset、length、根種別、commit、入力 SHA の5通りの相違を一つずつ入れ、すべて検出した。[検出ログと比較対象のハッシュ](tools/benchmarks/annotation-migration/controls/comparator.json)・[再現手順](tools/benchmarks/annotation-migration/README.md)
+
+### 未検証の組み合わせ
+
+過去の入力に束縛済みの旧 mark と、別原本の有効な旧 gray が同じ現行 ID を指す場合には、両方が保留される可能性がある。これは競合候補を集める順序からの静的な所見で、この2原本の組み合わせは実機で再現していない。R13 で実測したのは、現在の明示 gray や解除の方を優先する場合と、再 import 後も明示解除が継続する場合である。
+
 ## フロー図単位の確認件数（2026-12-01）
 
 Windows 11 Pro / .NET SDK 9.0.313 / Release、合成ソースのみ。関数 Alpha の 2 件を明示・自動マークした状態で Beta を開くと、ソース欄は確認状態を保持し、図の見出しは Beta の `0/2` に切り替わりました。解除・JSON import・保存状態の復元も WPF の一覧で確認しました。別図に同じソース位置がある場合の分離は MSTest で検証しています。

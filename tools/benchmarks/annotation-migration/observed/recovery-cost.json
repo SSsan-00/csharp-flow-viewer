@@ -1,0 +1,3334 @@
+[
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "small",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 37467.5694,
+    "fileAndCoverageMs": 18748.9607,
+    "saveAndPaintMs": 1519.5526,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      28.3297,
+      11.9304,
+      5.0322,
+      3.256,
+      11.6544,
+      2.7627
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n13",
+        "offset": 216,
+        "length": 102
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n14",
+        "offset": 332,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n16",
+        "offset": 453,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n23",
+        "offset": 499,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n34",
+        "offset": 545,
+        "length": 24
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n35",
+        "offset": 587,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 31984576,
+    "warmAllocated": 119088,
+    "retainedManagedBytes": 17987368,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 394
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "E000FB93FEE19194C0FF9BEAEA66B1341E373287A585D3D38882851FD4E737C0"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "small",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 25180.1979,
+    "fileAndCoverageMs": 8006.5347,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      100.8569,
+      5.7237,
+      4.569,
+      30.6522,
+      3.6997,
+      4.2062
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n31",
+        "offset": 630,
+        "length": 12
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n32",
+        "offset": 656,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n19",
+        "offset": 702,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n20",
+        "offset": 735,
+        "length": 7
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n29",
+        "offset": 759,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n26",
+        "offset": 814,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 31806912,
+    "warmAllocated": 471128,
+    "retainedManagedBytes": 18361904,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 397
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "B036FFC7C3D857345C7DD720FA12028B903D7AB12FDD35B05B41911D0BD880A6"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "csharp",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 27804.6385,
+    "fileAndCoverageMs": 12164.0712,
+    "saveAndPaintMs": 115.8806,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      16.3674,
+      2.2455,
+      1.2075,
+      1.1459,
+      1.3421,
+      1.4613
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n13",
+        "offset": 217,
+        "length": 102
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n14",
+        "offset": 333,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n16",
+        "offset": 454,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n23",
+        "offset": 500,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n34",
+        "offset": 546,
+        "length": 24
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n35",
+        "offset": 588,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 91778072,
+    "warmAllocated": 119744,
+    "retainedManagedBytes": 25331944,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 394
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "561D18E6A999519943E6A4DBA331F1A75A701312C7CCB2D8CC818B1AEDDA42BC"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "csharp",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 23358.3194,
+    "fileAndCoverageMs": 11861.6689,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      62.7728,
+      5.3063,
+      3.8519,
+      5.2372,
+      4.5332,
+      14.663
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n31",
+        "offset": 631,
+        "length": 12
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n32",
+        "offset": 657,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n19",
+        "offset": 703,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n20",
+        "offset": 736,
+        "length": 7
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n29",
+        "offset": 760,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n26",
+        "offset": 815,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 91576128,
+    "warmAllocated": 471184,
+    "retainedManagedBytes": 25897832,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 397
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "225CAD1BC5334209B767B13AA08802503C053AE8274C3928B469535C3367F005"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "razor",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 21717.356099999997,
+    "fileAndCoverageMs": 3678.6478,
+    "saveAndPaintMs": 66.6058,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      16.7949,
+      2.5477,
+      1.5199,
+      1.5322,
+      1.7518,
+      1.6014
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js9",
+        "offset": 577,
+        "length": 16
+      },
+      {
+        "entry": "view000",
+        "node": "js8",
+        "offset": 725,
+        "length": 7
+      },
+      {
+        "entry": "view000",
+        "node": "js7",
+        "offset": 775,
+        "length": 12
+      },
+      {
+        "entry": "view000",
+        "node": "js6",
+        "offset": 789,
+        "length": 9
+      },
+      {
+        "entry": "view000",
+        "node": "js5",
+        "offset": 845,
+        "length": 14
+      },
+      {
+        "entry": "view000",
+        "node": "js3",
+        "offset": 927,
+        "length": 11
+      }
+    ],
+    "allocatedBeforeWarm": 66460408,
+    "warmAllocated": 119536,
+    "retainedManagedBytes": 21849712,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 397
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "62F651E821967C6BFC459EF6AA98BC6EAD87F1629EE038050C980D776BD9DCF9"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "razor",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 22597.333,
+    "fileAndCoverageMs": 8725.7359,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      62.1209,
+      7.7324,
+      26.296,
+      28.5407,
+      30.4584,
+      26.2673
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js1",
+        "offset": 1002,
+        "length": 13
+      },
+      {
+        "entry": "view000",
+        "node": "js2",
+        "offset": 1078,
+        "length": 9
+      },
+      {
+        "entry": "JavaScript 初期化 L18",
+        "node": "js1",
+        "offset": 1147,
+        "length": 91
+      },
+      {
+        "entry": "無名関数 L48",
+        "node": "js1",
+        "offset": 1216,
+        "length": 10
+      },
+      {
+        "entry": "ページ全体",
+        "node": "event2",
+        "offset": 1310,
+        "length": 21
+      },
+      {
+        "entry": "change · input#field001",
+        "node": "js1",
+        "offset": 1320,
+        "length": 10
+      }
+    ],
+    "allocatedBeforeWarm": 65942824,
+    "warmAllocated": 2847848,
+    "retainedManagedBytes": 22184136,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 399
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "108067C623A3B084FDF02F5993C2442B46267985F20AEB930AE0E4C90F614631"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "javascript",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 16282.1935,
+    "fileAndCoverageMs": 2061.4555,
+    "saveAndPaintMs": 190.9727,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      20.5253,
+      2.1945,
+      1.8749,
+      2.0768,
+      1.7139,
+      1.5332
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js16",
+        "offset": 126,
+        "length": 95
+      },
+      {
+        "entry": "review000",
+        "node": "js15",
+        "offset": 308,
+        "length": 7
+      },
+      {
+        "entry": "review000",
+        "node": "js14",
+        "offset": 342,
+        "length": 12
+      },
+      {
+        "entry": "review000",
+        "node": "js13",
+        "offset": 378,
+        "length": 28
+      },
+      {
+        "entry": "review000",
+        "node": "js12",
+        "offset": 420,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js11",
+        "offset": 470,
+        "length": 26
+      }
+    ],
+    "allocatedBeforeWarm": 32718264,
+    "warmAllocated": 139936,
+    "retainedManagedBytes": 10499616,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 395
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "D37180CBEC839AE7D76E93BC32CAB74860D68FB01A6170AC584E0E2D242C064B"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8
+    },
+    "kind": "javascript",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 14817.2623,
+    "fileAndCoverageMs": 2815.6003,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      316.7973,
+      5.3083,
+      4.9145,
+      3.6926,
+      3.4373,
+      7.153
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js9",
+        "offset": 516,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js8",
+        "offset": 546,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js6",
+        "offset": 561,
+        "length": 26
+      },
+      {
+        "entry": "review000",
+        "node": "js7",
+        "offset": 621,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js5",
+        "offset": 636,
+        "length": 25
+      },
+      {
+        "entry": "review000",
+        "node": "js4",
+        "offset": 711,
+        "length": 27
+      }
+    ],
+    "allocatedBeforeWarm": 31821912,
+    "warmAllocated": 267104,
+    "retainedManagedBytes": 10572296,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 399
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "A0B847E979728DE948A1E9B1C654DCDAD1ED036171AA71DA8228D619CB9A48A3"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "small",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 9838.979800000001,
+    "fileAndCoverageMs": 2510.7261,
+    "saveAndPaintMs": 47.5487,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      15.9423,
+      2.9189,
+      1.7302,
+      1.4451,
+      1.5281,
+      1.5118
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n13",
+        "offset": 216,
+        "length": 102
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n14",
+        "offset": 332,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n16",
+        "offset": 453,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n23",
+        "offset": 499,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n34",
+        "offset": 545,
+        "length": 24
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n35",
+        "offset": 587,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 32065664,
+    "warmAllocated": 122784,
+    "retainedManagedBytes": 18475504,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 394
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "BE9C6EAF37FF8BE88C6A5DCF2ACE58BAC3871CAE89834786D465F1C94189C2F0"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "small",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 10577.1212,
+    "fileAndCoverageMs": 2840.6226,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      53.7204,
+      5.3081,
+      3.9394,
+      3.0358,
+      3.6068,
+      3.0678
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n31",
+        "offset": 630,
+        "length": 12
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n32",
+        "offset": 656,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n19",
+        "offset": 702,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n20",
+        "offset": 735,
+        "length": 7
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n29",
+        "offset": 759,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n26",
+        "offset": 814,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 32168904,
+    "warmAllocated": 474824,
+    "retainedManagedBytes": 18721768,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 397
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "B94ED97E47F4C5ADBE1B228EAD9F7DC19E967B534028A0A9E9493867AED23E6E"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "csharp",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 19394.0478,
+    "fileAndCoverageMs": 11452.0805,
+    "saveAndPaintMs": 54.0001,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      16.5217,
+      3.3345,
+      1.559,
+      1.934,
+      1.846,
+      2.0141
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n13",
+        "offset": 217,
+        "length": 102
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n14",
+        "offset": 333,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n16",
+        "offset": 454,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n23",
+        "offset": 500,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n34",
+        "offset": 546,
+        "length": 24
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n35",
+        "offset": 588,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 92509840,
+    "warmAllocated": 127184,
+    "retainedManagedBytes": 25745760,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 394
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "AB739A5B0FA428FECD8A029D534A015BF4AD3E2EDC98F8ADE909EB96AD140D49"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "csharp",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 14911.3417,
+    "fileAndCoverageMs": 8383.1308,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      46.4642,
+      4.7608,
+      3.3366,
+      2.8291,
+      3.4864,
+      3.237
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n31",
+        "offset": 631,
+        "length": 12
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n32",
+        "offset": 657,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n19",
+        "offset": 703,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n20",
+        "offset": 736,
+        "length": 7
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n29",
+        "offset": 760,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n26",
+        "offset": 815,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 91591976,
+    "warmAllocated": 474880,
+    "retainedManagedBytes": 25790920,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 397
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "20C911326AAA116B31F0EE7C832F27E239A39661EB40BF4176984F64FBD097A6"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "razor",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 8468.3487,
+    "fileAndCoverageMs": 1851.9473,
+    "saveAndPaintMs": 102.3315,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      39.7513,
+      3.6778,
+      4.0537,
+      6.4236,
+      2.2225,
+      4.6684
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js9",
+        "offset": 577,
+        "length": 16
+      },
+      {
+        "entry": "view000",
+        "node": "js8",
+        "offset": 725,
+        "length": 7
+      },
+      {
+        "entry": "view000",
+        "node": "js7",
+        "offset": 775,
+        "length": 12
+      },
+      {
+        "entry": "view000",
+        "node": "js6",
+        "offset": 789,
+        "length": 9
+      },
+      {
+        "entry": "view000",
+        "node": "js5",
+        "offset": 845,
+        "length": 14
+      },
+      {
+        "entry": "view000",
+        "node": "js3",
+        "offset": 927,
+        "length": 11
+      }
+    ],
+    "allocatedBeforeWarm": 66632192,
+    "warmAllocated": 122896,
+    "retainedManagedBytes": 21794064,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 397
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "4708EDDD448E39801B3E4199F41C8520E82A7AF7B457BB684B346322E5C94125"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "razor",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 14688.7357,
+    "fileAndCoverageMs": 2898.0327,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      95.8058,
+      9.8677,
+      37.4013,
+      24.3962,
+      54.0375,
+      17.9259
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js1",
+        "offset": 1002,
+        "length": 13
+      },
+      {
+        "entry": "view000",
+        "node": "js2",
+        "offset": 1078,
+        "length": 9
+      },
+      {
+        "entry": "JavaScript 初期化 L18",
+        "node": "js1",
+        "offset": 1147,
+        "length": 91
+      },
+      {
+        "entry": "無名関数 L48",
+        "node": "js1",
+        "offset": 1216,
+        "length": 10
+      },
+      {
+        "entry": "ページ全体",
+        "node": "event2",
+        "offset": 1310,
+        "length": 21
+      },
+      {
+        "entry": "change · input#field001",
+        "node": "js1",
+        "offset": 1320,
+        "length": 10
+      }
+    ],
+    "allocatedBeforeWarm": 66055128,
+    "warmAllocated": 2847504,
+    "retainedManagedBytes": 22211464,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 399
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "234EAF1AE2C6E3617932962FB7760BBDF593729E1207BB41DB91490B70139090"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "javascript",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 17547.4367,
+    "fileAndCoverageMs": 593.0568,
+    "saveAndPaintMs": 83.2858,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      15.1016,
+      2.2284,
+      1.4157,
+      2.0269,
+      1.8584,
+      1.6813
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js16",
+        "offset": 126,
+        "length": 95
+      },
+      {
+        "entry": "review000",
+        "node": "js15",
+        "offset": 308,
+        "length": 7
+      },
+      {
+        "entry": "review000",
+        "node": "js14",
+        "offset": 342,
+        "length": 12
+      },
+      {
+        "entry": "review000",
+        "node": "js13",
+        "offset": 378,
+        "length": 28
+      },
+      {
+        "entry": "review000",
+        "node": "js12",
+        "offset": 420,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js11",
+        "offset": 470,
+        "length": 26
+      }
+    ],
+    "allocatedBeforeWarm": 32794432,
+    "warmAllocated": 147992,
+    "retainedManagedBytes": 10504944,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 395
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "D5A91B1168A5DC59406F67A8E1EDAEFC4C999CF8421BE43C31F361D813AA03C5"
+  },
+  {
+    "arm": "base",
+    "armHost": {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3
+    },
+    "kind": "javascript",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 14202.168,
+    "fileAndCoverageMs": 673.4807,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      74.5264,
+      6.2351,
+      4.1064,
+      3.821,
+      3.4674,
+      4.1177
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js9",
+        "offset": 516,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js8",
+        "offset": 546,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js6",
+        "offset": 561,
+        "length": 26
+      },
+      {
+        "entry": "review000",
+        "node": "js7",
+        "offset": 621,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js5",
+        "offset": 636,
+        "length": 25
+      },
+      {
+        "entry": "review000",
+        "node": "js4",
+        "offset": 711,
+        "length": 27
+      }
+    ],
+    "allocatedBeforeWarm": 31842800,
+    "warmAllocated": 274816,
+    "retainedManagedBytes": 10586616,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 399
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "rawReportSha256": "D3DE92130BEE587E7842B83C4E42A166FAF312FE2E09D8D1A5F3462CCD0018B3"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "small",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 25023.5494,
+    "fileAndCoverageMs": 6502.0354,
+    "saveAndPaintMs": 187.0162,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      17.3122,
+      3.3175,
+      2.3151,
+      2.4,
+      2.2168,
+      2.2412
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n13",
+        "offset": 216,
+        "length": 102
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n14",
+        "offset": 332,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n16",
+        "offset": 453,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n23",
+        "offset": 499,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n34",
+        "offset": 545,
+        "length": 24
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n35",
+        "offset": 587,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 34684768,
+    "warmAllocated": 119136,
+    "retainedManagedBytes": 18988896,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\v2\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 17898
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "079069AD48C56BFB342057A1F42741E0ECD05303BCEDC7DABE5868F986A4F396"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "small",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 29117.721599999997,
+    "fileAndCoverageMs": 6368.8464,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      67.4863,
+      12.8131,
+      30.8014,
+      6.1601,
+      5.0259,
+      15.7819
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n31",
+        "offset": 630,
+        "length": 12
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n32",
+        "offset": 656,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n19",
+        "offset": 702,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n20",
+        "offset": 735,
+        "length": 7
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n29",
+        "offset": 759,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n26",
+        "offset": 814,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 34587328,
+    "warmAllocated": 471272,
+    "retainedManagedBytes": 19031688,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\v2\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 17900
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "78344BC731C779B22712B7839F8D9C40DE1B817CC30F9AE5B4D7948344AA0265"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "csharp",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 31977.930099999998,
+    "fileAndCoverageMs": 9477.4495,
+    "saveAndPaintMs": 170.9504,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      17.8529,
+      3.0071,
+      2.2649,
+      2.0633,
+      2.129,
+      2.0669
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n13",
+        "offset": 217,
+        "length": 102
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n14",
+        "offset": 333,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n16",
+        "offset": 454,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n23",
+        "offset": 500,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n34",
+        "offset": 546,
+        "length": 24
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n35",
+        "offset": 588,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 95983688,
+    "warmAllocated": 119184,
+    "retainedManagedBytes": 26754816,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\v2\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 17927
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "52C62641E885F21A43AB9D02BE63CEFBAF7B2C68526F813BA57A5A44BBC6B58A"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "csharp",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 33397.755000000005,
+    "fileAndCoverageMs": 10529.2284,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      54.6707,
+      6.139,
+      4.0217,
+      4.1118,
+      3.9179,
+      3.6462
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n31",
+        "offset": 631,
+        "length": 12
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n32",
+        "offset": 657,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n19",
+        "offset": 703,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n20",
+        "offset": 736,
+        "length": 7
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n29",
+        "offset": 760,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n26",
+        "offset": 815,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 95412656,
+    "warmAllocated": 471488,
+    "retainedManagedBytes": 26937736,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\v2\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 17929
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "A101113E6AF5067F2B414CD4BF50DACC2E13EFB8B2991DF51A7BC255EE539800"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "razor",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 24631.461199999998,
+    "fileAndCoverageMs": 4580.0232,
+    "saveAndPaintMs": 568.7405,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      18.3488,
+      3.1725,
+      2.374,
+      1.9656,
+      1.4405,
+      1.4677
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js9",
+        "offset": 577,
+        "length": 16
+      },
+      {
+        "entry": "view000",
+        "node": "js8",
+        "offset": 725,
+        "length": 7
+      },
+      {
+        "entry": "view000",
+        "node": "js7",
+        "offset": 775,
+        "length": 12
+      },
+      {
+        "entry": "view000",
+        "node": "js6",
+        "offset": 789,
+        "length": 9
+      },
+      {
+        "entry": "view000",
+        "node": "js5",
+        "offset": 845,
+        "length": 14
+      },
+      {
+        "entry": "view000",
+        "node": "js3",
+        "offset": 927,
+        "length": 11
+      }
+    ],
+    "allocatedBeforeWarm": 68015640,
+    "warmAllocated": 119584,
+    "retainedManagedBytes": 22543096,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\v2\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 9684
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "5BDACAF1ECB16ABC366C4DAF78ADD849B580E767B52161667F0EB99A6D26472B"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "razor",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 21108.4424,
+    "fileAndCoverageMs": 8455.3256,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      66.2613,
+      9.6559,
+      24.9084,
+      17.3545,
+      43.329,
+      14.9917
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js1",
+        "offset": 1002,
+        "length": 13
+      },
+      {
+        "entry": "view000",
+        "node": "js2",
+        "offset": 1078,
+        "length": 9
+      },
+      {
+        "entry": "JavaScript 初期化 L18",
+        "node": "js1",
+        "offset": 1147,
+        "length": 91
+      },
+      {
+        "entry": "無名関数 L48",
+        "node": "js1",
+        "offset": 1216,
+        "length": 10
+      },
+      {
+        "entry": "ページ全体",
+        "node": "event2",
+        "offset": 1310,
+        "length": 21
+      },
+      {
+        "entry": "change · input#field001",
+        "node": "js1",
+        "offset": 1320,
+        "length": 10
+      }
+    ],
+    "allocatedBeforeWarm": 67620112,
+    "warmAllocated": 2856592,
+    "retainedManagedBytes": 22863688,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\v2\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 9685
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "5401E98D6A57F0DAD830C4507C86131FC96BEDF8B6DC506762DAD9898DD64EF9"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "javascript",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 10071.1694,
+    "fileAndCoverageMs": 666.1946,
+    "saveAndPaintMs": 184.1791,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      18.8203,
+      3.4742,
+      2.0586,
+      2.1579,
+      2.0163,
+      1.9039
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js16",
+        "offset": 126,
+        "length": 95
+      },
+      {
+        "entry": "review000",
+        "node": "js15",
+        "offset": 308,
+        "length": 7
+      },
+      {
+        "entry": "review000",
+        "node": "js14",
+        "offset": 342,
+        "length": 12
+      },
+      {
+        "entry": "review000",
+        "node": "js13",
+        "offset": 378,
+        "length": 28
+      },
+      {
+        "entry": "review000",
+        "node": "js12",
+        "offset": 420,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js11",
+        "offset": 470,
+        "length": 26
+      }
+    ],
+    "allocatedBeforeWarm": 34003264,
+    "warmAllocated": 140712,
+    "retainedManagedBytes": 11181640,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\v2\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 13953
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "F3D8023142DBBDD3676BF71E0CF7E868CB86A870F3FB59FCAC4BC91CCAFD1BB5"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5
+    },
+    "kind": "javascript",
+    "operation": "reopen",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 12680.06,
+    "fileAndCoverageMs": 967.4388,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      124.0072,
+      12.6584,
+      8.6817,
+      8.9481,
+      9.6164,
+      6.9713
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js9",
+        "offset": 516,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js8",
+        "offset": 546,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js6",
+        "offset": 561,
+        "length": 26
+      },
+      {
+        "entry": "review000",
+        "node": "js7",
+        "offset": 621,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js5",
+        "offset": 636,
+        "length": 25
+      },
+      {
+        "entry": "review000",
+        "node": "js4",
+        "offset": 711,
+        "length": 27
+      }
+    ],
+    "allocatedBeforeWarm": 33149296,
+    "warmAllocated": 267144,
+    "retainedManagedBytes": 11225384,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\v2\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 13955
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "58C762FE51558E08B042F3714AE5158E35424A2DA217AAA26D43DEA48A5A749C"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "small",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 16824.1924,
+    "fileAndCoverageMs": 7007.1443,
+    "saveAndPaintMs": 122.8357,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      15.9788,
+      2.4383,
+      1.4219,
+      1.2654,
+      1.2891,
+      1.2528
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n13",
+        "offset": 216,
+        "length": 102
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n14",
+        "offset": 332,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n16",
+        "offset": 453,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n23",
+        "offset": 499,
+        "length": 14
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n34",
+        "offset": 545,
+        "length": 24
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n35",
+        "offset": 587,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 34691536,
+    "warmAllocated": 124112,
+    "retainedManagedBytes": 18945720,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\v2\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 17898
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 1.4421
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 18.3078
+      },
+      {
+        "phase": "annotation-migration-capture",
+        "calls": 1,
+        "totalMs": 0.689
+      },
+      {
+        "phase": "annotation-migration-save",
+        "calls": 1,
+        "totalMs": 40.0732
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "compilation-input",
+        "Milliseconds": 370.2552,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "5188E71BFB9F40B263B3BD92D8D0D7262A5008C4A1BD9CE5621E7465C0BF90E1"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "small",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 150,
+    "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+    "projectAndFileMs": 9597.1455,
+    "fileAndCoverageMs": 2620.711,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355",
+      "Method": "Review000",
+      "Offset": 393,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/50 · 4%",
+    "warmMs": [
+      76.6825,
+      8.6729,
+      6.3566,
+      7.4466,
+      4.9732,
+      6.849
+    ],
+    "destinations": [
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n31",
+        "offset": 630,
+        "length": 12
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n32",
+        "offset": 656,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n19",
+        "offset": 702,
+        "length": 9
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n20",
+        "offset": 735,
+        "length": 7
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n29",
+        "offset": 759,
+        "length": 18
+      },
+      {
+        "entry": "Small.Review000(int value)",
+        "node": "n26",
+        "offset": 814,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 35011040,
+    "warmAllocated": 474968,
+    "retainedManagedBytes": 19455872,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 251
+      },
+      {
+        "path": "file-states\\v2\\52BCD9AB8FA0F73BFA3DC343A5FFB42C7188A1B22E7DB80F602B7ADFC7F98006.json",
+        "bytes": 17900
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 1.4491
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 19.1262
+      },
+      {
+        "phase": "annotation-migration-match",
+        "calls": 1,
+        "totalMs": 35.3389
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "compilation-input",
+        "Milliseconds": 278.6304,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "5FD4323BD441C5D6288DA48955DF705040B864664F919A8EC75420E9EDF8AE8C"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "csharp",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 14882.0767,
+    "fileAndCoverageMs": 7575.4833,
+    "saveAndPaintMs": 177.9329,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      19.26,
+      2.8282,
+      1.8651,
+      1.8198,
+      1.7085,
+      2.0412
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n13",
+        "offset": 217,
+        "length": 102
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n14",
+        "offset": 333,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n16",
+        "offset": 454,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n23",
+        "offset": 500,
+        "length": 14
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n34",
+        "offset": 546,
+        "length": 24
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n35",
+        "offset": 588,
+        "length": 8
+      }
+    ],
+    "allocatedBeforeWarm": 96112624,
+    "warmAllocated": 127232,
+    "retainedManagedBytes": 26914672,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\v2\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 17927
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 1.9631
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 47.264
+      },
+      {
+        "phase": "annotation-migration-capture",
+        "calls": 1,
+        "totalMs": 0.8185
+      },
+      {
+        "phase": "annotation-migration-save",
+        "calls": 1,
+        "totalMs": 47.046
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "compilation-input",
+        "Milliseconds": 894.3003,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "81FC2F56FBD3E579C89EB4C493C305C05715C775D62DA6C307AE125D5158E022"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "csharp",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+    "projectAndFileMs": 20028.6575,
+    "fileAndCoverageMs": 9111.5479,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E",
+      "Method": "Review000",
+      "Offset": 394,
+      "Length": 20,
+      "Kind": "Call",
+      "Slice": "Trace(0, \"negative\")"
+    },
+    "footer": "確認済み 2/23",
+    "fileCoverage": "確認済み 2/2,475 · <1%",
+    "warmMs": [
+      55.0273,
+      4.9299,
+      4.1969,
+      2.961,
+      3.2682,
+      2.6406
+    ],
+    "destinations": [
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n31",
+        "offset": 631,
+        "length": 12
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n32",
+        "offset": 657,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n19",
+        "offset": 703,
+        "length": 9
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n20",
+        "offset": 736,
+        "length": 7
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n29",
+        "offset": 760,
+        "length": 18
+      },
+      {
+        "entry": "Review.Review000(int value)",
+        "node": "n26",
+        "offset": 815,
+        "length": 7
+      }
+    ],
+    "allocatedBeforeWarm": 96195160,
+    "warmAllocated": 475184,
+    "retainedManagedBytes": 26919752,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 252
+      },
+      {
+        "path": "file-states\\v2\\E18119E74382FF36D9954D7F4C4EB2C07476B9D76BECC7254186CC2C5546849F.json",
+        "bytes": 17929
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 2.6011
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 42.499
+      },
+      {
+        "phase": "annotation-migration-match",
+        "calls": 1,
+        "totalMs": 71.9464
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "compilation-input",
+        "Milliseconds": 522.787,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "22B481FAEB0872B5ED6D1EC3C529FDC00C08C58C9D1A228D7BF6FCFC3425BCD6"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "razor",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 8991.803100000001,
+    "fileAndCoverageMs": 2279.7384,
+    "saveAndPaintMs": 160.5109,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      22.5679,
+      2.5203,
+      1.7332,
+      1.6602,
+      1.995,
+      2.0728
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js9",
+        "offset": 577,
+        "length": 16
+      },
+      {
+        "entry": "view000",
+        "node": "js8",
+        "offset": 725,
+        "length": 7
+      },
+      {
+        "entry": "view000",
+        "node": "js7",
+        "offset": 775,
+        "length": 12
+      },
+      {
+        "entry": "view000",
+        "node": "js6",
+        "offset": 789,
+        "length": 9
+      },
+      {
+        "entry": "view000",
+        "node": "js5",
+        "offset": 845,
+        "length": 14
+      },
+      {
+        "entry": "view000",
+        "node": "js3",
+        "offset": 927,
+        "length": 11
+      }
+    ],
+    "allocatedBeforeWarm": 68166656,
+    "warmAllocated": 122944,
+    "retainedManagedBytes": 22472912,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\v2\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 9684
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 2.817
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 39.9626
+      },
+      {
+        "phase": "annotation-migration-capture",
+        "calls": 1,
+        "totalMs": 0.7601
+      },
+      {
+        "phase": "annotation-migration-save",
+        "calls": 1,
+        "totalMs": 42.4926
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "web-input",
+        "Milliseconds": 57.818,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "0D326393DB8748DB8BE5D08E759F4F84FAC39CB9DDCFEB76BE7EC85F8690F2CA"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "razor",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+    "projectAndFileMs": 10103.3019,
+    "fileAndCoverageMs": 1694.6285,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "Method": "view000",
+      "Offset": 655,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      44.2505,
+      4.7746,
+      20.2044,
+      14.04,
+      39.524,
+      10.9608
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js1",
+        "offset": 1002,
+        "length": 13
+      },
+      {
+        "entry": "view000",
+        "node": "js2",
+        "offset": 1078,
+        "length": 9
+      },
+      {
+        "entry": "JavaScript 初期化 L18",
+        "node": "js1",
+        "offset": 1147,
+        "length": 91
+      },
+      {
+        "entry": "無名関数 L48",
+        "node": "js1",
+        "offset": 1216,
+        "length": 10
+      },
+      {
+        "entry": "ページ全体",
+        "node": "event2",
+        "offset": 1310,
+        "length": 21
+      },
+      {
+        "entry": "change · input#field001",
+        "node": "js1",
+        "offset": 1320,
+        "length": 10
+      }
+    ],
+    "allocatedBeforeWarm": 67702048,
+    "warmAllocated": 2861904,
+    "retainedManagedBytes": 22893856,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 263
+      },
+      {
+        "path": "file-states\\v2\\8254DF66368235286FAC3B2D16956E5275675FACD6252BFEDFFAEB434C6591B0.json",
+        "bytes": 9685
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 2.5826
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 18.4337
+      },
+      {
+        "phase": "annotation-migration-match",
+        "calls": 1,
+        "totalMs": 36.8351
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "web-input",
+        "Milliseconds": 27.2428,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "F655F7FAE3FFCF49FF6B78E732DDF77C69B49CE4F8FDD6E10439E86B9C46AC95"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "javascript",
+    "operation": "save",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 7750.143099999999,
+    "fileAndCoverageMs": 903.9014,
+    "saveAndPaintMs": 281.6941,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      30.4225,
+      4.4596,
+      3.9253,
+      3.6041,
+      2.2996,
+      1.9249
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js16",
+        "offset": 126,
+        "length": 95
+      },
+      {
+        "entry": "review000",
+        "node": "js15",
+        "offset": 308,
+        "length": 7
+      },
+      {
+        "entry": "review000",
+        "node": "js14",
+        "offset": 342,
+        "length": 12
+      },
+      {
+        "entry": "review000",
+        "node": "js13",
+        "offset": 378,
+        "length": 28
+      },
+      {
+        "entry": "review000",
+        "node": "js12",
+        "offset": 420,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js11",
+        "offset": 470,
+        "length": 26
+      }
+    ],
+    "allocatedBeforeWarm": 34154824,
+    "warmAllocated": 144072,
+    "retainedManagedBytes": 11200216,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\v2\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 13953
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 5.0702
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 41.7328
+      },
+      {
+        "phase": "annotation-migration-capture",
+        "calls": 1,
+        "totalMs": 1.4021
+      },
+      {
+        "phase": "annotation-migration-save",
+        "calls": 1,
+        "totalMs": 92.0117
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "web-input",
+        "Milliseconds": 24.229,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "AF4B3A5CA3FC36DB4317795D5C882AF4FD969AEAEE46B6B8C058E7C11E71294D"
+  },
+  {
+    "arm": "final",
+    "armHost": {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3
+    },
+    "kind": "javascript",
+    "operation": "reopen",
+    "detailed": true,
+    "Lines": 5000,
+    "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "projectAndFileMs": 7962.0353000000005,
+    "fileAndCoverageMs": 1514.2757,
+    "saveAndPaintMs": 0,
+    "evidence": {
+      "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+      "Method": "review000",
+      "Offset": 251,
+      "Length": 27,
+      "Kind": "Call",
+      "Slice": "fixtureSink(0, \"alternate\")"
+    },
+    "footer": "確認済み 2/17",
+    "fileCoverage": "確認済み 2/2,040 · <1%",
+    "warmMs": [
+      46.1456,
+      4.5649,
+      3.4407,
+      2.638,
+      2.5343,
+      2.5711
+    ],
+    "destinations": [
+      {
+        "entry": "review000",
+        "node": "js9",
+        "offset": 516,
+        "length": 9
+      },
+      {
+        "entry": "review000",
+        "node": "js8",
+        "offset": 546,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js6",
+        "offset": 561,
+        "length": 26
+      },
+      {
+        "entry": "review000",
+        "node": "js7",
+        "offset": 621,
+        "length": 1
+      },
+      {
+        "entry": "review000",
+        "node": "js5",
+        "offset": 636,
+        "length": 25
+      },
+      {
+        "entry": "review000",
+        "node": "js4",
+        "offset": 711,
+        "length": 27
+      }
+    ],
+    "allocatedBeforeWarm": 33257416,
+    "warmAllocated": 274856,
+    "retainedManagedBytes": 11224784,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 261
+      },
+      {
+        "path": "file-states\\v2\\28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+        "bytes": 13955
+      }
+    ],
+    "coldMigration": [
+      {
+        "phase": "annotation-migration-scope",
+        "calls": 1,
+        "totalMs": 4.3186
+      },
+      {
+        "phase": "annotation-migration-prepare",
+        "calls": 1,
+        "totalMs": 19.7147
+      },
+      {
+        "phase": "annotation-migration-match",
+        "calls": 1,
+        "totalMs": 53.1
+      }
+    ],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [
+      {
+        "Phase": "web-input",
+        "Milliseconds": 57.207,
+        "Version": 0
+      }
+    ],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "rawReportSha256": "60CC737D3299008C6F8C05FFBC61CB064E4E4A8A1E041D52AE565BA3CA9E5A41"
+  }
+]

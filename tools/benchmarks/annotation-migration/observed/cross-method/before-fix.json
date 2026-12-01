@@ -1,0 +1,71 @@
+{
+  "commit": "9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+  "desktopSha256": "1EDBCD3BBE6192DF077CC14F7076A4711DD80710F9F42BB1669A26A8BB40483A",
+  "diagnosticCaptureSha256": "794D6D785F7A8FE88E29AF3178D7E2EADBCFC45BEF25CD899895708FB6B5AD6F",
+  "oldExportSha256": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+  "expectedOldKey": "E91335A17F5FFD14A3329FF3BEC952F6A05366CD6C85CDF59D8000289E6F1203",
+  "reconstructedOldKey": "E91335A17F5FFD14A3329FF3BEC952F6A05366CD6C85CDF59D8000289E6F1203",
+  "currentKey": "BB37320484BD9BE31BBB1A32201246272BB48050A34D5833D19E792AF1061536",
+  "historicalAndReconstructedMermaidEqual": true,
+  "mermaidSha256": "E88ED8403CC1C2BB4504A33ECC27412B4D7D64822A8E536AFE087EB44001136B",
+  "verifiedHistoricalProof": {
+    "original": true,
+    "input": true,
+    "context": true,
+    "owner": true,
+    "scopeComplete": true
+  },
+  "afterCompletedAggregate": {
+    "restoredB": null,
+    "publishedRoots": {
+      "8AC7B28934EFFC165A0ED0294500214717147AA9A6369389520D8FF3D2A8400E": {
+        "Marked": [
+          "n3"
+        ],
+        "GrayRoots": []
+      }
+    },
+    "receipts": {
+      "D4E3EC23D557CD45022FD53B5155995EBC6035BD5DE0A4326C3F7D8C7FD4B037": {
+        "OriginalHash": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+        "Diagram": "E91335A17F5FFD14A3329FF3BEC952F6A05366CD6C85CDF59D8000289E6F1203",
+        "Node": "n3",
+        "Kind": "Mark",
+        "Disposition": "Insufficient",
+        "Target": null,
+        "AppliedTarget": null
+      },
+      "2A33A26FBCC8DC421A30AFE46B2E0FDFF5901BA982E9CBD26CA0F39A0F25D264": {
+        "OriginalHash": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+        "Diagram": "E91335A17F5FFD14A3329FF3BEC952F6A05366CD6C85CDF59D8000289E6F1203",
+        "Node": "n4",
+        "Kind": "Gray",
+        "Disposition": "Insufficient",
+        "Target": null,
+        "AppliedTarget": null
+      }
+    }
+  },
+  "afterExplicitSave": {
+    "receipts": {
+      "D4E3EC23D557CD45022FD53B5155995EBC6035BD5DE0A4326C3F7D8C7FD4B037": {
+        "OriginalHash": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+        "Diagram": "E91335A17F5FFD14A3329FF3BEC952F6A05366CD6C85CDF59D8000289E6F1203",
+        "Node": "n3",
+        "Kind": "Mark",
+        "Disposition": "Insufficient",
+        "Target": null,
+        "AppliedTarget": null
+      },
+      "2A33A26FBCC8DC421A30AFE46B2E0FDFF5901BA982E9CBD26CA0F39A0F25D264": {
+        "OriginalHash": "7D2990609A6F9D0A91DD1C80ED70CF517F40003D76BF5C6226E9CB20E0650B4D",
+        "Diagram": "E91335A17F5FFD14A3329FF3BEC952F6A05366CD6C85CDF59D8000289E6F1203",
+        "Node": "n4",
+        "Kind": "Gray",
+        "Disposition": "Insufficient",
+        "Target": null,
+        "AppliedTarget": null
+      }
+    }
+  }
+}

@@ -55,6 +55,11 @@ public sealed class RazorGeneratedIfTests
             var call = Next(graph, condition, outcome);
             Assert.AreEqual(name + "()", call.Label);
             Assert.AreEqual(source.IndexOf(name + "();", StringComparison.Ordinal), call.Source!.Offset);
+            Assert.IsNotNull(call.GeneratedFrom);
+            Assert.IsTrue(call.GeneratedFrom.ControlOffset < call.Source.Offset);
+            Assert.IsTrue(call.GeneratedFrom.FragmentOffset <= call.Source.Offset &&
+                call.Source.Offset + call.Source.Length <= call.GeneratedFrom.FragmentOffset + call.GeneratedFrom.FragmentLength);
+            Assert.AreEqual("CallExpression", call.SyntaxRole);
             Assert.AreEqual(page.Entries.Single(entry => entry.Name == name).Id, call.TargetMethod);
             Assert.AreEqual(path, call.TargetFilePath);
         }

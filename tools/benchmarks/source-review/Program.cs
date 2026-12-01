@@ -17,7 +17,7 @@ using Flow.Desktop;
 using Flow.Model;
 using ICSharpCode.AvalonEdit;
 
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     private static readonly Type WindowType = typeof(MainWindow);
@@ -31,15 +31,18 @@ internal static class Program
             Environment.SetEnvironmentVariable("MSBUILD_TELEMETRY_OPTOUT", "1");
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ja-JP");
-            if (args is ["generate", var directory])
+            if (args is ["generate" or "generate-restore", var directory])
             {
-                Fixtures.Generate(Path.GetFullPath(directory));
+                Fixtures.Generate(Path.GetFullPath(directory), completeRazor: args[0] == "generate-restore");
                 return 0;
             }
             var smoke = args is ["smoke"];
             var nativeSmoke = args is ["native-smoke"];
-            if (!smoke && !nativeSmoke && (args.Length != 8 || args[0] != "measure"))
-                throw new ArgumentException("smoke | native-smoke | generate <fixture-dir> | measure <fixture-dir> <case> <clicks> <warmup> <series> <sha> <density>");
+            var restoreCost = args is ["restore-cost", _, _, _, "save" or "reopen" or "reopen-held"];
+            if (!smoke && !nativeSmoke && !restoreCost && (args.Length != 8 || args[0] != "measure"))
+                throw new ArgumentException("smoke | native-smoke | generate|generate-restore <fixture-dir> | measure <fixture-dir> <case> <clicks> <warmup> <series> <sha> <density> | restore-cost <fixture-dir> <case> <state-dir> save|reopen|reopen-held");
+            var data = restoreCost ? Path.GetFullPath(args[3]) : Path.Combine(Path.GetTempPath(), "flow-review-" + Guid.NewGuid().ToString("N"));
+            IsolatedViewer.Redirect(data);
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources.MergedDictionaries.Add(new ResourceDictionary
             {
@@ -56,7 +59,8 @@ internal static class Program
                 return 0;
             }
             var frame = new DispatcherFrame();
-            var task = nativeSmoke ? NativeReviewSmoke.RunAsync() : MeasureAsync(Path.GetFullPath(args[1]), args[2], int.Parse(args[3]),
+            var task = restoreCost ? MeasureRestoreCostAsync(Path.GetFullPath(args[1]), args[2], data, args[4])
+                : nativeSmoke ? NativeReviewSmoke.RunAsync() : MeasureAsync(Path.GetFullPath(args[1]), args[2], int.Parse(args[3]),
                 int.Parse(args[4]), int.Parse(args[5]), args[6], args[7]);
             _ = task.ContinueWith(_ => dispatcher.BeginInvoke((Action)(() => frame.Continue = false)), TaskScheduler.Default);
             Dispatcher.PushFrame(frame);

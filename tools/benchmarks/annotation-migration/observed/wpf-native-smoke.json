@@ -1,0 +1,118 @@
+{
+  "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "sha256": "0E481A8129FDCB186B80F35B3E810AF139D68AA6A492BAA3D09F7C835E3B075D",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "sha256": "EAD9B98E11E8A062E550D7240E709F03881B34D62748895DA1976C72D0BA0164",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "sha256": "010C3AFAD9CA2470C0A0853FEDD640D44F59D9295B8DDED1DCB0D6DB877C10A9",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "sha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+      "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86"
+    },
+    {
+      "name": "SourceReviewBench.dll",
+      "sha256": "4506DD7FA3DCCF85D7392CD12185CF0F32A4F3CD6A355030945B7ABCB163BD81",
+      "version": "1.0.0"
+    }
+  ],
+  "runs": {
+    "smoke": {
+      "sha256": "4CA07463AA6B286F2129388F94778B5F07AB954115D415DBEC76BE4D569F0A37",
+      "passLines": 57,
+      "observations": [
+        "PASS no function count before selecting an entry",
+        "PASS selected Alpha",
+        "PASS list fallback counts only Alpha's two calls",
+        "PASS explicit and automatic marks count once",
+        "PASS selected Beta",
+        "PASS Beta is unreviewed independently of file coverage",
+        "PASS selected Alpha",
+        "PASS Alpha's count waits without showing the old result",
+        "PASS selected Beta",
+        "PASS cold Beta count is independent of a blocked file aggregate",
+        "PASS late Alpha count cannot overwrite Beta",
+        "PASS selected Alpha",
+        "PASS clearing the mark removes the automatic upstream mark",
+        "PASS imported gray root and downstream gray update the function count",
+        "PASS real toolbar button selects exact AvalonEdit span and list row",
+        "PASS warm next reuses the complete revision snapshot",
+        "PASS jump does not alter F12 return history",
+        "PASS end of file has no wrap",
+        "PASS warm previous shares the same snapshot",
+        "PASS selected Alpha",
+        "PASS cold jump waits for shared revision",
+        "Cancellation (button to WPF idle, held aggregate): 5.802 ms",
+        "PASS cancel releases the WPF operation, preserving editor",
+        "PASS canceling one waiter does not cancel shared coverage work",
+        "PASS retry after cancellation uses the completed work",
+        "PASS selected Alpha",
+        "PASS annotation invalidates in-flight snapshot and updates source paint",
+        "PASS late pre-mark snapshot cannot move the caret",
+        "PASS fresh jump skips the reviewed source spot",
+        "PASS selected Alpha",
+        "PASS changing caret while waiting cancels applying the old search",
+        "PASS hard analysis failure may not use an incomplete index to jump",
+        "PASS failed analysis is reported as incomplete and never cached as completed coverage",
+        "PASS hard analysis failure invalidates the result and supports retry",
+        "PASS selected Alpha",
+        "PASS valid marked range captured before restore",
+        "PASS failure leaves incomplete coverage and no invented saved range",
+        "PASS aggregate is suspended on shared entry work",
+        "PASS new revision completed independently of obsolete aggregate",
+        "PASS navigation recovery publishes complete coverage",
+        "PASS navigation recovery publishes exact paint despite unmatched saved key",
+        "PASS waiter cancellation leaves aggregate and entry alive",
+        "PASS obsolete revision stops before shared entry is released",
+        "PASS recovery and lifetime invariants",
+        "PASS file switch begins with real aggregate suspended at an entry",
+        "PASS old badge is hidden on file switch",
+        "PASS reset releases old aggregate without waiting for a late entry",
+        "PASS late result and coincident offsets stay isolated across file changes",
+        "PASS persisted snapshot restores annotations before opening a diagram",
+        "PASS selected Alpha",
+        "PASS reopened function count includes the persisted mark",
+        "PASS persisted annotation key is byte-for-byte the same after reopening",
+        "PASS review-generation reset (tracking-settings path) rebuilds without using old generation",
+        "PASS C# failure is not a complete index",
+        "PASS pruned C# search also restores complete file coverage on entry recovery",
+        "PASS function with only Start/End has no eligible source positions",
+        "PASS failed function read is not shown as zero",
+        "PASS successful retry restores the active function count"
+      ]
+    },
+    "native-smoke": {
+      "sha256": "25C9D278F0CF387E471C588EB618EF1E2993532C5B8DEC4FE59F8D937DD9AF44",
+      "passLines": 14,
+      "observations": [
+        "PASS native WebView2 rendered its actual application assets",
+        "PASS Beta diagram rendered",
+        "PASS native diagram shows the count for Beta only",
+        "PASS lower-right count aligned with the source footer: native diagram at regular width",
+        "PASS window resized to minimum width",
+        "PASS lower-right count aligned with the source footer: native diagram at minimum width",
+        "PASS lower-right count aligned with the source footer: node list at minimum width",
+        "PASS window restored to regular width",
+        "PASS lower-right count aligned with the source footer: node list at regular width",
+        "PASS real annotation updated coverage before the jump",
+        "PASS marking traceC updated Beta's diagram footer",
+        "PASS Next crossed from Beta to another diagram and rendered it",
+        "PASS lower-right count aligned with the source footer: native diagram with a selected node and navigation hint",
+        "{\"scenario\":\"native-webview2-cross-entry\",\"renderedAckObservedMs\":824.063,\"selectedSvgObservedMs\":947.922,\"pollIntervalMs\":35,\"runtime\":\"158.0.4370.45\"}",
+        "PASS Preview and AvalonEdit agree: Alpha, js2, 29:8",
+        "WebView2 158.0.4370.45; coverage 確認済み 1/7 ・ 参考"
+      ]
+    }
+  }
+}

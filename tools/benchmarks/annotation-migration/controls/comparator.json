@@ -1,0 +1,17 @@
+{
+  "stage": "old-save",
+  "product": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+  "sourceSha256": {
+    "expectations": "5104D1E6CE9E8CCB74506CEFF63F655725D19B1F4E5FA3E97F70F81E45A9556F",
+    "comparator": "350ABF01797C90622DB20C642B2239ED10F72EDC3DD6FFF79F6B4A37FC2A00D5",
+    "historicalReport": "E00AFEC25542467D21CA7FCD00418FC2AB672A2EECC5308E59C3FA1440F5BD06"
+  },
+  "faultInjections": [
+    "Comparator detected offset",
+    "Comparator detected length",
+    "Comparator detected root",
+    "Comparator detected commit",
+    "Comparator detected input"
+  ],
+  "command": "Compare.ps1 -Report <pre63 WPF old-save/observed.json> -Commit 77b1f2ce0b9e029be89a2720210f4ad8375569eb -TestComparator"
+}

@@ -1,0 +1,137 @@
+[
+  {
+    "kind": "razor",
+    "operation": "save",
+    "detailed": false,
+    "Lines": 5000,
+    "Sha256": "8FAE713E6F5C3D6168F8E7973C246C3BB0BC1B8181D682BF6C56A05FD8D77584",
+    "projectAndFileMs": 156332.13280000002,
+    "fileAndCoverageMs": 38722.6523,
+    "saveAndPaintMs": 540.1257,
+    "evidence": {
+      "SourceHash": "8FAE713E6F5C3D6168F8E7973C246C3BB0BC1B8181D682BF6C56A05FD8D77584",
+      "Method": "view000",
+      "Offset": 634,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "footer": "確認済み 2/10",
+    "fileCoverage": "確認済み 2/1,685 · 参考",
+    "warmMs": [
+      121.5416,
+      3.3566,
+      2.5659,
+      2.3611,
+      2.1922,
+      6.0904
+    ],
+    "destinations": [
+      {
+        "entry": "view000",
+        "node": "js9",
+        "offset": 556,
+        "length": 16
+      },
+      {
+        "entry": "view000",
+        "node": "js8",
+        "offset": 704,
+        "length": 7
+      },
+      {
+        "entry": "view000",
+        "node": "js7",
+        "offset": 754,
+        "length": 12
+      },
+      {
+        "entry": "view000",
+        "node": "js6",
+        "offset": 768,
+        "length": 9
+      },
+      {
+        "entry": "view000",
+        "node": "js5",
+        "offset": 824,
+        "length": 14
+      },
+      {
+        "entry": "view000",
+        "node": "js3",
+        "offset": 906,
+        "length": 11
+      }
+    ],
+    "allocatedBeforeWarm": 82593456,
+    "warmAllocated": 120032,
+    "retainedManagedBytes": 30606432,
+    "storage": [
+      {
+        "path": "last-project.json",
+        "bytes": 245
+      },
+      {
+        "path": "file-states\\v2\\63955917E9D32B64C0C69D6BE04AA1179F4942112857E3D23C4438B83D4EA4B2.json",
+        "bytes": 9549
+      }
+    ],
+    "coldMigration": [],
+    "warmMigration": [],
+    "runtime": ".NET 9.0.15",
+    "coldFingerprints": [],
+    "warmFingerprints": [],
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "committedBytes": 9550,
+    "committedFileSha256": "C9BD21C331F1EE1EBCEE30DD5D5BD0092118F79F55BF4715C3FFF6EE6DF8F4A8"
+  },
+  {
+    "operation": "reopen-held",
+    "evidence": {
+      "SourceHash": "8FAE713E6F5C3D6168F8E7973C246C3BB0BC1B8181D682BF6C56A05FD8D77584",
+      "Method": "view000",
+      "Offset": 634,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "reasons": {
+      "Insufficient": 1
+    },
+    "fileLabel": "確認済み 0/1,685 · 参考",
+    "diagramLabel": "確認済み 0/10",
+    "before": "B3F293F9663642B8D18A9C21234484EFB70BA58BD539C7D7282FEA3CD875FEB8",
+    "after": "B3F293F9663642B8D18A9C21234484EFB70BA58BD539C7D7282FEA3CD875FEB8",
+    "stateSha256": "2BA749A57AC7BA99507F3612FB71CD9C208CED13241B90C85A3BB5D274AABAF3",
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "committedBytes": 9550,
+    "committedFileSha256": "2BA749A57AC7BA99507F3612FB71CD9C208CED13241B90C85A3BB5D274AABAF3"
+  },
+  {
+    "operation": "reopen-held",
+    "evidence": {
+      "SourceHash": "8FAE713E6F5C3D6168F8E7973C246C3BB0BC1B8181D682BF6C56A05FD8D77584",
+      "Method": "view000",
+      "Offset": 634,
+      "Length": 25,
+      "Kind": "Call",
+      "Slice": "alert(\"alternate action\")"
+    },
+    "reasons": {
+      "Insufficient": 1
+    },
+    "fileLabel": "確認済み 0/1,685 · 参考",
+    "diagramLabel": "確認済み 0/10",
+    "before": "B3F293F9663642B8D18A9C21234484EFB70BA58BD539C7D7282FEA3CD875FEB8",
+    "after": "B3F293F9663642B8D18A9C21234484EFB70BA58BD539C7D7282FEA3CD875FEB8",
+    "stateSha256": "881967B011F0ADC781E9AB17E82FAE350E42894D028A8F28743D91F417D11051",
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "productSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "committedBytes": 9550,
+    "committedFileSha256": "881967B011F0ADC781E9AB17E82FAE350E42894D028A8F28743D91F417D11051"
+  }
+]

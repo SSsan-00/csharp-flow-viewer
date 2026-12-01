@@ -1,0 +1,31 @@
+{
+  "stage": "candidate-held-reopen",
+  "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "productSha256": "86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B",
+  "sourceSha256": "BC9FC24227C70FA820A12E2AB3A2E4C777544F5E5FB8FECF05FF533EB3284D55",
+  "stateSha256": "94E7AA86DCCCC43D66C75B0D2535C268F4BD598EA61337E6665F8DB9480801AE",
+  "signature": "Review",
+  "partial": true,
+  "first": "js2",
+  "second": "js1",
+  "fileCount": "\u78BA\u8A8D\u6E08\u307F 0/2 \u00B7 \u53C2\u8003",
+  "diagramCount": "\u78BA\u8A8D\u6E08\u307F 0/2\uFF08\u53C2\u8003\uFF09",
+  "records": [
+    {
+      "key": "E9BB59E847014873B7F97C0F0F4DE6F1C70DDFD2F25E09CA498B779308100D5B",
+      "graph": "85DD4FB5512B2FC9E9E01854A4CE34FA77C063481D796661A0AD86D21EFE844D",
+      "marked": [],
+      "gray": [
+        "js1"
+      ]
+    },
+    {
+      "key": "held-v2:4CE7DA677D5C8A668D8EE6ADA7C40C9FE053FD2961CA92504B7BDE69D239B927",
+      "graph": "85DD4FB5512B2FC9E9E01854A4CE34FA77C063481D796661A0AD86D21EFE844D",
+      "marked": [
+        "js2"
+      ],
+      "gray": []
+    }
+  ]
+}

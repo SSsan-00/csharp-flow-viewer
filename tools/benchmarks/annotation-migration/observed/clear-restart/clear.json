@@ -1,0 +1,53 @@
+{
+  "stage": "candidate-clear",
+  "manualConfirmation": false,
+  "hiddenSelection": false,
+  "collision": false,
+  "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "os": "Microsoft Windows NT 10.0.22000.0",
+  "runtime": "9.0.15",
+  "configuration": "Release",
+  "targetFramework": "net9.0",
+  "tracking": [],
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0\u002B98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "48C7B6789FEB506957D0621D5817F74584AB922A554D7CA265E0EF7678ED6DB7"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0\u002B98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "4B766F783B08CF490A630573175F1039A3B6ED1089D9C15AF675015D648DB297"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0\u002B98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "1C2488D6AE7FCC075023F65D024590EC353C86E6712F204E43BE850BBCB5DCBD"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0\u002B98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "sha256": "86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B"
+    }
+  ],
+  "observations": [
+    {
+      "stage": "candidate-clear",
+      "entryId": 27,
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "checks": [
+        "original mark",
+        "current gray survives importing the old mark",
+        "clear the current gray",
+        "cleared roots stay absent on v1 import",
+        "cleared roots stay absent on v2 import",
+        "cleared roots stay absent on v1 repeat import",
+        "v1 original and archive byte equality"
+      ],
+      "originalSha256": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "exportSha256": "A1A95FE5BD9DB1B93A622FA2CEA725D53E57635F704138873A1BF4CAE2616196"
+    }
+  ]
+}
