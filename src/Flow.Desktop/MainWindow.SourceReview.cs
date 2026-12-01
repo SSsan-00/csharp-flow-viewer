@@ -29,6 +29,8 @@ public partial class MainWindow
         public bool PaintPending { get; set; }
         public CancellationToken Token { get; }
         public HashSet<string> SavedPaintKeys { get; }
+        public Dictionary<int, ProjectedEntry> Restored { get; } = [];
+        public SavedRecords? SavedRecords { get; set; }
 
         public SourceReview(ProjectFile file, LoadedSource loaded, int textLength, CancellationToken lifetime, HashSet<string> savedPaintKeys)
         {
@@ -250,6 +252,7 @@ public partial class MainWindow
                 ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(review.Loaded, entry.Id, token);
             token.ThrowIfCancellationRequested();
             var key = BuildAnnotationKey(review.File.Label, entry, flow.Mermaid);
+            if (key is not null) await RestoreReviewAnnotationsAsync(review, entry, flow, key);
             while (true)
             {
                 var stored = key is not null ? annotationHistory.GetValueOrDefault(key) : null;
@@ -267,7 +270,8 @@ public partial class MainWindow
                 {
                     if (!AnnotationRootsMatch(key, snapshot.Marked, snapshot.GrayRoots)) continue;
                     review.PaintPending |= SetSourceAnnotationGroup(key, flow.Graph, snapshot.Marked, snapshot.GrayRoots, marks, gray);
-                    if (review.SavedPaintKeys.Remove(key) && review.SavedPaintKeys.Count == 0) PaintReviewedSource(review);
+                    if (review.SavedPaintKeys.Remove(key) && review.SavedPaintKeys.Count == 0
+                        || review.PaintPending && review.Restored.ContainsKey(entry.Id)) PaintReviewedSource(review);
                 }
                 var result = review.Entries[entry.Id] = new(key, sites);
                 if (!closed && ReferenceEquals(sourceReview, review) && method?.Id == entry.Id

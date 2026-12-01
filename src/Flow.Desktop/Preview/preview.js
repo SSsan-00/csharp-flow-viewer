@@ -43,6 +43,7 @@
 
   scroller.addEventListener("scroll", () => {
     if (scroller.hidden || scroller.scrollTop === expectedScroll) return;
+    send("viewport-interaction", null);
     y = 18 - scroller.scrollTop;
     apply();
   });
@@ -159,6 +160,10 @@
       if (message.preserveViewport && fittedRevision === message.diagramRevision) {
         apply();
         sendZoom();
+      } else if (message.viewport && message.expectedLayout !== undefined
+                 && message.expectedLayout !== (fromMermaid ? "mermaid" : "large")) {
+        fit();
+        if (message.restoredSelection) selectNode(message.restoredSelection, true);
       } else if (message.viewport) {
         ({ X: x, Y: y, Scale: scale } = message.viewport);
         apply();
@@ -181,7 +186,7 @@
       }
       fittedRevision = message.diagramRevision;
       if (!search.hidden) updateSearch();
-      send("rendered", null);
+      send("rendered", fromMermaid ? "mermaid" : "large");
     } catch {
       if (request !== generation) return;
       graph.replaceChildren();
@@ -418,6 +423,7 @@
   viewport.addEventListener("wheel", event => {
     if (scroller.contains(event.target) || search.contains(event.target) || menu.contains(event.target)) return;
     event.preventDefault();
+    send("viewport-interaction", null);
     zoom(event.deltaY < 0 ? 1.13 : 1 / 1.13, event.clientX, event.clientY);
   }, { passive: false });
   viewport.addEventListener("pointerdown", event => {
@@ -432,6 +438,7 @@
     const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
     if (!suppressClick && Math.hypot(dx, dy) < 5) return;
     if (!suppressClick) {
+      send("viewport-interaction", null);
       viewport.setPointerCapture(event.pointerId);
       graph.classList.add("dragging");
     }

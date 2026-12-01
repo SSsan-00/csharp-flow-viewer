@@ -151,7 +151,8 @@ public partial class MainWindow
         FilesBox.SelectedItem = file;
         FilesBox.ScrollIntoView(file);
         var statePath = GetFileStatePath(file);
-        ApplyLoadedFile(file, loaded, statePath, ReadFileState(statePath));
+        var annotations = ReadFileAnnotations(statePath);
+        ApplyLoadedFileState(file, loaded, statePath, annotations?.View, annotations);
     }
 
     private void ApplyPreparedEntry(ProjectFile file, PreparedNavigation prepared, string? returnTo = null,

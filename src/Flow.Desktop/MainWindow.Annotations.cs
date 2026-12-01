@@ -1,6 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls.Primitives;
@@ -29,8 +27,7 @@ public partial class MainWindow
     {
         if (graph is null) return null;
         using var timing = FlowTiming.Log.Measure("annotation-key");
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{title}\n{entry.Signature}\n{entry.Source.Offset}\n{graph}")));
+        return Pre63AnnotationRescue.DiagramKey(title, entry, graph);
     }
 
     private void OpenAnnotationsMenu(object sender, RoutedEventArgs args)
@@ -48,6 +45,9 @@ public partial class MainWindow
             || !value.TryGetProperty("action", out var actionValue))
             return;
 
+        if (actionValue.GetString() is not ("mark" or "gray" or "clear")) return;
+        MaterializeActiveAnnotations();
+        RecordEdit(key, id, actionValue.GetString() == "clear");
         if (!annotationHistory.TryGetValue(key, out var annotations))
             annotationHistory[key] = annotations = new NodeAnnotations();
 
@@ -77,7 +77,9 @@ public partial class MainWindow
 
     private void ClearAnnotations(bool gray)
     {
-        if (AnnotationKey is not { } key || !annotationHistory.TryGetValue(key, out var annotations)) return;
+        if (AnnotationKey is not { } key) return;
+        MaterializeActiveAnnotations();
+        if (!annotationHistory.TryGetValue(key, out var annotations)) return;
         var targets = gray ? annotations.GrayRoots : annotations.Marked;
         var label = gray ? "グレーアウト" : "マーク";
         if (targets.Count == 0)
@@ -88,11 +90,21 @@ public partial class MainWindow
         if (MessageBox.Show(this, $"この図の{label}をすべてクリアしますか？", label + "のクリア",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
+        ClearConfirmedAnnotations(key, gray);
+        SetStatus($"この図の{label}をクリアしました。");
+    }
+
+    private void ClearConfirmedAnnotations(string key, bool gray)
+    {
+        if (key != AnnotationKey) return;
+        MaterializeActiveAnnotations();
+        if (!annotationHistory.TryGetValue(key, out var annotations)) return;
+        var targets = gray ? annotations.GrayRoots : annotations.Marked;
+        foreach (var id in targets) RecordEdit(key, id, clear: true);
         targets.Clear();
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
         SaveFileState();
-        SetStatus($"この図の{label}をクリアしました。");
     }
 
     private async void ShowAnnotations()
@@ -138,20 +150,27 @@ public partial class MainWindow
         if (AnnotationKey is not { } key) return;
         var dialog = new SaveFileDialog
         {
-            Filter = "JSON (*.json)|*.json", DefaultExt = ".json", FileName = "flow-annotations.json"
+            Filter = "JSON (*.json)|*.json", DefaultExt = ".json", FileName = "flow-annotations-v2.json"
         };
         if (dialog.ShowDialog(this) != true) return;
-        var annotations = annotationHistory.GetValueOrDefault(key) ?? new NodeAnnotations();
         try
         {
-            File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(new AnnotationFile(1, key, annotations),
-                new JsonSerializerOptions { WriteIndented = true }));
+            ExportAnnotationsToFile(key, dialog.FileName);
             SetStatus("注釈を保存しました。");
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (StorageError(error))
         {
             SetStatus("注釈を保存できません。保存先とアクセス権を確認してください。", attention: true);
         }
+    }
+
+    private void ExportAnnotationsToFile(string key, string destination)
+    {
+        MaterializeActiveAnnotations();
+        if (key != AnnotationKey || ActiveAnchors() is not { } current || annotationFiles is not { } files)
+            throw new IOException("Missing annotation state.");
+        var record = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(), selectedNode?.Id, CompatibleViewport());
+        files.Store.WriteExport(destination, JsonSerializer.SerializeToUtf8Bytes(new AnnotationExport(2, ExportFormat, record)));
     }
 
     private void ImportAnnotations(object sender, RoutedEventArgs args)
@@ -162,30 +181,38 @@ public partial class MainWindow
         ImportAnnotationsFromFile(key, dialog.FileName);
     }
 
-    private void ImportAnnotationsFromFile(string key, string path)
+    private async void ImportAnnotationsFromFile(string key, string path)
     {
+        if (key != AnnotationKey || annotationFiles is not { } files || sourceReview is not { } review || method is not { } entry)
+            return;
         try
         {
-            var file = JsonSerializer.Deserialize<AnnotationFile>(File.ReadAllText(path));
-            if (file is not { Version: 1, Annotations: { Marked: { } marked, GrayRoots: { } roots } }
-                || marked.Any(id => string.IsNullOrEmpty(id)) || roots.Any(id => string.IsNullOrEmpty(id)))
-            {
-                SetStatus("注釈の JSON 形式を確認してください。", attention: true);
-                return;
-            }
-            if (file.Diagram != key || !marked.Concat(roots).All(nodes.ContainsKey))
-            {
-                SetStatus("この注釈ファイルに対応するメソッドを開いてください。", attention: true);
-                return;
-            }
-            annotationHistory[key] = file.Annotations;
+            var hash = ArchiveAnnotationFile(files.Store, files.State, path);
+            files.Legacy.RemoveAll(item => item.OriginalHash == hash);
+            files.Imports.RemoveAll(item => item.Hash == hash);
+            ReadOriginalAnnotations(files, hash, files.Store.ReadOriginal(hash));
+            RegisterPendingReceipts(files);
+            review.SavedRecords = null;
+            review.Restored.Clear();
+            review.Entries.Clear();
             InvalidateUnannotatedEntry(key);
-            ShowAnnotations();
-            SetStatus("注釈を読み込みました。");
+            var revision = annotationRevision;
+            var displayed = diagramRevision;
+            var selection = (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction);
+            await ReadReviewEntryAsync(review, entry, review.RevisionToken);
+            if (closed || !ReferenceEquals(sourceReview, review) || displayed != diagramRevision || revision != annotationRevision) return;
+            if (selection == (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction)
+                && review.Restored.GetValueOrDefault(entry.Id)?.Imported.GetValueOrDefault(hash) is { } restored)
+                ApplyRestoredView(restored);
             SaveFileState();
+            var results = (annotationFiles?.State ?? files.State).Receipts.Values.Where(item => item.OriginalHash == hash)
+                .GroupBy(item => item.Disposition).Select(group => $"{DispositionLabel(group.Key)} {group.Count()}");
+            SetStatus("注釈の読込結果　" + string.Join(" / ", results));
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        catch (OperationCanceledException) { }
+        catch (Exception error) when (StorageError(error))
         {
+            SaveFileState();
             SetStatus("注釈の JSON を読み込めません。ファイルを確認してください。", attention: true);
         }
     }

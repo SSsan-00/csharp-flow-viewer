@@ -197,6 +197,8 @@
                       <Separator/>
                       <MenuItem Header="注釈を JSON に書き出す…" Click="ExportAnnotations"/>
                       <MenuItem Header="注釈を JSON から読み込む…" Click="ImportAnnotations"/>
+                      <MenuItem Header="旧形式の注釈候補を確認…" Click="ReviewLegacyAnnotations"/>
+                      <MenuItem Header="ファイルの注釈復元結果…" Click="ShowMigrationReport"/>
                     </ContextMenu>
                   </Button.ContextMenu>
                 </Button>

@@ -26,6 +26,7 @@ internal static class PageModelResolver
         if (!bindHandlers || !page.IsPage)
         {
             page.BindHandlers([], notices);
+            if (bindHandlers) CaptureInput(null);
             return page;
         }
 
@@ -40,7 +41,19 @@ internal static class PageModelResolver
         var model = ResolveModel(compilation, page, file, notices, token);
         var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
         page.BindHandlers(handlers, notices);
+        CaptureInput(AnnotationInputEvidence.CompilationHash(compilation,
+            files.Where(item => item.Id is not null).Select(item => item.Path), token));
         return page;
+
+        void CaptureInput(string? compilationHash)
+        {
+            var dependencies = AnnotationInputEvidence.WebHash(file.Path, text, false,
+                imports.Select(import => KeyValuePair.Create(import.Path, import.Text)), local.LoadedScripts,
+                compilationHash, typeof(Acornima.Parser).Module.ModuleVersionId,
+                typeof(Microsoft.AspNetCore.Razor.Language.RazorProjectEngine).Module.ModuleVersionId);
+            page.AnnotationInput = new(file.Path, AnnotationInputEvidence.TextHash(text), dependencies,
+                (!page.IsPage || compilationHash is not null) && page.Notices.Count == 0, false);
+        }
     }
 
     /// <summary>Reads inherited imports in parent-to-child order, stopping at the project directory.</summary>

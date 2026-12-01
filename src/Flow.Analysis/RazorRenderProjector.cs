@@ -25,6 +25,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     internal static bool IsControl(StatementSyntax statement) => statement is IfStatementSyntax or ForStatementSyntax
         or CommonForEachStatementSyntax or WhileStatementSyntax or DoStatementSyntax or SwitchStatementSyntax;
 
+    private readonly bool pre63 = Pre63Projection.Active;
+
     public string? Project(SourceRange pageSource, IReadOnlyList<StatementSyntax>? selectedControls = null,
         string? sharedStart = null)
     {
@@ -32,7 +34,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         var first = selectedControls is null
             ? Visit(document.ServerCode, End, null, null)
             : ProjectSelected(selectedControls);
-        if (first == End && nodes.Count == initialCount) return null;
+        if (first == End && (pre63 || nodes.Count == initialCount)) return null;
         var start = sharedStart ?? Start;
         if (sharedStart is null)
             nodes.Add(new FlowNode(start, NodeKind.Start, "サーバー側描画", pageSource));
@@ -73,7 +75,10 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         if (IsExcluded(statement.Span)) return next;
         if (statement is BlockSyntax block) return Sequence(block.Statements, next, breakTo, continueTo);
         if (statement is ReturnStatementSyntax returning)
+        {
+            if (pre63) return Transfer("return", End);
             return TransferMarkers.ReturnCallsFunction(returning.Expression, token) ? Transfer(returning.ToString(), End) : End;
+        }
         if (statement is ThrowStatementSyntax) return Transfer("throw", End);
         if (statement is GotoStatementSyntax)
             return Node("boundary", NodeKind.Transfer, "goto の移動先は解析対象外", statement);
@@ -83,7 +88,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             edges.Add(new FlowEdge(boundary, next, "通常完了した場合"));
             return boundary;
         }
-        if (statement is BreakStatementSyntax && breakTo is not null) return breakTo;
+        if (statement is BreakStatementSyntax && breakTo is not null)
+            return pre63 ? Transfer("break", breakTo) : breakTo;
         if (statement is ContinueStatementSyntax && continueTo is not null) return Transfer("continue", continueTo);
 
         if (!IsControl(statement)) return next;

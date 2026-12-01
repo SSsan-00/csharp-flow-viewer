@@ -12,10 +12,13 @@ public partial class MainWindow
     private string? fileStatePath;
     private PreviewViewport? viewport;
 
-    private void ApplyFileState(string statePath, FileViewState? state)
+    private void ApplyFileState(string statePath, FileViewState? state, OpenedAnnotations? opened)
     {
         fileStatePath = statePath;
-        if (state is not null)
+        annotationFiles = opened;
+        // Benchmarks and in-memory reloads may supply an exact-v1 snapshot without a file.
+        // Durable v2 state is restored by the entry producer after context validation.
+        if (state is not null && project is null && opened?.View is null)
             foreach (var (key, annotations) in state.Annotations)
                 if (annotations is { Marked: { } marked, GrayRoots: { } roots }
                     && !marked.Any(string.IsNullOrEmpty) && !roots.Any(string.IsNullOrEmpty))
@@ -30,13 +33,13 @@ public partial class MainWindow
                 options.Configuration, options.TargetFramework) + ".json");
     }
 
-    private static FileViewState? ReadFileState(string statePath)
+    private static OpenedAnnotations? ReadFileAnnotations(string statePath)
     {
         try
         {
-            return FileViewState.Read(statePath);
+            return OpenAnnotationFiles(statePath);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception error) when (StorageError(error))
         {
             return null;
         }
@@ -44,9 +47,33 @@ public partial class MainWindow
 
     private void SaveFileState()
     {
-        if (fileStatePath is null || !HasSource) return;
-        try { CaptureFileState().Write(fileStatePath); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        if (fileStatePath is null || !HasSource || annotationFiles is not { } files) return;
+        try
+        {
+            var next = files.State.CopyForEdit();
+            var view = CaptureFileState() with { Annotations = [], Node = null, Viewport = null };
+            var active = next.ActiveDiagram;
+            var legacyView = files.LegacyViewHash;
+            // If a close or reload races with restore, keep the committed anchor selection
+            // and roots. An explicit edit materializes the current entry before it is saved.
+            if (method is { } entry && AnnotationKey is { } key && sourceReview is { } review
+                && (review.Restored.ContainsKey(entry.Id) || !MayHaveSavedAnnotations(files, entry, review))
+                && ActiveAnchors() is { } current)
+            {
+                active = LocalRecordId(current);
+                legacyView = null;
+                next.Diagrams[active] = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(),
+                    selectedNode?.Id, CompatibleViewport());
+            }
+            if (method is null) (active, legacyView) = (null, null);
+            if (next.ActiveDiagram is { } previous && previous != active && next.Diagrams[previous] is
+                { Marked.Length: 0, GrayRoots.Length: 0, Selected: null })
+                next.Diagrams.Remove(previous);
+            using var timing = FlowTiming.Log.Measure("annotation-migration-save");
+            var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view, LegacyViewHash = legacyView });
+            annotationFiles = files with { State = committed, LegacyViewHash = legacyView };
+        }
+        catch (Exception error) when (StorageError(error))
         {
             SetStatus("ファイルの表示状態を保存できません。", attention: true);
         }
@@ -82,9 +109,44 @@ public partial class MainWindow
                 Editor.ScrollToVerticalOffset(state.SourceScroll);
         }
 
-        if (AnnotationKey is not { } key || state.Diagram != key) return;
-        viewport = state.Viewport is { IsValid: true } saved ? saved : null;
-        if (state.Node is { } id && nodes.TryGetValue(id, out var node))
-            SelectNode(node, navigateSource: false);
+        if (AnnotationKey is not { } key) return;
+        if (annotationFiles is { } files && (files.State.ActiveDiagram is not null || files.LegacyViewHash is not null))
+            RestoreAnchoredViewAsync();
+        else if (state.Diagram == key && annotationFiles?.State.View is null)
+        {
+            viewport = state.Viewport is { IsValid: true } saved ? saved : null;
+            if (state.Node is { } id && nodes.TryGetValue(id, out var node))
+                SelectNode(node, navigateSource: false);
+        }
     }
+
+    private async void RestoreAnchoredViewAsync()
+    {
+        if (sourceReview is not { } review || method is not { } entry) return;
+        var revision = diagramRevision;
+        var annotations = annotationRevision;
+        var caret = (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction);
+        try { await ReadReviewEntryAsync(review, entry, review.RevisionToken); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception error) { System.Diagnostics.Trace.TraceWarning("Annotation view: {0}", error.GetType().Name); return; }
+        if (closed || !ReferenceEquals(sourceReview, review) || revision != diagramRevision || annotations != annotationRevision
+            || caret != (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction)) return;
+        ApplyRestoredView(review.Restored.GetValueOrDefault(entry.Id)?.View);
+    }
+
+    private void ApplyRestoredView(RestoredView? restored)
+    {
+        viewport = restored?.Viewport;
+        if (restored?.Node is { } id && nodes.TryGetValue(id, out var node))
+        {
+            SelectNode(node, navigateSource: false);
+            pendingNodeCenter = viewport is null;
+        }
+        else fitAfterRender = viewport is null;
+        // Rendering may already have begun while the old graph was replayed.
+        if (ready) RequestRender();
+    }
+
+    private PreviewViewport? CompatibleViewport() => diagram is { } graph && renderedLayout is { } actual
+        && actual != (UseLargeLayout(graph) ? "large" : "mermaid") ? null : viewport;
 }

@@ -15,6 +15,8 @@ internal sealed class LocalJavaScriptFiles
     private readonly IReadOnlySet<string> files;
     private readonly Dictionary<string, string?> cache = new(PathComparer);
     private long bytesRead;
+    internal IEnumerable<KeyValuePair<string, string>> LoadedScripts =>
+        cache.Where(pair => pair.Value is not null).Select(pair => KeyValuePair.Create(pair.Key, pair.Value!));
 
     public LocalJavaScriptFiles(string projectPath, IReadOnlySet<string> files)
     {

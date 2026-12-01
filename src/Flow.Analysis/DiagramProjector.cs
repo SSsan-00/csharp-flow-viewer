@@ -36,6 +36,7 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
     private readonly HashSet<CaptureId> lvalues = [];
     private readonly HashSet<CaptureId> compoundLocations = [];
     private readonly List<string> notices = [];
+    private readonly bool pre63 = Pre63Projection.Active;
     private bool partial;
     private readonly Dictionary<int, ExpressionSyntax> switchStarts = [];
     private readonly HashSet<int> switchesWithTests = [];
@@ -172,7 +173,7 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
                 !switchesWithTests.Contains(expression.SpanStart))
                 Append([SwitchInput(expression)]);
         }
-        if (TryCompoundCondition(block, out var condition, out var yes, out var no))
+        if (!pre63 && TryCompoundCondition(block, out var condition, out var yes, out var no))
         {
             Append([new Visible(NodeKind.Condition, ShortLabel(condition), range(markers.OriginalSpan(condition.Span)))]);
             edges.Add(new FlowEdge(last, GetBranchDestination(yes, state.Context, true), "True"));
@@ -262,7 +263,10 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
                     destination = GetBlock(new State(next.Ordinal, ContextAt(context, next.EnclosingRegion)));
                     foreach (var region in branch.FinallyRegions.Reverse())
                         destination = RunFinally(region, destination, ContextAt(context, region.EnclosingRegion));
-                    if (branch.Semantics == ControlFlowBranchSemantics.Return && block.BranchValue is { } value)
+                    if (branch.Semantics == ControlFlowBranchSemantics.Return && pre63)
+                        destination = Prepend(new Visible(NodeKind.Transfer, "return",
+                            TransferSource(block.BranchValue, SyntaxKind.ReturnStatement) ?? source), destination, reachable);
+                    else if (branch.Semantics == ControlFlowBranchSemantics.Return && block.BranchValue is { } value)
                     {
                         var statement = value.Syntax.AncestorsAndSelf()
                             .TakeWhile(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
