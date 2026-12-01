@@ -210,7 +210,8 @@ public sealed class RazorSourceFile
             "サーバー側の生成とブラウザー側の実行候補は同じ開始点から分けて表示します。接続は実行順序を表しません。").ToList();
         if (rendering.IsTruncated)
             notices.Add("サーバー側の描画フローは最大100件の制御構文を表示しています。");
-        return flow with { Nodes = nodes, Edges = edges, Notices = notices };
+        return flow with { Nodes = nodes, Edges = edges, Notices = notices,
+            IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence };
     }
 
     /// <summary>

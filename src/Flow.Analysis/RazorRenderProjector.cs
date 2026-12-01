@@ -21,6 +21,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     private int outputNodes;
 
     public bool IsTruncated { get; private set; }
+    public bool IncompleteAnnotationEvidence { get; private set; }
 
     internal static bool IsControl(StatementSyntax statement) => statement is IfStatementSyntax or ForStatementSyntax
         or CommonForEachStatementSyntax or WhileStatementSyntax or DoStatementSyntax or SwitchStatementSyntax;
@@ -268,6 +269,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             if (outputNodes < MaxOutputNodes)
                 return OutputNode(part, continuation, controlStart: prefix ? scriptSlot : null, splitPrefix: prefix);
             skippedOutput |= document.RenderedOutput(part) is not null;
+            IncompleteAnnotationEvidence |= skippedOutput;
             return continuation;
         }
     }
@@ -305,14 +307,19 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                     remaining, token, document, unfoldMixedLoop, hasIterationLineBreak, allowConditionalData)
                 : javaScript.AnalyzeGeneratedBranch(start, document.Html.Substring(range.Start, range.Length), source,
                     remaining, token, hasIterationLineBreak: hasIterationLineBreak, splitPrefix: splitPrefix);
+            if (branch is null || branch.IsUncertain || branch.ClientFlow is { IsPartial: true }
+                || branch.ClientFlow?.Nodes.Count > remaining)
+                IncompleteAnnotationEvidence = true;
             if (branch?.ClientFlow is { } graph && graph.Nodes.Count <= remaining)
             {
-                AddClientAlternative(id, graph);
+                AddClientAlternative(id, graph, new GeneratedSource(start, source.Offset, source.Length));
                 if (!dynamic && !graph.IsPartial) label = "生成JS";
             }
             else if (branch is { ClientFlow: null, IsUncertain: false })
                 label = "生成JS";
         }
+        else if (scriptOutput && controlStart.HasValue)
+            IncompleteAnnotationEvidence = true;
         if (splitOutput) outputNodes++;
         nodes.Add(new FlowNode(id, NodeKind.Junction, label, source));
         bodies.Add((span, id));
@@ -330,13 +337,14 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         return "描画: " + preview;
     }
 
-    private void AddClientAlternative(string id, FlowDiagram graph)
+    private void AddClientAlternative(string id, FlowDiagram graph, GeneratedSource origin)
     {
         var start = graph.Nodes.Single(node => node.Kind == NodeKind.Start);
         var prefix = id + "_candidate_";
         outputNodes += graph.Nodes.Count;
         foreach (var node in graph.Nodes.Where(node => node != start))
-            nodes.Add(node with { Id = prefix + node.Id, Label = node.Kind == NodeKind.End ? "JS断片の終了" : node.Label });
+            nodes.Add(node with { Id = prefix + node.Id, GeneratedFrom = origin,
+                Label = node.Kind == NodeKind.End ? "JS断片の終了" : node.Label });
         foreach (var edge in graph.Edges)
             edges.Add(edge.From == start.Id
                 ? new FlowEdge(id, prefix + edge.To, "生成JS（候補）")
@@ -350,7 +358,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     {
         var span = document.OriginalSpan(range);
         var id = $"render_{prefix}{span.Start}";
-        nodes.Add(new FlowNode(id, kind, label, document.Range(span.Start, span.Length)));
+        nodes.Add(new FlowNode(id, kind, label, document.Range(span.Start, span.Length)) { SyntaxRole = prefix });
         return id;
     }
 }

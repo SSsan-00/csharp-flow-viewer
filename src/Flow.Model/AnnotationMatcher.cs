@@ -111,6 +111,9 @@ public static partial class AnnotationMatcher
                 !IsHash(a.SliceHash) || !IsHash(a.BindingHash) || a.Length < 0 ||
                 a.Offset > text.Length - a.Length || !(a.Offset >= 0 && a.Length > 0 ||
                 IsStructural(a.Kind) && a.Offset >= -1 && a.Length == 0)) return false;
+            if (a.GeneratedFrom is { } origin && (origin.ControlOffset < 0 || origin.ControlOffset >= text.Length
+                || origin.FragmentOffset < 0 || origin.FragmentLength <= 0
+                || origin.FragmentOffset > text.Length - origin.FragmentLength)) return false;
             if (vertex.OmissibleTransfer)
             {
                 var slice = text.AsSpan(a.Offset, a.Length);

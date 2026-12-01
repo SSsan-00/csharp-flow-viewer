@@ -251,7 +251,7 @@ public partial class MainWindow
             var flow = method?.Id == entry.Id && annotationDiagramSourceVersion == sourceAnnotationVersion && diagram is { } displayed
                 ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(review.Loaded, entry.Id, token);
             token.ThrowIfCancellationRequested();
-            var key = BuildAnnotationKey(review.File.Label, entry, flow.Mermaid);
+            var key = RuntimeAnnotationKey(review.Loaded, review.File.Label, entry, flow.Mermaid);
             if (key is not null) await RestoreReviewAnnotationsAsync(review, entry, flow, key);
             while (true)
             {

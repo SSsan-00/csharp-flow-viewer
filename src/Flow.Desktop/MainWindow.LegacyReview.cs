@@ -29,6 +29,12 @@ public partial class MainWindow
             if (Current()) SetStatus("旧注釈の証拠を読み込めませんでした。処理は保留されています。", attention: true);
             return;
         }
+        catch (Exception error)
+        {
+            System.Diagnostics.Trace.TraceWarning("Legacy annotation review could not analyze the diagram: {0}", error.GetType().Name);
+            if (Current()) SetStatus("図の解析を完了できませんでした。旧注釈を保持しています。もう一度お試しください。", attention: true);
+            return;
+        }
         if (!Current()) return;
         if (review?.Evidence != LegacyEvidenceStatus.Missing)
         {
@@ -61,8 +67,6 @@ public partial class MainWindow
         var decision = chosen.Decision;
         if (AcceptLegacyRoot(review.OriginalHash, review.OldKey, decision.OldId, decision.Kind, decision.NewId!, "Manual"))
             SetStatus("選んだ処理への注釈を、新しい確認として記録しました。");
-        else
-            SetStatus("現在の注釈・解除記録と競合するため、候補を保留しました。");
     }
 
     private LegacyChoice? ChooseLegacyRoot(List<LegacyChoice> choices)

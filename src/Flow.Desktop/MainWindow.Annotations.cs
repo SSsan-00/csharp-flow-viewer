@@ -20,7 +20,8 @@ public partial class MainWindow
     private void UpdateAnnotationKey()
     {
         annotationDiagramSourceVersion = sourceAnnotationVersion;
-        AnnotationKey = method is { } entry ? BuildAnnotationKey(SourceTitle.Text, entry, mermaid) : null;
+        AnnotationKey = method is { } entry && sourceReview is { } review
+            ? RuntimeAnnotationKey(review.Loaded, SourceTitle.Text, entry, mermaid) : null;
     }
 
     private static string? BuildAnnotationKey(string title, Flow.Analysis.MethodEntry entry, string? graph)
@@ -185,6 +186,11 @@ public partial class MainWindow
     {
         if (key != AnnotationKey || annotationFiles is not { } files || sourceReview is not { } review || method is not { } entry)
             return;
+        var previous = files;
+        var before = annotationHistory.ToDictionary(item => item.Key, item => new NodeAnnotations
+            { Marked = new(item.Value.Marked), GrayRoots = new(item.Value.GrayRoots) });
+        files = files with { State = files.State.CopyForEdit(), Legacy = [.. files.Legacy], Imports = [.. files.Imports] };
+        annotationFiles = files;
         try
         {
             var hash = ArchiveAnnotationFile(files.Store, files.State, path);
@@ -201,19 +207,39 @@ public partial class MainWindow
             var selection = (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction);
             await ReadReviewEntryAsync(review, entry, review.RevisionToken);
             if (closed || !ReferenceEquals(sourceReview, review) || displayed != diagramRevision || revision != annotationRevision) return;
-            if (selection == (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction)
-                && review.Restored.GetValueOrDefault(entry.Id)?.Imported.GetValueOrDefault(hash) is { } restored)
-                ApplyRestoredView(restored);
-            SaveFileState();
+            var restored = selection == (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction)
+                ? review.Restored.GetValueOrDefault(entry.Id)?.Imported.GetValueOrDefault(hash) : null;
+            if (fileStatePath is not null && !CommitFileState(restored))
+            {
+                annotationFiles = previous;
+                annotationHistory.Clear();
+                foreach (var (diagram, roots) in before) annotationHistory.Add(diagram, roots);
+                review.SavedRecords = null;
+                review.Entries.Clear();
+                review.Restored.Clear();
+                sourceAnnotationGroups.Clear();
+                RefreshSourceAnnotations();
+                InvalidateUnannotatedEntry(key);
+                ShowAnnotations();
+                SetStatus("注釈を確定できません。元の記録を保持しました。保存先を確認して、もう一度読み込んでください。", true);
+                return;
+            }
+            if (restored is not null) ApplyRestoredView(restored);
             var results = (annotationFiles?.State ?? files.State).Receipts.Values.Where(item => item.OriginalHash == hash)
                 .GroupBy(item => item.Disposition).Select(group => $"{DispositionLabel(group.Key)} {group.Count()}");
-            SetStatus("注釈の読込結果　" + string.Join(" / ", results));
+            SetStatus("注釈の読込結果　" + string.Join(" / ", results.DefaultIfEmpty("明示根・選択の記録なし")));
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (StorageError(error))
         {
-            SaveFileState();
+            if (!closed && ReferenceEquals(sourceReview, review)) SaveFileState();
             SetStatus("注釈の JSON を読み込めません。ファイルを確認してください。", attention: true);
+        }
+        catch (Exception error)
+        {
+            System.Diagnostics.Trace.TraceWarning("Annotation import could not resolve the diagram: {0}", error.GetType().Name);
+            if (!closed && ReferenceEquals(sourceReview, review))
+                SetStatus("解析が完了しなかったため、注釈の読込を保留しました。もう一度お試しください。", true);
         }
     }
 }

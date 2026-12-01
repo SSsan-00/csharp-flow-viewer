@@ -17,9 +17,26 @@ public partial class MainWindow
     private sealed record RestoredView(string? Node, PreviewViewport? Viewport);
     private sealed record Projection(PreparedAnnotationDiagram Current, List<CandidateDecision> Decisions,
         RestoredView? View, IReadOnlyList<LegacyAnnotationReview> LegacyReviews,
-        Dictionary<string, RestoredView> ImportedViews);
+        Dictionary<string, RestoredView> ImportedViews, bool ReplayFailed);
     private sealed record SavedRecords(ILookup<AnnotationOwner, KeyValuePair<string, AnchoredDiagramState>> Local,
         ILookup<AnnotationOwner, ImportedDiagram> Imported, LegacyAnnotationRecord[] Legacy);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<MethodEntry>,
+        HashSet<(string Signature, int Offset)>> ambiguousLegacyEntries = new();
+
+    private static bool AmbiguousLegacyOwner(LoadedSource loaded, MethodEntry entry) =>
+        ambiguousLegacyEntries.GetValue(loaded.Entries, entries => entries.GroupBy(item => (item.Signature, item.Source.Offset))
+            .Where(group => group.Skip(1).Any()).Select(group => group.Key).ToHashSet())
+        .Contains((entry.Signature, entry.Source.Offset));
+
+    private static string? RuntimeAnnotationKey(LoadedSource loaded, string title, MethodEntry entry, string? mermaid)
+    {
+        var raw = BuildAnnotationKey(title, entry, mermaid);
+        // Generated entries may have the complete v1 key in common. Their live roots must still
+        // belong to separate diagrams. This transient discriminator is never used as an anchor.
+        return raw is not null && AmbiguousLegacyOwner(loaded, entry)
+            ? FileViewState.Key("runtime-diagram.v1", raw, entry.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            : raw;
+    }
 
     private OpenedAnnotations? annotationFiles;
     private PreparedAnnotationDiagram? activeAnchors;
@@ -63,13 +80,13 @@ public partial class MainWindow
     private static OpenedAnnotations OpenAnnotationFiles(string path, FileViewState? fallback = null)
     {
         var store = new AnnotationStateStore(path);
+        // Freeze the input before inspecting a possibly newer or damaged envelope.
+        var original = store.Empty();
+        string? fileHash = File.Exists(path) ? ArchiveAnnotationFile(store, original, path) : null;
         var state = store.Read() ?? store.Empty();
         state = state.CopyForEdit();
-        string? fileHash = null;
-        if (File.Exists(path))
-        {
-            fileHash = ArchiveAnnotationFile(store, state, path);
-        }
+        state.Originals.UnionWith(original.Originals);
+        foreach (var (hash, proof) in original.LegacyProofs) state.LegacyProofs.TryAdd(hash, proof);
         var result = new OpenedAnnotations(store, state, [], [], state.View ?? fallback, state.LegacyViewHash, false);
         var proofHashes = state.LegacyProofs.Values.ToHashSet(StringComparer.Ordinal);
         foreach (var hash in state.Originals.Where(hash => !proofHashes.Contains(hash)).Order(StringComparer.Ordinal))
@@ -183,6 +200,8 @@ public partial class MainWindow
         var current = PrepareAnchors(scope, owner, loaded, flow, key);
         var decisions = new List<CandidateDecision>();
         var localKey = LocalRecordId(current);
+        var ambiguousLegacy = AmbiguousLegacyOwner(loaded, entry);
+        var legacyKey = ambiguousLegacy ? BuildAnnotationKey(title, entry, flow.Mermaid)! : key;
         RestoredView? view = null;
         var importedViews = new Dictionary<string, RestoredView>();
         void AddAnchored(string? hash, string recordId, AnchoredDiagramState saved)
@@ -198,24 +217,40 @@ public partial class MainWindow
         }
         foreach (var (id, saved) in records.Local[owner]) AddAnchored(null, id, saved);
         foreach (var imported in records.Imported[owner]) AddAnchored(imported.Hash, imported.Hash, imported.State);
-        foreach (var old in records.Legacy.Where(item => item.Diagram == key))
+        foreach (var old in records.Legacy.Where(item => item.Diagram == legacyKey))
         {
-            decisions.AddRange(ExactLegacyDecisions(old, flow.Graph).Select(item => new CandidateDecision(old.OriginalHash, key, item, false)));
-            if (old.OriginalHash == files.LegacyViewHash && files.LegacyView?.Diagram == key)
+            var identified = !ambiguousLegacy || old.Proof?.Verifies(old.OriginalHash, legacyKey, scope, owner) == true;
+            decisions.AddRange(ExactLegacyDecisions(old, flow.Graph).Select(item => new CandidateDecision(old.OriginalHash, legacyKey,
+                identified ? item : item with { Disposition = AnnotationDisposition.Ambiguous, NewId = null }, false)));
+            if (identified && old.OriginalHash == files.LegacyViewHash && files.LegacyView?.Diagram == legacyKey)
                 view = new(old.Selected, files.LegacyView.Viewport is { IsValid: true } viewport ? viewport : null);
             if (old.Selected is { } selected)
-                decisions.Add(new(old.OriginalHash, key, flow.Graph.Nodes.Any(node => node.Id == selected)
+                decisions.Add(new(old.OriginalHash, legacyKey, !identified
+                    ? new(selected, AnnotationRootKind.Selection, AnnotationDisposition.Ambiguous, null)
+                    : flow.Graph.Nodes.Any(node => node.Id == selected)
                     ? new(selected, AnnotationRootKind.Selection, AnnotationDisposition.Applied, selected)
                     : new(selected, AnnotationRootKind.Selection, AnnotationDisposition.Invalid, null), false));
         }
         IReadOnlyList<LegacyAnnotationReview> reviews = [];
-        var changed = records.Legacy.Where(item => item.Diagram != key).ToArray();
+        var replayFailed = false;
+        var changed = records.Legacy.Where(item => item.Diagram != legacyKey && (!ambiguousLegacy ||
+            item.Proof?.Verifies(item.OriginalHash, item.Diagram, scope, owner) == true)).ToArray();
         if (changed.Length > 0 && !string.IsNullOrEmpty(owner.Origin))
         {
             using var measure = FlowTiming.Log.Measure("annotation-migration-replay");
-            reviews = Pre63AnnotationRescue.Reconstruct(current, scope, owner, loaded.Text, title, entry,
-                () => loaded.CSharp?.Analyze(entry.Id, token, exclusions) ?? loaded.Razor?.Analyze(entry.Id, token)
-                    ?? loaded.JavaScript!.Analyze(entry.Id, token), changed, token);
+            try
+            {
+                reviews = Pre63AnnotationRescue.Reconstruct(current, scope, owner, loaded.Text, title, entry,
+                    () => loaded.CSharp?.Analyze(entry.Id, token, exclusions) ?? loaded.Razor?.Analyze(entry.Id, token)
+                        ?? loaded.JavaScript!.Analyze(entry.Id, token), changed, token);
+            }
+            catch (Exception error) when (error is InvalidOperationException or ArgumentException or ProjectLoadException)
+            {
+                // The displayed graph and exact records remain usable if old projection fails.
+                // A request to review legacy candidates can retry from the archived source.
+                System.Diagnostics.Trace.TraceWarning("Historical diagram reconstruction failed: {0}", error.GetType().Name);
+                replayFailed = true;
+            }
             foreach (var review in reviews)
             {
                 decisions.AddRange(review.Match.Decisions.Select(item => new CandidateDecision(review.OriginalHash, review.OldKey, item, false)));
@@ -223,7 +258,7 @@ public partial class MainWindow
                     view = new(review.HasHistoricalProof ? review.Match.Selected : null, null);
             }
         }
-        return new(current, decisions, view, reviews, importedViews);
+        return new(current, decisions, view, reviews, importedViews, replayFailed);
     }
 
     private static string ExactTargetKey(string key, string id) => FileViewState.Key("edit.exact.v1", key, id);
@@ -279,12 +314,20 @@ public partial class MainWindow
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         var addedLegacy = false;
         var localOutcomes = new Dictionary<string, int>();
+        var restoredView = projection.View;
         foreach (var candidate in projection.Decisions.OrderByDescending(item => item.Current))
         {
             var (original, from, decision, authoritative) = candidate;
             var (oldId, kind, disposition, id) = decision;
             var receiptKey = original is null ? null : MigrationReceipt.Key(original, from, oldId, kind.ToString());
             var stable = id is null ? null : current.TargetKey(id);
+            var binding = id is null ? null : stable ?? FileViewState.Key("legacy-exact-target.v1", localId, id);
+            var prior = receiptKey is null ? null : files.State.Receipts.GetValueOrDefault(receiptKey);
+            if (original is not null && prior is not null && !prior.PermitsTarget(binding, current.Scope.Complete)
+                && disposition == AnnotationDisposition.Applied) disposition = AnnotationDisposition.InputMismatch;
+            if (original == files.LegacyViewHash && kind == AnnotationRootKind.Selection
+                && original is not null && disposition != AnnotationDisposition.Applied)
+                restoredView = new(null, null);
             if (id is not null && kind != AnnotationRootKind.Selection && disposition == AnnotationDisposition.Applied)
             {
                 bool explicitEdit = files.State.EditedTargets.Contains(ExactTargetKey(key, id))
@@ -293,10 +336,11 @@ public partial class MainWindow
                 bool conflicts = conflicting.Contains(id) || (!authoritative && local.Contains(id))
                     || kind == AnnotationRootKind.Gray && roots.Marked.Contains(id)
                     || kind == AnnotationRootKind.Mark && roots.GrayRoots.Contains(id);
-                bool alreadyAccepted = receiptKey is not null && files.State.Receipts.TryGetValue(receiptKey, out var receipt)
-                    && receipt.Disposition is "Manual" or "Applied" && receipt.Target == stable;
-                if (alreadyAccepted && local.Contains(id) && !explicitEdit) continue;
-                if (cleared || conflicts || original is not null && explicitEdit)
+                bool represented = binding is not null && prior?.AppliedTarget == binding && local.Contains(id)
+                    && (kind == AnnotationRootKind.Mark ? roots.Marked : roots.GrayRoots).Contains(id);
+                if (represented && !explicitEdit)
+                    disposition = AnnotationDisposition.Applied;
+                else if (cleared || conflicts || original is not null && explicitEdit)
                     disposition = AnnotationDisposition.Conflict;
                 else
                 {
@@ -306,8 +350,9 @@ public partial class MainWindow
             }
             if (original is not null && receiptKey is not null && !string.IsNullOrEmpty(oldId))
             {
-                if (!files.State.Receipts.TryGetValue(receiptKey, out var old) || old.Disposition != "Manual")
-                    files.State.Receipts[receiptKey] = new(original, from, oldId, kind.ToString(), disposition.ToString(), stable);
+                if (prior?.Disposition != "Manual")
+                    files.State.Receipts[receiptKey] = new(original, from, oldId, kind.ToString(), disposition.ToString(), stable)
+                    { AppliedTarget = prior?.AppliedTarget ?? (disposition == AnnotationDisposition.Applied ? binding : null) };
             }
             else if (original is null) localOutcomes[disposition.ToString()] = localOutcomes.GetValueOrDefault(disposition.ToString()) + 1;
         }
@@ -317,7 +362,7 @@ public partial class MainWindow
             var previous = files.State.Diagrams.GetValueOrDefault(localId);
             files.State.Diagrams[localId] = CaptureAnchors(current, roots, previous?.Selected, previous?.Viewport);
         }
-        review.Restored[entry.Id] = new(projection.View, projection.LegacyReviews, projection.ImportedViews, localOutcomes);
+        review.Restored[entry.Id] = new(restoredView, projection.LegacyReviews, projection.ImportedViews, localOutcomes, projection.ReplayFailed);
         if (annotationDiagramSourceVersion == sourceAnnotationVersion && method?.Id == entry.Id && AnnotationKey == key)
         {
             activeAnchors = current;
@@ -333,7 +378,7 @@ public partial class MainWindow
     }
 
     private sealed record ProjectedEntry(RestoredView? View, IReadOnlyList<LegacyAnnotationReview> Legacy,
-        Dictionary<string, RestoredView> Imported, Dictionary<string, int> LocalOutcomes);
+        Dictionary<string, RestoredView> Imported, Dictionary<string, int> LocalOutcomes, bool ReplayFailed);
 
     private void ShowMigrationReport(object sender, System.Windows.RoutedEventArgs args)
     {
@@ -396,6 +441,11 @@ public partial class MainWindow
         var displayed = diagramRevision;
         var caret = Editor.CaretOffset;
         var selection = selectedNode;
+        if (review.Restored.GetValueOrDefault(entry.Id)?.ReplayFailed == true)
+        {
+            review.Restored.Remove(entry.Id);
+            review.Entries.Remove(entry.Id);
+        }
         await ReadReviewEntryAsync(review, entry, review.RevisionToken);
         if (closed || revision != annotationRevision || displayed != diagramRevision || !ReferenceEquals(sourceReview, review)
             || caret != Editor.CaretOffset || selectedNode != selection || !review.Restored.TryGetValue(entry.Id, out var result)) return null;
@@ -407,10 +457,18 @@ public partial class MainWindow
                 && roots?.Marked.Contains(id) != true && roots?.GrayRoots.Contains(id) != true
                 && !files.State.EditedTargets.Contains(ExactTargetKey(AnnotationKey, id))
                 && ActiveAnchors()?.TargetKey(id) is { } stable && !files.State.EditedTargets.Contains(stable)
-                && files.State.Receipts.GetValueOrDefault(MigrationReceipt.Key(item.OriginalHash, item.OldKey, d.OldId, d.Kind.ToString()))?.Disposition != "Manual").ToArray();
+                && ManualReceiptAllows(files.State, item.OriginalHash, item.OldKey, d.OldId, d.Kind,
+                    stable, ActiveAnchors()!.Scope.Complete)).ToArray();
             if (eligible.Length > 0) return item with { Match = item.Match with { Decisions = eligible } };
         }
         return result.Legacy.FirstOrDefault(item => item.Evidence == LegacyEvidenceStatus.Mismatch);
+    }
+
+    private static bool ManualReceiptAllows(PersistedAnnotationState state, string hash, string diagram,
+        string id, AnnotationRootKind kind, string stable, bool complete)
+    {
+        var receipt = state.Receipts.GetValueOrDefault(MigrationReceipt.Key(hash, diagram, id, kind.ToString()));
+        return receipt is null || receipt.Disposition != "Manual" && receipt.PermitsTarget(stable, complete);
     }
 
     private bool AcceptLegacyRoot(string originalHash, string diagramKey, string oldId, AnnotationRootKind kind, string newId, string reason)
@@ -421,14 +479,24 @@ public partial class MainWindow
         var receipt = MigrationReceipt.Key(originalHash,diagramKey,oldId,kind.ToString());
         var roots = annotationHistory.GetValueOrDefault(key) ?? new();
         if (stable is null || files.State.EditedTargets.Contains(stable) || files.State.EditedTargets.Contains(ExactTargetKey(key,newId))
-            || roots.Marked.Contains(newId) || roots.GrayRoots.Contains(newId) || files.State.Receipts.GetValueOrDefault(receipt)?.Disposition == "Manual") return false;
-        (kind == AnnotationRootKind.Mark ? roots.Marked : roots.GrayRoots).Add(newId);
-        annotationHistory[key] = roots;
+            || roots.Marked.Contains(newId) || roots.GrayRoots.Contains(newId)
+            || !ManualReceiptAllows(files.State, originalHash, diagramKey, oldId, kind, stable, current.Scope.Complete)) return false;
+        var pendingRoots = new NodeAnnotations { Marked = new(roots.Marked), GrayRoots = new(roots.GrayRoots) };
+        (kind == AnnotationRootKind.Mark ? pendingRoots.Marked : pendingRoots.GrayRoots).Add(newId);
+        annotationHistory[key] = pendingRoots;
+        var staged = files with { State = files.State.CopyForEdit() };
+        annotationFiles = staged;
         RecordEdit(key, newId, clear: false);
-        files.State.Receipts[receipt] = new(originalHash,diagramKey,oldId,kind.ToString(),reason,stable);
+        staged.State.Receipts[receipt] = new(originalHash,diagramKey,oldId,kind.ToString(),reason,stable) { AppliedTarget = stable };
+        if (!SaveFileState())
+        {
+            annotationFiles = files;
+            annotationHistory[key] = roots;
+            SetStatus("旧注釈の判断を保存できません。保存先を確認して、もう一度お試しください。", true);
+            return false;
+        }
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
-        SaveFileState();
         return true;
     }
 }

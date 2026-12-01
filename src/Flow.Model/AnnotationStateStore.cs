@@ -8,6 +8,10 @@ namespace Flow.Model;
 public sealed record MigrationReceipt(string OriginalHash, string Diagram, string Node, string Kind,
     string Disposition, string? Target)
 {
+    public string? AppliedTarget { get; init; }
+    public bool PermitsTarget(string? target, bool complete) =>
+        AppliedTarget is null || complete && target == AppliedTarget;
+
     public static string Key(string originalHash, string diagram, string node, string kind) =>
         FileViewState.Key("migration-receipt-v1", originalHash, diagram, node, kind);
 }
@@ -77,7 +81,7 @@ public sealed class AnnotationStateStore
             throw new IOException("The annotation state belongs to another file.");
         Validate(state);
         Directory.CreateDirectory(directory);
-        using var writer = AcquireWriter(StatePath);
+        using var writer = AcquireWriter(StatePath + ".lock");
         string? previous;
         try
         {
@@ -131,7 +135,9 @@ public sealed class AnnotationStateStore
         if (string.Equals(fullPath, legacyPath, StringComparison.OrdinalIgnoreCase)
             || fullPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Choose an export destination outside the saved annotation state.");
-        using var writer = AcquireWriter(fullPath);
+        // The selected export directory can contain unrelated user files, including "<name>.lock".
+        var locks = Directory.CreateDirectory(Path.Combine(directory, "export-locks"));
+        using var writer = AcquireWriter(Path.Combine(locks.FullName, FileViewState.Key(fullPath.ToUpperInvariant())));
         var overwrite = File.Exists(fullPath);
         if (overwrite)
         {
@@ -172,8 +178,8 @@ public sealed class AnnotationStateStore
                 throw new JsonException("Invalid annotation migration receipt.");
     }
 
-    private static FileStream AcquireWriter(string path) => new(path + ".lock",
-        FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+    private static FileStream AcquireWriter(string lockPath) => new(lockPath,
+        FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
 
     private void VerifyOriginal(string hash)
     {

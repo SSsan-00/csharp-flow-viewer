@@ -45,9 +45,11 @@ public partial class MainWindow
         }
     }
 
-    private void SaveFileState()
+    private bool SaveFileState() => CommitFileState(null);
+
+    private bool CommitFileState(RestoredView? importedView)
     {
-        if (fileStatePath is null || !HasSource || annotationFiles is not { } files) return;
+        if (fileStatePath is null || !HasSource || annotationFiles is not { } files) return false;
         try
         {
             var next = files.State.CopyForEdit();
@@ -63,7 +65,8 @@ public partial class MainWindow
                 active = LocalRecordId(current);
                 legacyView = null;
                 next.Diagrams[active] = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(),
-                    selectedNode?.Id, CompatibleViewport());
+                    importedView is null ? selectedNode?.Id : importedView.Node,
+                    importedView is null ? CompatibleViewport() : importedView.Viewport);
             }
             if (method is null) (active, legacyView) = (null, null);
             if (next.ActiveDiagram is { } previous && previous != active && next.Diagrams[previous] is
@@ -72,10 +75,12 @@ public partial class MainWindow
             using var timing = FlowTiming.Log.Measure("annotation-migration-save");
             var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view, LegacyViewHash = legacyView });
             annotationFiles = files with { State = committed, LegacyViewHash = legacyView };
+            return true;
         }
         catch (Exception error) when (StorageError(error))
         {
             SetStatus("ファイルの表示状態を保存できません。", attention: true);
+            return false;
         }
     }
 
@@ -112,7 +117,7 @@ public partial class MainWindow
         if (AnnotationKey is not { } key) return;
         if (annotationFiles is { } files && (files.State.ActiveDiagram is not null || files.LegacyViewHash is not null))
             RestoreAnchoredViewAsync();
-        else if (state.Diagram == key && annotationFiles?.State.View is null)
+        else if (project is null && state.Diagram == key && annotationFiles?.State.View is null)
         {
             viewport = state.Viewport is { IsValid: true } saved ? saved : null;
             if (state.Node is { } id && nodes.TryGetValue(id, out var node))
@@ -140,6 +145,13 @@ public partial class MainWindow
         if (restored?.Node is { } id && nodes.TryGetValue(id, out var node))
         {
             SelectNode(node, navigateSource: false);
+            selectingFromSource = true;
+            try
+            {
+                NodesBox.SelectedItem = node;
+                if (showList) NodesBox.ScrollIntoView(node);
+            }
+            finally { selectingFromSource = false; }
             pendingNodeCenter = viewport is null;
         }
         else fitAfterRender = viewport is null;

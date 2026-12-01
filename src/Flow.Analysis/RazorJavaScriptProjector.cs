@@ -502,7 +502,7 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
         var id = nodePrefix + nextId++;
         var navigation = owner.ResolveNavigationTarget(target);
         nodes.Add(new FlowNode(id, kind, label, source ?? (node is null ? entry.Entry.Source : owner.Range(entry.Unit, node)),
-            TargetMethod: navigation.Method, TargetFilePath: navigation.Path));
+            TargetMethod: navigation.Method, TargetFilePath: navigation.Path) { SyntaxRole = node?.Type.ToString() });
         return id;
     }
 
