@@ -15,9 +15,10 @@ public partial class MainWindow
         string? LegacyViewHash, bool Unreadable, FileViewState? LegacyView = null);
     private sealed record CandidateDecision(string? Original, string Diagram, AnnotationDecision Decision, bool Current);
     private sealed record RestoredView(string? Node, PreviewViewport? Viewport);
+    private sealed record HeldLocalRecord(AnchoredDiagramState Original, AnchoredDiagramState Held);
     private sealed record Projection(PreparedAnnotationDiagram Current, List<CandidateDecision> Decisions,
         RestoredView? View, IReadOnlyList<LegacyAnnotationReview> LegacyReviews,
-        Dictionary<string, RestoredView> ImportedViews, bool ReplayFailed);
+        Dictionary<string, RestoredView> ImportedViews, bool ReplayFailed, HeldLocalRecord? LocalHold, RestoredView? LocalView);
     private sealed record SavedRecords(ILookup<AnnotationOwner, KeyValuePair<string, AnchoredDiagramState>> Local,
         ILookup<AnnotationOwner, ImportedDiagram> Imported, LegacyAnnotationRecord[] Legacy);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<MethodEntry>,
@@ -205,11 +206,18 @@ public partial class MainWindow
         var legacyKey = ambiguousLegacy ? BuildAnnotationKey(title, entry, flow.Mermaid)! : key;
         RestoredView? view = null;
         var importedViews = new Dictionary<string, RestoredView>();
+        HeldLocalRecord? localHold = null;
+        RestoredView? localView = null;
         void AddAnchored(string? hash, string recordId, AnchoredDiagramState saved)
         {
             if (saved.Owner != owner) return;
             using var measure = FlowTiming.Log.Measure("annotation-migration-match");
             var match = AnnotationMatcher.Match(saved, current, token);
+            if (hash is null && recordId == localKey)
+            {
+                localView = new(match.Selected, match.Viewport);
+                if (HeldAnnotationEvidence.From(saved, match) is { } held) localHold = new(saved, held);
+            }
             decisions.AddRange(match.Decisions.Select(item => new CandidateDecision(hash, recordId, item, hash is null && recordId == localKey)));
             if (hash is null && recordId == files.State.ActiveDiagram)
                 view = new(match.Selected, match.Viewport);
@@ -261,11 +269,12 @@ public partial class MainWindow
                     view = new(review.HasHistoricalProof ? review.Match.Selected : null, null);
             }
         }
-        return new(current, decisions, view, reviews, importedViews, replayFailed);
+        return new(current, decisions, view, reviews, importedViews, replayFailed, localHold, localView);
     }
 
     private static string ExactTargetKey(string key, string id) => FileViewState.Key("edit.exact.v1", key, id);
     private static string ClearedTargetKey(string stableKey) => FileViewState.Key("cleared.v2", stableKey);
+    private static string LocalClearKey(string recordId, string node) => FileViewState.Key("local-clear.v2", recordId, node);
 
     private static SavedRecords Records(SourceReview review, OpenedAnnotations files) => review.SavedRecords ??= new(
         files.State.Diagrams.Where(item => item.Value.Owner is not null).ToLookup(item => item.Value.Owner),
@@ -297,7 +306,11 @@ public partial class MainWindow
     {
         if (annotationFiles?.State.EditedTargets is not { } edited) return;
         edited.Add(ExactTargetKey(key, id));
-        if (ActiveAnchors()?.TargetKey(id) is not { } stable) return;
+        if (ActiveAnchors() is not { } current) return;
+        var rawClear = LocalClearKey(LocalRecordId(current), id);
+        if (clear) edited.Add(rawClear);
+        else edited.Remove(rawClear);
+        if (current.TargetKey(id) is not { } stable) return;
         edited.Add(stable);
         if (clear) edited.Add(ClearedTargetKey(stable));
         else edited.Remove(ClearedTargetKey(stable));
@@ -335,7 +348,8 @@ public partial class MainWindow
             {
                 bool explicitEdit = files.State.EditedTargets.Contains(ExactTargetKey(key, id))
                     || stable is not null && files.State.EditedTargets.Contains(stable);
-                bool cleared = stable is not null && files.State.EditedTargets.Contains(ClearedTargetKey(stable));
+                bool cleared = files.State.EditedTargets.Contains(LocalClearKey(localId, id))
+                    || stable is not null && files.State.EditedTargets.Contains(ClearedTargetKey(stable));
                 bool conflicts = conflicting.Contains(id) || (!authoritative && local.Contains(id))
                     || kind == AnnotationRootKind.Gray && roots.Marked.Contains(id)
                     || kind == AnnotationRootKind.Mark && roots.GrayRoots.Contains(id);
@@ -362,10 +376,12 @@ public partial class MainWindow
         if (roots.Marked.Count != 0 || roots.GrayRoots.Count != 0) annotationHistory[key] = roots;
         if (addedLegacy && current.Scope.Complete)
         {
-            var previous = files.State.Diagrams.GetValueOrDefault(localId);
-            files.State.Diagrams[localId] = CaptureAnchors(current, roots, previous?.Selected, previous?.Viewport);
+            var view = projection.LocalView ?? restoredView;
+            ReplaceLocalDiagram(files.State, localId, CaptureAnchors(current, roots, view?.Node, view?.Viewport), projection.LocalHold);
         }
-        review.Restored[entry.Id] = new(restoredView, projection.LegacyReviews, projection.ImportedViews, localOutcomes, projection.ReplayFailed);
+        if (files.State.ActiveDiagram == localId && projection.LocalView?.Viewport is not null)
+            review.CompatibleViewportRecord = localId;
+        review.Restored[entry.Id] = new(restoredView, projection.LegacyReviews, projection.ImportedViews, localOutcomes, projection.ReplayFailed, projection.LocalHold);
         if (annotationDiagramSourceVersion == sourceAnnotationVersion && method?.Id == entry.Id && AnnotationKey == key)
         {
             activeAnchors = current;
@@ -380,8 +396,29 @@ public partial class MainWindow
         return AnnotationMatcher.Capture(current, roots, selected, viewport);
     }
 
+    private static void ReplaceLocalDiagram(PersistedAnnotationState state, string id, AnchoredDiagramState replacement,
+        HeldLocalRecord? pending)
+    {
+        if (state.Diagrams.TryGetValue(id, out var previous))
+        {
+            var held = ReferenceEquals(pending?.Original, previous) ? pending!.Held : null;
+            if (held is null && (previous.Scope != replacement.Scope || previous.Owner != replacement.Owner
+                || previous.Projection != replacement.Projection || previous.AnchorVersion != replacement.AnchorVersion
+                || previous.Fingerprint != replacement.Fingerprint))
+                held = previous;
+            if (held is not null)
+            {
+                if (ReferenceEquals(held, previous) && replacement is { Marked.Length: 0, GrayRoots.Length: 0,
+                    Selected: null, Viewport: null }) return;
+                state.Diagrams.TryAdd(HeldAnnotationEvidence.Key(held), held);
+            }
+        }
+        state.Diagrams[id] = replacement;
+    }
+
     private sealed record ProjectedEntry(RestoredView? View, IReadOnlyList<LegacyAnnotationReview> Legacy,
-        Dictionary<string, RestoredView> Imported, Dictionary<string, int> LocalOutcomes, bool ReplayFailed);
+        Dictionary<string, RestoredView> Imported, Dictionary<string, int> LocalOutcomes, bool ReplayFailed,
+        HeldLocalRecord? LocalHold);
 
     private void ShowMigrationReport(object sender, System.Windows.RoutedEventArgs args)
     {

@@ -56,6 +56,7 @@ public partial class MainWindow
             var view = CaptureFileState() with { Annotations = [], Node = null, Viewport = null };
             var active = next.ActiveDiagram;
             var legacyView = files.LegacyViewHash;
+            var savedViewport = false;
             // If a close or reload races with restore, keep the committed anchor selection
             // and roots. An explicit edit materializes the current entry before it is saved.
             if (method is { } entry && AnnotationKey is { } key && sourceReview is { } review
@@ -64,17 +65,21 @@ public partial class MainWindow
             {
                 active = LocalRecordId(current);
                 legacyView = null;
-                next.Diagrams[active] = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(),
+                var capture = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(),
                     importedView is null ? selectedNode?.Id : importedView.Node,
                     importedView is null ? CompatibleViewport() : importedView.Viewport);
+                ReplaceLocalDiagram(next, active, capture, review.Restored.GetValueOrDefault(entry.Id)?.LocalHold);
+                savedViewport = current.Scope.Complete && !capture.Partial && capture.Viewport is not null;
             }
             if (method is null) (active, legacyView) = (null, null);
             if (next.ActiveDiagram is { } previous && previous != active && next.Diagrams[previous] is
-                { Marked.Length: 0, GrayRoots.Length: 0, Selected: null })
+                { Marked.Length: 0, GrayRoots.Length: 0, Selected: null } old
+                && (old.Viewport is null || previous == sourceReview?.CompatibleViewportRecord))
                 next.Diagrams.Remove(previous);
             using var timing = FlowTiming.Log.Measure("annotation-migration-save");
             var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view, LegacyViewHash = legacyView });
             annotationFiles = files with { State = committed, LegacyViewHash = legacyView };
+            if (savedViewport && sourceReview is { } showing) showing.CompatibleViewportRecord = active;
             return true;
         }
         catch (Exception error) when (StorageError(error))
