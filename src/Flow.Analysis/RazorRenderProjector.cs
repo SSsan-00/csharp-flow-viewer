@@ -306,7 +306,9 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                     document.ProjectJavaScript(range.Start, Math.Min(range.Length, MaxGeneratedScriptLength)), source,
                     remaining, token, document, unfoldMixedLoop, hasIterationLineBreak, allowConditionalData)
                 : javaScript.AnalyzeGeneratedBranch(start, document.Html.Substring(range.Start, range.Length), source,
-                    remaining, token, hasIterationLineBreak: hasIterationLineBreak, splitPrefix: splitPrefix);
+                    remaining, token, hasIterationLineBreak: hasIterationLineBreak, splitPrefix: splitPrefix,
+                    hasTrailingOutputLineBreak: !pre63 && !splitPrefix
+                        && document.HasRenderedLineBreak(range.End, span.End));
             if (branch is null || branch.IsUncertain || branch.ClientFlow is { IsPartial: true }
                 || branch.ClientFlow?.Nodes.Count > remaining)
                 IncompleteAnnotationEvidence = true;

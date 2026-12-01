@@ -1,0 +1,30 @@
+@page
+@model Flow.RenderOracle.OracleModel
+@{ Layout = null; }
+<!doctype html>
+<html><body>
+<script>
+window.trace = [];
+/*def:first*/ function first() { window.trace.push("def:first"); }
+/*def:last*/ function last() { window.trace.push("def:last"); }
+/*def:after*/ function after() { window.trace.push("def:after"); }
+/*def:factory*/ function factory() {
+    window.trace.push("def:factory");
+    return () => window.trace.push("continued");
+}
+function runLines() {
+    @if (Model.ShowActions == true) {
+@:/*site:first*/ first()
+@:/*site:last*/ last()
+    }
+    after();
+}
+function runContinuedLines() {
+    @if (true == Model.ShowActions) {
+@:/*site:continued-first*/ first()
+@:/*site:continued-factory*/ factory()
+    }
+    (after());
+}
+</script>
+</body></html>

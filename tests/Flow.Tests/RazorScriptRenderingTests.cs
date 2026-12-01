@@ -9,6 +9,54 @@ namespace Flow.Tests;
 public sealed class RazorScriptRenderingTests
 {
     [TestMethod]
+    [DataRow("\n", "", "after();", true, false)]
+    [DataRow("\r\n", "    ", "after();", true, false)]
+    [DataRow("\n", "", "", true, false)]
+    [DataRow("\n", "", "(after());", false, false)]
+    [DataRow("\n", "", "[0];", false, false)]
+    [DataRow("\n", "", "after();", true, true)]
+    public void ConsecutiveRazorLinesRespectJavaScriptStatementBoundaries(string newline, string indent, string tail, bool independent, bool loop)
+    {
+        var guard = loop ? "i < Model.Count" : "Model.Ready";
+        var control = loop ? "@for (var i = 0; " + guard + "; i++)" : "@if (" + guard + ")";
+        var source = $$"""
+            <script>
+            function first() {}
+            function last() { return () => {}; }
+            function after() {}
+            function run() {
+                {{control}} {
+            {{indent}}@:first()
+            {{indent}}@:last()
+                }
+                {{tail}}
+            }
+            </script>
+            """.ReplaceLineEndings(newline);
+        var page = new RazorSourceFile(source, Path.GetFullPath("LineOutput.cshtml"));
+        var graph = Analyze(page, "run");
+        var generated = Next(graph, Condition(graph, guard), "True");
+        if (!independent)
+        {
+            Assert.AreEqual("生成JS（未確定）", generated.Label);
+            Assert.DoesNotContain(edge => edge.From == generated.Id && edge.Label == "生成JS（候補）", graph.Edges);
+            return;
+        }
+        Assert.AreEqual("生成JS", generated.Label);
+        var first = Next(graph, generated, "生成JS（候補）");
+        var last = Next(graph, first);
+        Assert.AreEqual("JS断片の終了", Next(graph, last).Label);
+        foreach (var (node, name, line) in new[] { (first, "first", 7), (last, "last", 8) })
+        {
+            Assert.IsNotNull(node.Source);
+            Assert.AreEqual(name + "()", Slice(source, node.Source));
+            Assert.AreEqual(source.IndexOf("@:" + name, StringComparison.Ordinal) + 2, node.Source.Offset);
+            Assert.AreEqual(line, node.Source.Line);
+            Assert.AreEqual(page.Entries.Single(entry => entry.Name == name).Id, node.TargetMethod);
+        }
+    }
+
+    [TestMethod]
     [DataRow("<text>result = load();</text>")]
     [DataRow("@:result = load();")]
     public void CompleteGeneratedCallsHaveNodesAndDefinitionJumpsWithoutAClientCondition(string emitted)
