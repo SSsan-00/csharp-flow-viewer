@@ -249,7 +249,13 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                     next = Visit(statement, next, breakTo, continueTo, slot);
                     end = child.Start;
                 }
-                next = SplitOutput(TextSpan.FromBounds(interior.Start, end), next, prefix: true);
+                var prefixSpan = TextSpan.FromBounds(interior.Start, end);
+                var continuation = next;
+                next = SplitOutput(prefixSpan, next, prefix: true);
+                if (!pre63 && allowConditionalData && next != continuation
+                    && statements is [IfStatementSyntax { Else: null }]
+                    && interior.Length <= MaxGeneratedScriptLength && outputNodes < MaxOutputNodes)
+                    AddNestedConditionalCandidate(interior, next, scriptSlot);
             }
         }
         else next = Visit(body, next, breakTo, continueTo, scriptSlot);
@@ -272,6 +278,22 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             IncompleteAnnotationEvidence |= skippedOutput;
             return continuation;
         }
+    }
+
+    private void AddNestedConditionalCandidate(TextSpan interior, string anchor, int scriptSlot)
+    {
+        if (!scripts.Any(script => script.Source.Offset <= interior.Start
+            && interior.End <= script.Source.Offset + script.Source.Length)) return;
+        var projection = document.ProjectScript(interior.Start, interior.Length, isModule: false, token);
+        if (projection.RenderingSlots is not { Count: 1 } slots) return;
+        var remaining = MaxOutputNodes - outputNodes;
+        var branch = javaScript.AnalyzeGeneratedBranch(scriptSlot, projection.Text, projection.Source,
+            remaining, token, document, allowConditionalData: true, renderingSlots: slots);
+        if (branch?.ClientFlow is not { IsPartial: false } graph || graph.Nodes.Count > remaining) return;
+
+        // The Razor slot is a boundary, not evidence that its output executes or preserves bindings.
+        IncompleteAnnotationEvidence = true;
+        AddClientAlternative(anchor, graph, new GeneratedSource(scriptSlot, interior.Start, interior.Length));
     }
 
     private bool IsOnlyOutput(StatementSyntax statement, TextSpan interior)

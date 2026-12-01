@@ -91,6 +91,83 @@ public sealed class RazorGeneratedIfTests
         Assert.IsTrue(graph.IsPartial);
     }
 
+    [TestMethod]
+    [DataRow("\n")]
+    [DataRow("\r\n")]
+    public void NestedLineOutputShowsTheQuotedClientConditionAroundAnOpaqueRazorBlock(string newline)
+    {
+        var source = """
+            <script>
+            function before() {}
+            function after() {}
+            function rendered() {}
+            function run() {
+                @if (Model.Ready) {
+            @:if (outer) {
+            @:  if (foo === "@Model.Value") {
+            @:    before();
+                    @if (Model.Extra) {
+            @:    rendered();
+                    }
+            @:    after();
+            @:  }
+            @:}
+                }
+            }
+            </script>
+            """.ReplaceLineEndings(newline);
+        var path = Path.GetFullPath("NestedLineOutput.cshtml");
+        var page = new RazorSourceFile(source, path);
+        var graph = page.Analyze(page.Entries.Single(entry => entry.Name == "run").Id);
+        var server = Assert.ContainsSingle(graph.Nodes.Where(node => node.Label == "Model.Ready"));
+        var candidate = Next(graph, Next(graph, server, "True"), "生成JS（候補）");
+        Assert.AreEqual("outer", candidate.Label);
+        var condition = Next(graph, candidate, "True");
+        const string expression = "foo === \"@Model.Value\"";
+        Assert.AreEqual((NodeKind.Condition, expression), (condition.Kind, condition.Label));
+        Assert.AreEqual(source.IndexOf(expression, StringComparison.Ordinal), condition.Source!.Offset);
+        Assert.AreEqual(expression.Length, condition.Source.Length);
+        Assert.AreEqual(path, condition.Source.FilePath);
+        Assert.AreEqual(8, condition.Source.Line);
+        var before = Next(graph, condition, "True");
+        Assert.AreEqual("before()", before.Label);
+        var boundary = Next(graph, before, null);
+        Assert.AreEqual(NodeKind.Exception, boundary.Kind);
+        Assert.AreEqual(source.IndexOf("if (Model.Extra)", StringComparison.Ordinal),
+            boundary.Source!.Offset);
+        var after = Next(graph, boundary, "続行する場合");
+        Assert.AreEqual("after()", after.Label);
+        Assert.AreEqual(NodeKind.End, Next(graph, condition, "False").Kind);
+        Assert.IsNull(before.TargetMethod);
+        Assert.IsNull(after.TargetMethod);
+        Assert.DoesNotContain(node => node.Label == "rendered()", graph.Nodes);
+        Assert.IsTrue(graph.IsPartial);
+    }
+
+    [TestMethod]
+    [DataRow("foo === \"@Html.Raw(Model.Value)\"")]
+    [DataRow("@Model.Value")]
+    public void NestedRazorBlockDoesNotCertifyAnOpaqueClientCondition(string expression)
+    {
+        var source = $$"""
+            <script>
+            function run() {
+                @if (Model.Ready) {
+            @:if ({{expression}}) {
+                    @if (Model.Extra) {
+            @:        rendered();
+                    }
+            @:}
+                }
+            }
+            </script>
+            """;
+        var page = new RazorSourceFile(source, Path.GetFullPath("OpaqueNestedOutput.cshtml"));
+        var graph = page.Analyze(page.Entries.Single(entry => entry.Name == "run").Id);
+        Assert.DoesNotContain(node => node.Kind == NodeKind.Condition && node.Label == expression, graph.Nodes);
+        Assert.IsTrue(graph.IsPartial);
+    }
+
     private static FlowNode Next(FlowDiagram graph, FlowNode from, string? outcome)
     {
         var edge = Assert.ContainsSingle(graph.Edges.Where(edge => edge.From == from.Id && edge.Label == outcome));
