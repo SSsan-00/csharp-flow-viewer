@@ -44,6 +44,7 @@ internal static class ReviewSmoke
         var methods = Field<ListBox>("MethodsBox");
         var list = Field<ListBox>("NodesBox");
         var label = Field<TextBlock>("SourceReviewLabel");
+        var diagramLabel = Field<TextBlock>("DiagramReviewLabel");
         var status = Field<TextBlock>("StatusText");
         var next = Field<Button>("NextUnannotatedButton");
         var previous = Field<Button>("PreviousUnannotatedButton");
@@ -128,9 +129,48 @@ internal static class ReviewSmoke
         {
             Open(file, original);
             Reviewed();
+            Check(diagramLabel.Visibility == Visibility.Collapsed, "no function count before selecting an entry");
             var warm = Work();
             Switch("Alpha");
             var a = Field<FlowDiagram>("diagram").Nodes.First(node => node.Kind == NodeKind.Call && node.Label.Contains("traceA"));
+            Check(diagramLabel.Visibility == Visibility.Visible && diagramLabel.Text == "確認済み 0/2", "list fallback counts only Alpha's two calls");
+            var lastAlpha = Field<FlowDiagram>("diagram").Nodes.Single(node => node.Label.Contains("traceB"));
+            Annotate(lastAlpha, "mark");
+            Reviewed();
+            Check(diagramLabel.Text == "確認済み 2/2", "explicit and automatic marks count once");
+            Switch("Beta");
+            Check(diagramLabel.Text == "確認済み 0/2" && !label.Text.StartsWith("確認済み 0/"), "Beta is unreviewed independently of file coverage");
+            var alphaId = original.Entries.Single(entry => entry.Name == "Alpha").Id;
+            var betaId = Field<MethodEntry>("method").Id;
+            var (alphaRead, releaseAlpha) = HoldEntry(alphaId);
+            Switch("Alpha");
+            Check(!alphaRead.IsCompleted && diagramLabel.Text == "確認済み 集計中…", "Alpha's count waits without showing the old result");
+            ((IDictionary)Read(Review(), "Entries")!).Remove(betaId);
+            Call("UpdateReviewCoverage", Review());
+            Switch("Beta");
+            Wait(() => diagramLabel.Text == "確認済み 0/2", "Beta can finish while Alpha is held");
+            Check(!alphaRead.IsCompleted && !PendingTask(Work()).IsCompleted, "cold Beta count is independent of a blocked file aggregate");
+            releaseAlpha();
+            Reviewed();
+            Pump();
+            Check(diagramLabel.Text == "確認済み 0/2", "late Alpha count cannot overwrite Beta");
+            Switch("Alpha");
+            Wait(() => diagramLabel.Text == "確認済み 2/2", "Alpha's previous annotations are visible on return");
+            Annotate(lastAlpha, "clear");
+            Reviewed();
+            Check(diagramLabel.Text == "確認済み 0/2", "clearing the mark removes the automatic upstream mark");
+            var importPath = statePath + ".import";
+            try
+            {
+                File.WriteAllText(importPath, JsonSerializer.Serialize(new { Version = 1, Diagram = Key(), Annotations = new NodeAnnotations { GrayRoots = [a.Id] } }));
+                Call("ImportAnnotationsFromFile", Key(), importPath);
+                Reviewed();
+                Check(diagramLabel.Text == "確認済み 2/2", "imported gray root and downstream gray update the function count");
+                Annotate(a, "clear");
+                Reviewed();
+            }
+            finally { File.Delete(importPath); }
+            warm = Work();
             var history = Field<object>("history");
             var itemType = history.GetType().GetGenericArguments()[0];
             var item = Activator.CreateInstance(itemType,
@@ -274,6 +314,7 @@ internal static class ReviewSmoke
             Call("ResetFile", false);
             Open(other, new RazorSourceFile(fixture, other.Path));
             Reviewed();
+            Check(diagramLabel.Visibility == Visibility.Collapsed, "old badge is hidden on file switch");
             Check(oldFileBuild.IsCompleted && !oldFileGate.IsCompleted, "reset releases old aggregate without waiting for a late entry");
             finishOldFile();
             Idle();
@@ -285,6 +326,7 @@ internal static class ReviewSmoke
             Check(Paint().Length > 0 && Field<Dictionary<string, NodeAnnotations>>("annotationHistory").Count == 1,
                 "persisted snapshot restores annotations before opening a diagram");
             Switch("Alpha");
+            Check(diagramLabel.Text == "確認済み 1/2", "reopened function count includes the persisted mark");
             Check(alphaKey.Length == 64 && alphaKey == Key() && saved.Annotations.ContainsKey(alphaKey),
                 "persisted annotation key is byte-for-byte the same after reopening");
 
@@ -299,7 +341,7 @@ internal static class ReviewSmoke
             Call("ResetFile", false);
             var csFile = new ProjectFile(null, "Fixture.cs", file.Path + ".cs");
             var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(
-                "class Fixture { void Alpha() { Beta(); } void Beta() { Alpha(); } }", path: csFile.Path);
+                "class Fixture { void Alpha() { Beta(); } void Beta() { Alpha(); } void Empty() {} }", path: csFile.Path);
             var cs = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("Fixture", [tree],
                 [Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
             var parsed = new SourceFile(cs.GetSemanticModel(tree));
@@ -319,6 +361,18 @@ internal static class ReviewSmoke
             Idle();
             Reviewed();
             Check(label.Text == csLabel && editor.SelectionLength > 0, "pruned C# search also restores complete file coverage on entry recovery");
+            methods.SelectedItem = parsed.Methods.Single(entry => entry.Name == "Empty");
+            Idle();
+            Check(diagramLabel.Text == "確認済み 0/0", "function with only Start/End has no eligible source positions");
+            releaseFailure = FailNextEntryRead(firstMethod.Id);
+            methods.SelectedItem = firstMethod;
+            Idle();
+            Check(diagramLabel.Text == "確認済み 未確定", "failed function read is not shown as zero");
+            // Only the selected-entry read failed; the file-wide revision was never published as incomplete.
+            releaseFailure();
+            Call("UpdateReviewCoverage", Review());
+            Reviewed();
+            Check(diagramLabel.Text == "確認済み 0/1", "successful retry restores the active function count");
         }
         finally
         {

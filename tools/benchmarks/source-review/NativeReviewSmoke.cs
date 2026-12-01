@@ -37,6 +37,7 @@ internal static class NativeReviewSmoke
         var preview = Field<WebView2CompositionControl>("Web");
         var status = Field<TextBlock>("StatusText");
         var label = Field<TextBlock>("SourceReviewLabel");
+        var diagramLabel = Field<TextBlock>("DiagramReviewLabel");
         var methods = Field<ListBox>("MethodsBox");
         try
         {
@@ -49,12 +50,15 @@ internal static class NativeReviewSmoke
             type.GetField("fileStatePath", Member)!.SetValue(window, null);
             methods.SelectedItem = source.Entries.Single(entry => entry.Name == "Beta");
             await Until(() => label.Text.Contains('/') && Field<bool>("rendered") && !Field<bool>("busy"), "Beta diagram rendered");
+            await Until(() => diagramLabel.Visibility == Visibility.Visible && diagramLabel.IsVisible
+                && diagramLabel.Text == "確認済み 0/2", "native diagram header shows the count for Beta only");
             var beta = Field<MethodEntry>("method");
             var reviewed = Field<FlowDiagram>("diagram").Nodes.First(node => node.Kind == NodeKind.Call
                 && node.Label.Contains("traceC", StringComparison.Ordinal));
             Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id = reviewed.Id, action = "mark" }));
             await Until(() => label.Text.Contains('/') && !label.Text.StartsWith("確認済み 0/", StringComparison.Ordinal),
                 "real annotation updated coverage before the jump");
+            await Until(() => diagramLabel.Text == "確認済み 1/2", "marking traceC updated Beta's diagram header");
             editor.Select(0, 0);
             var clickAt = Stopwatch.GetTimestamp();
             Field<Button>("NextUnannotatedButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

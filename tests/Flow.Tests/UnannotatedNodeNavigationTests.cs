@@ -44,6 +44,21 @@ public sealed class UnannotatedNodeNavigationTests
     }
 
     [TestMethod]
+    public void DiagramCountsAreLocalEvenWhenTwoEntriesShareTheSameSourceAction()
+    {
+        var graph = new FlowDiagram(
+            [Node("start", 0, NodeKind.Start), Node("before", 5), Node("checked", 10, label: "Save()"),
+             Node("duplicate", 10, label: "Save()"), Node("hidden", 15), Node("remaining", 20)],
+            [new("start", "before"), new("before", "checked")], []);
+        var first = Snapshot(graph, new NodeAnnotations { Marked = ["checked"], GrayRoots = ["hidden"] });
+        var other = Snapshot(new([Node("alsoSave", 10, label: "Save()")], [], []), null);
+        Assert.AreEqual((3, 4), (first.Reviewed.Count, first.Total));
+        Assert.AreEqual((0, 1), (other.Reviewed.Count, other.Total));
+        Assert.AreEqual(3, UnannotatedNodeNavigation.Summarize([first, other], false, CancellationToken.None).Reviewed);
+        Assert.AreEqual(0, Snapshot(new([Node("start", 0, NodeKind.Start)], [], []), null).Total);
+    }
+
+    [TestMethod]
     public void PartialAndEmptyCoverageDoNotReportAPercentage()
     {
         var graph = new FlowDiagram([Node("check", 10)], [], [], IsPartial: true);

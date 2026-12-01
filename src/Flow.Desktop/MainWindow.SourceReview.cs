@@ -68,6 +68,7 @@ public partial class MainWindow
         var previous = sourceReview;
         sourceReview = null;
         previous?.Cancel();
+        UpdateDiagramReviewCount();
         ShowReviewCoverage("確認済み —", "ソースファイルを開くと確認済みノードの割合を表示します。");
     }
 
@@ -181,6 +182,45 @@ public partial class MainWindow
         RefreshSourceAnnotations();
     }
 
+    private async void UpdateDiagramReviewCount()
+    {
+        if (sourceReview is not { } review || method is not { } active || diagram is not { } graph
+            || annotationDiagramSourceVersion != sourceAnnotationVersion)
+        {
+            DiagramReviewLabel.Visibility = System.Windows.Visibility.Collapsed;
+            return;
+        }
+
+        DiagramReviewLabel.Visibility = System.Windows.Visibility.Visible;
+        if (review.Entries.TryGetValue(active.Id, out var cached))
+        {
+            PublishDiagramReviewCount(cached);
+            return;
+        }
+        DiagramReviewLabel.Text = "確認済み 集計中…";
+        var token = review.RevisionToken;
+        try
+        {
+            // The shared entry producer publishes success, including retries by a different consumer.
+            await ReadReviewEntryAsync(review, active, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            if (!closed && !token.IsCancellationRequested && ReferenceEquals(diagram, graph)
+                && method?.Id == active.Id && ReferenceEquals(sourceReview, review) && !review.Entries.ContainsKey(active.Id))
+                DiagramReviewLabel.Text = "確認済み 未確定";
+            Trace.TraceWarning("Diagram review count unavailable: {0}", error.GetType().Name);
+        }
+    }
+
+    private void PublishDiagramReviewCount(UnannotatedEntry entry)
+    {
+        var sites = entry.Sites;
+        DiagramReviewLabel.Text = entry.Key != AnnotationKey ? "確認済み 未確定"
+            : $"確認済み {sites.Reviewed.Count:N0}/{sites.Total:N0}" + (sites.Partial ? "（参考）" : "");
+    }
+
     private void ShowReviewCoverage(string text, string detail)
     {
         SourceReviewLabel.Text = text;
@@ -230,6 +270,9 @@ public partial class MainWindow
                     if (review.SavedPaintKeys.Remove(key) && review.SavedPaintKeys.Count == 0) PaintReviewedSource(review);
                 }
                 var result = review.Entries[entry.Id] = new(key, sites);
+                if (!closed && ReferenceEquals(sourceReview, review) && method?.Id == entry.Id
+                    && annotationDiagramSourceVersion == sourceAnnotationVersion)
+                    PublishDiagramReviewCount(result);
                 // C# navigation can recover an entry without requesting the file-wide index.
                 if (review.Loaded.CSharp is not null && review.IncompleteCoverage && review.Snapshot is null)
                     UpdateReviewCoverage(review);

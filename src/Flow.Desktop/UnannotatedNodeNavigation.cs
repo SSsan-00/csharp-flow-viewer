@@ -4,7 +4,10 @@ namespace Flow.Desktop;
 
 internal static class UnannotatedNodeNavigation
 {
-    internal sealed record ReviewSites(FlowNode[] Candidates, Dictionary<Position, SourceAnnotationTone> Reviewed, bool Partial);
+    internal sealed record ReviewSites(FlowNode[] Candidates, Dictionary<Position, SourceAnnotationTone> Reviewed, bool Partial)
+    {
+        public int Total => Candidates.Length + Reviewed.Count;
+    }
     internal readonly record struct ReviewEntry(int Id, SourceRange Source, ReviewSites Sites);
     internal readonly record struct ReviewTarget(Position Position, int EntryId, string NodeId);
     internal sealed record ReviewSnapshot(ReviewCoverage Coverage, ReviewTarget[] Targets);

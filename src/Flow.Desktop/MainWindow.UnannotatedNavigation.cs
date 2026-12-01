@@ -18,6 +18,7 @@ public partial class MainWindow
         foreach (var id in review.Entries.Where(item => item.Value.Key == key).Select(item => item.Key).ToArray())
             review.Entries.Remove(id);
         review.InvalidateSnapshot();
+        UpdateDiagramReviewCount();
         UpdateReviewCoverage(review);
     }
 
