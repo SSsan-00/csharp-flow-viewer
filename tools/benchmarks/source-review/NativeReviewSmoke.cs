@@ -51,14 +51,30 @@ internal static class NativeReviewSmoke
             methods.SelectedItem = source.Entries.Single(entry => entry.Name == "Beta");
             await Until(() => label.Text.Contains('/') && Field<bool>("rendered") && !Field<bool>("busy"), "Beta diagram rendered");
             await Until(() => diagramLabel.Visibility == Visibility.Visible && diagramLabel.IsVisible
-                && diagramLabel.Text == "確認済み 0/2", "native diagram header shows the count for Beta only");
+                && diagramLabel.Text == "確認済み 0/2", "native diagram shows the count for Beta only");
+            var previewSurface = Field<Grid>("PreviewSurface");
+            var list = Field<ListBox>("NodesBox");
+            var listButton = Field<Button>("ListButton");
+            var width = window.Width;
+            AssertFooterPosition(previewSurface, "native diagram at regular width");
+            window.Width = window.MinWidth;
+            await Until(() => Math.Abs(window.ActualWidth - window.MinWidth) < 1, "window resized to minimum width");
+            AssertFooterPosition(previewSurface, "native diagram at minimum width");
+            listButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (list.Visibility != Visibility.Visible || previewSurface.Opacity != 0 || diagramLabel.Text != "確認済み 0/2")
+                throw new InvalidOperationException("The count did not survive switching from the preview to the node list.");
+            AssertFooterPosition(list, "node list at minimum width");
+            window.Width = width;
+            await Until(() => Math.Abs(window.ActualWidth - width) < 1, "window restored to regular width");
+            AssertFooterPosition(list, "node list at regular width");
+            listButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var beta = Field<MethodEntry>("method");
             var reviewed = Field<FlowDiagram>("diagram").Nodes.First(node => node.Kind == NodeKind.Call
                 && node.Label.Contains("traceC", StringComparison.Ordinal));
             Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id = reviewed.Id, action = "mark" }));
             await Until(() => label.Text.Contains('/') && !label.Text.StartsWith("確認済み 0/", StringComparison.Ordinal),
                 "real annotation updated coverage before the jump");
-            await Until(() => diagramLabel.Text == "確認済み 1/2", "marking traceC updated Beta's diagram header");
+            await Until(() => diagramLabel.Text == "確認済み 1/2", "marking traceC updated Beta's diagram footer");
             editor.Select(0, 0);
             var clickAt = Stopwatch.GetTimestamp();
             Field<Button>("NextUnannotatedButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -79,6 +95,9 @@ internal static class NativeReviewSmoke
                 await Task.Delay(35);
             } while (watch.Elapsed < TimeSpan.FromSeconds(10));
             if (selectedId != selected.Id) throw new InvalidOperationException("The selected flow node was not delivered to the real WebView2.");
+            if (!Field<TextBlock>("NavigationStatus").IsVisible)
+                throw new InvalidOperationException("The navigation hint disappeared after selecting a node.");
+            AssertFooterPosition(previewSurface, "native diagram with a selected node and navigation hint");
             Console.WriteLine(JsonSerializer.Serialize(new {
                 scenario="native-webview2-cross-entry", renderedAckObservedMs=renderAckMs,
                 selectedSvgObservedMs=Stopwatch.GetElapsedTime(clickAt).TotalMilliseconds,
@@ -90,6 +109,25 @@ internal static class NativeReviewSmoke
         finally
         {
             window.Close();
+        }
+
+        void AssertFooterPosition(FrameworkElement surface, string description)
+        {
+            window.UpdateLayout();
+            var diagramTop = diagramLabel.TranslatePoint(new Point(0, 0), window);
+            var labelRight = diagramLabel.TranslatePoint(new Point(diagramLabel.ActualWidth, 0), window).X;
+            var annotation = Field<Button>("AnnotationsButton");
+            var buttonRight = annotation.TranslatePoint(new Point(annotation.ActualWidth, 0), window).X;
+            var sourceTop = label.TranslatePoint(new Point(0, 0), window).Y;
+            var surfaceBottom = surface.TranslatePoint(new Point(0, surface.ActualHeight), window).Y;
+            var hint = Field<TextBlock>("NavigationStatus");
+            if (!diagramLabel.IsVisible || diagramLabel.ActualWidth <= 0 || diagramTop.Y <= surfaceBottom
+                || Math.Abs(diagramTop.Y - sourceTop) >= 1 || Math.Abs(labelRight - buttonRight) >= 1
+                || diagramLabel.TextAlignment != label.TextAlignment || diagramLabel.FontWeight != label.FontWeight
+                || hint.IsVisible && hint.TranslatePoint(new Point(hint.ActualWidth, 0), window).X > diagramTop.X)
+                throw new InvalidOperationException($"{description}: footer is not aligned to the lower right "
+                    + $"(diagram {diagramTop.Y}, source {sourceTop}, surface bottom {surfaceBottom}, right {labelRight}, button right {buttonRight}).");
+            Console.WriteLine("PASS lower-right count aligned with the source footer: " + description);
         }
 
         async Task Until(Func<bool> ready, string description)
