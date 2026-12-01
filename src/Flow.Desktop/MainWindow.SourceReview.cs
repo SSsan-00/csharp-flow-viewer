@@ -31,6 +31,7 @@ public partial class MainWindow
         public HashSet<string> SavedPaintKeys { get; }
         public Dictionary<int, ProjectedEntry> Restored { get; } = [];
         public SavedRecords? SavedRecords { get; set; }
+        public string? CompatibleViewportRecord { get; set; }
 
         public SourceReview(ProjectFile file, LoadedSource loaded, int textLength, CancellationToken lifetime, HashSet<string> savedPaintKeys)
         {
