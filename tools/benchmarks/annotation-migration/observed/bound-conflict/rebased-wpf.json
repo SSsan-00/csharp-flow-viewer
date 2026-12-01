@@ -1,0 +1,138 @@
+{
+  "stage": "candidate-bound-stale",
+  "commit": "ab0fde19b1a1ecdca8a134831f5a2df5e300ea14",
+  "products": [
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0+ab0fde19b1a1ecdca8a134831f5a2df5e300ea14",
+      "sha256": "C38C913384816CED5B116A3A9A942AF4D87402E90B124FFB9C51E631D7ACC379"
+    },
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0+ab0fde19b1a1ecdca8a134831f5a2df5e300ea14",
+      "sha256": "68D026FCF4E364DBE3741911DF741E0F8E5A2AB2A8483C8EE9657478781470A6"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0+ab0fde19b1a1ecdca8a134831f5a2df5e300ea14",
+      "sha256": "A22B58270BE9A74198F9047226CDD6FA9A7E39F52EDCE8EBDADEB1025DCEC797"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0+ab0fde19b1a1ecdca8a134831f5a2df5e300ea14",
+      "sha256": "D604CCD849F591451ED4EF033970735D65F183314E46C6D2B4C14C176FB99D3E"
+    }
+  ],
+  "probeSha256": "AD943C9E87C9861BE727C3EA6B84A36D92DD31B621BF789E6BFCCC1D44315988",
+  "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+  "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+  "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+  "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+  "rows": [
+    {
+      "label": "A bound mark held on input B",
+      "passed": true,
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "offset": 62,
+      "aDisposition": "InputMismatch",
+      "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+      "bDisposition": null,
+      "bAppliedTarget": null,
+      "mark": [],
+      "gray": [],
+      "brush": null,
+      "diagramCount": "確認済み 0/1",
+      "fileCount": "確認済み 0/1 · 0%",
+      "checkpoint": "checkpoint-1.json",
+      "journalSha256": "FEE48F64EBC9B5AE8FD803D8F4AC70844C01334047A71DD15133F53A3F67F8BA"
+    },
+    {
+      "label": "eligible B gray despite stale A mark",
+      "passed": true,
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "offset": 62,
+      "aDisposition": "InputMismatch",
+      "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+      "bDisposition": "Applied",
+      "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+      "mark": [],
+      "gray": [
+        "n3"
+      ],
+      "brush": "#FF454953",
+      "diagramCount": "確認済み 1/1",
+      "fileCount": "確認済み 1/1 · 100%",
+      "checkpoint": "checkpoint-2.json",
+      "journalSha256": "2061256D355870EC217E4E09CCCCE42C570799D0B62D204FEA0A80B7BF4424EB"
+    },
+    {
+      "label": "unchanged represented B gray remains applied",
+      "passed": true,
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "offset": 62,
+      "aDisposition": "InputMismatch",
+      "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+      "bDisposition": "Applied",
+      "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+      "mark": [],
+      "gray": [
+        "n3"
+      ],
+      "brush": "#FF454953",
+      "diagramCount": "確認済み 1/1",
+      "fileCount": "確認済み 1/1 · 100%",
+      "checkpoint": "checkpoint-3.json",
+      "journalSha256": "CE2A39588D0348B511A3AAB97D50561AB3786FD242A2EAB01626BB90B80397CE"
+    },
+    {
+      "label": "explicit current mark wins",
+      "passed": true,
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "offset": 62,
+      "aDisposition": "InputMismatch",
+      "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+      "bDisposition": "Conflict",
+      "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+      "mark": [
+        "n3"
+      ],
+      "gray": [],
+      "brush": "#FF60471A",
+      "diagramCount": "確認済み 1/1",
+      "fileCount": "確認済み 1/1 · 100%",
+      "checkpoint": "checkpoint-4.json",
+      "journalSha256": "120EC3EA96832410342057CBCF3F2A36576D517FF559D107E0BC5D0804E488FA"
+    },
+    {
+      "label": "explicit clear survives both retained originals",
+      "passed": true,
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "offset": 62,
+      "aDisposition": "InputMismatch",
+      "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+      "bDisposition": "Conflict",
+      "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+      "mark": [],
+      "gray": [],
+      "brush": null,
+      "diagramCount": "確認済み 0/1",
+      "fileCount": "確認済み 0/1 · 0%",
+      "checkpoint": "checkpoint-5.json",
+      "journalSha256": "8B38C00AC8CAEDE64A333B9D7431CE44175A83B5F0E5815ED9CBAE4012945FFB"
+    }
+  ],
+  "productTree": "778d18cdfe8a0807cde69c10e369475df6189d88",
+  "protectedInputDigests": {
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-r13\\67c2e0eabfd57428ea9729312e34470a905840ab\\seeds\\bind\\profile\\file-states\\v2\\originals\\F55984654A9DA82EDB3A802051C91DEAD03C2345DA4AC4D8679A41A9BDA25C9A\\71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732.json": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-r13\\67c2e0eabfd57428ea9729312e34470a905840ab\\seeds\\B.json.v1-proof.json": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-r13\\inputs\\Control.cs": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-r13\\67c2e0eabfd57428ea9729312e34470a905840ab\\seeds\\B.json": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-r13\\67c2e0eabfd57428ea9729312e34470a905840ab\\seeds\\bind\\profile\\file-states\\v2\\63AF60813A18D7E0FC90B5805EB1FD743A74CB638C6BA53946C5B00B75D60173.json": "BAEADF627146387C8D45F5EA4DFAD37A0D39DC1A1776BE242EC4128CD0B90C46",
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-r13\\67c2e0eabfd57428ea9729312e34470a905840ab\\seeds\\A.json": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732"
+  }
+}

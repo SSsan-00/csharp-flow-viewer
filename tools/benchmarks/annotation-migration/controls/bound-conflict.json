@@ -1,0 +1,384 @@
+{
+  "sourceCommit": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "case": "R13 bound mark and eligible gray sharing the current raw node ID",
+  "baseSourceSha256": "5E98A813EE18A663302545D44095BEA1CB8403AF7ECE8E0247DDFB261595C8F8",
+  "baseGitBlobSha256": "892611B53C2D6F85465D515315A1DB3949A2046B87C6BE4D5A189C29C7D65943",
+  "change": {
+    "from": "var appliedRoots = candidates.Select(item => item.Candidate).Where(item => item.Decision is",
+    "to": "var appliedRoots = projection.Decisions.Where(item => item.Decision is"
+  },
+  "probeSha256": "93DC02F2A0C4F08DE65E0560B04126BBED12406B069CF34FEFD607AC63429F0F",
+  "stage": "candidate-bound-stale",
+  "seeds": [
+    {
+      "file": "A.json",
+      "sha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732"
+    },
+    {
+      "file": "B.json",
+      "sha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A"
+    },
+    {
+      "file": "B.json.v1-proof.json",
+      "sha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484"
+    },
+    {
+      "file": "bind/profile/file-states/v2/63AF60813A18D7E0FC90B5805EB1FD743A74CB638C6BA53946C5B00B75D60173.json",
+      "sha256": "BAEADF627146387C8D45F5EA4DFAD37A0D39DC1A1776BE242EC4128CD0B90C46"
+    }
+  ],
+  "phases": [
+    {
+      "phase": "normal",
+      "buildExit": 0,
+      "testExit": 0,
+      "sourceSha256": "5E98A813EE18A663302545D44095BEA1CB8403AF7ECE8E0247DDFB261595C8F8",
+      "desktopDllSha256": "D7159AE51ED73FDCD464D55017B053E8AA7A6075F3A7D44ACF5AF363BF270540",
+      "buildLogSha256": "928678775DD25FD56519A6D0D06AFD2343C5B3E160EEA5CEDF6301896CDA2D8B",
+      "testLogSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "observationSha256": "248592BF36DF469371EECDCABFF8F5C91A87728458FDA546CD6A112EFEF24ADD",
+      "inputBeforeSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "inputAfterSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "rows": [
+        {
+          "label": "A bound mark held on input B",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": null,
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 0/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 0/1 \u00b7 0%",
+          "journalSha256": "FEE48F64EBC9B5AE8FD803D8F4AC70844C01334047A71DD15133F53A3F67F8BA"
+        },
+        {
+          "label": "eligible B gray despite stale A mark",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Applied",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [],
+          "gray": [
+            "n3"
+          ],
+          "brush": "#FF454953",
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 1/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 1/1 \u00b7 100%",
+          "journalSha256": "2061256D355870EC217E4E09CCCCE42C570799D0B62D204FEA0A80B7BF4424EB"
+        },
+        {
+          "label": "unchanged represented B gray remains applied",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Applied",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [],
+          "gray": [
+            "n3"
+          ],
+          "brush": "#FF454953",
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 1/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 1/1 \u00b7 100%",
+          "journalSha256": "CE2A39588D0348B511A3AAB97D50561AB3786FD242A2EAB01626BB90B80397CE"
+        },
+        {
+          "label": "explicit current mark wins",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Conflict",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [
+            "n3"
+          ],
+          "gray": [],
+          "brush": "#FF60471A",
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 1/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 1/1 \u00b7 100%",
+          "journalSha256": "120EC3EA96832410342057CBCF3F2A36576D517FF559D107E0BC5D0804E488FA"
+        },
+        {
+          "label": "explicit clear survives both retained originals",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Conflict",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 0/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 0/1 \u00b7 0%",
+          "journalSha256": "8B38C00AC8CAEDE64A333B9D7431CE44175A83B5F0E5815ED9CBAE4012945FFB"
+        }
+      ],
+      "buildInputs": {
+        "products": [
+          {
+            "name": "csharp-flow-viewer.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "D7159AE51ED73FDCD464D55017B053E8AA7A6075F3A7D44ACF5AF363BF270540"
+          },
+          {
+            "name": "Flow.Analysis.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "CAC4B3D4CAEC0926DDAD7CDC42BB9D4000F3439EAA713A6DA571A316EBC3A852"
+          },
+          {
+            "name": "Flow.Model.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "70A27CC89C6B6E925FC7EBA823ABF36EB03C5E9F2B74FBBC887F8C740A554DBF"
+          },
+          {
+            "name": "Flow.Mermaid.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "D69E31F4980AA8CC4C83060E337C6DA84C277CFEF084B790E2934F608187EFAA"
+          }
+        ],
+        "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+        "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+        "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+        "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484"
+      },
+      "completedUtc": "2026-12-01T05:57:15.794898+00:00"
+    },
+    {
+      "phase": "mutant",
+      "buildExit": 0,
+      "testExit": 1,
+      "sourceSha256": "E0C2016F87FD8CCA3D8FD6AAE5A403AA6DC7F2008E8B0AFFF20403DF3CCFC8EA",
+      "desktopDllSha256": "A5BC8DD5E238A068E4A30C803E2C889AE7BC77E9A7850B1C495430B65EA8D8F8",
+      "buildLogSha256": "860D279AE337D63CFDC3B5BFD7B491500440D57AA02C16A994296D8BD01E3B67",
+      "testLogSha256": "AC7D5128221362DBBEC283F23BF29B3DC831CB1BDC40F9589D43DC18523E3077",
+      "observationSha256": "83DD2EA712011E1D140550BDEC3F7E888FF9817A9FDD1A73CF53AAB21C8D7355",
+      "inputBeforeSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "inputAfterSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "rows": [
+        {
+          "label": "A bound mark held on input B",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": null,
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 0/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 0/1 \u00b7 0%",
+          "journalSha256": "FEE48F64EBC9B5AE8FD803D8F4AC70844C01334047A71DD15133F53A3F67F8BA"
+        },
+        {
+          "label": "eligible B gray despite stale A mark",
+          "passed": false,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Conflict",
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 0/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 0/1 \u00b7 0%",
+          "journalSha256": "A113E70B99A3C8B19AF27767EFFB4E2FA90B229EDC2138F6B5BFA4F698DD3689",
+          "archivedCheckpoint": "bound-conflict-mutant-checkpoint.json"
+        }
+      ],
+      "buildInputs": {
+        "products": [
+          {
+            "name": "csharp-flow-viewer.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "A5BC8DD5E238A068E4A30C803E2C889AE7BC77E9A7850B1C495430B65EA8D8F8"
+          },
+          {
+            "name": "Flow.Analysis.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "CAC4B3D4CAEC0926DDAD7CDC42BB9D4000F3439EAA713A6DA571A316EBC3A852"
+          },
+          {
+            "name": "Flow.Model.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "70A27CC89C6B6E925FC7EBA823ABF36EB03C5E9F2B74FBBC887F8C740A554DBF"
+          },
+          {
+            "name": "Flow.Mermaid.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "D69E31F4980AA8CC4C83060E337C6DA84C277CFEF084B790E2934F608187EFAA"
+          }
+        ],
+        "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+        "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+        "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+        "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484"
+      },
+      "completedUtc": "2026-12-01T05:57:38.140060+00:00"
+    },
+    {
+      "phase": "reverted",
+      "buildExit": 0,
+      "testExit": 0,
+      "sourceSha256": "5E98A813EE18A663302545D44095BEA1CB8403AF7ECE8E0247DDFB261595C8F8",
+      "desktopDllSha256": "D7159AE51ED73FDCD464D55017B053E8AA7A6075F3A7D44ACF5AF363BF270540",
+      "buildLogSha256": "A5399A0F55692F050F474D94B2D31D446A5823AC81F6EBF84811A12874337502",
+      "testLogSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "observationSha256": "248592BF36DF469371EECDCABFF8F5C91A87728458FDA546CD6A112EFEF24ADD",
+      "inputBeforeSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "inputAfterSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "rows": [
+        {
+          "label": "A bound mark held on input B",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": null,
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 0/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 0/1 \u00b7 0%",
+          "journalSha256": "FEE48F64EBC9B5AE8FD803D8F4AC70844C01334047A71DD15133F53A3F67F8BA"
+        },
+        {
+          "label": "eligible B gray despite stale A mark",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Applied",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [],
+          "gray": [
+            "n3"
+          ],
+          "brush": "#FF454953",
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 1/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 1/1 \u00b7 100%",
+          "journalSha256": "2061256D355870EC217E4E09CCCCE42C570799D0B62D204FEA0A80B7BF4424EB"
+        },
+        {
+          "label": "unchanged represented B gray remains applied",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Applied",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [],
+          "gray": [
+            "n3"
+          ],
+          "brush": "#FF454953",
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 1/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 1/1 \u00b7 100%",
+          "journalSha256": "CE2A39588D0348B511A3AAB97D50561AB3786FD242A2EAB01626BB90B80397CE"
+        },
+        {
+          "label": "explicit current mark wins",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Conflict",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [
+            "n3"
+          ],
+          "gray": [],
+          "brush": "#FF60471A",
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 1/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 1/1 \u00b7 100%",
+          "journalSha256": "120EC3EA96832410342057CBCF3F2A36576D517FF559D107E0BC5D0804E488FA"
+        },
+        {
+          "label": "explicit clear survives both retained originals",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Conflict",
+          "bAppliedTarget": "D4C34B3BA3A819C110C50A0144D54E91211D502D33D35D3E367AC0CFEB51D696",
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "\u78ba\u8a8d\u6e08\u307f 0/1",
+          "fileCount": "\u78ba\u8a8d\u6e08\u307f 0/1 \u00b7 0%",
+          "journalSha256": "8B38C00AC8CAEDE64A333B9D7431CE44175A83B5F0E5815ED9CBAE4012945FFB"
+        }
+      ],
+      "buildInputs": {
+        "products": [
+          {
+            "name": "csharp-flow-viewer.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "D7159AE51ED73FDCD464D55017B053E8AA7A6075F3A7D44ACF5AF363BF270540"
+          },
+          {
+            "name": "Flow.Analysis.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "CAC4B3D4CAEC0926DDAD7CDC42BB9D4000F3439EAA713A6DA571A316EBC3A852"
+          },
+          {
+            "name": "Flow.Model.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "70A27CC89C6B6E925FC7EBA823ABF36EB03C5E9F2B74FBBC887F8C740A554DBF"
+          },
+          {
+            "name": "Flow.Mermaid.dll",
+            "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+            "sha256": "D69E31F4980AA8CC4C83060E337C6DA84C277CFEF084B790E2934F608187EFAA"
+          }
+        ],
+        "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+        "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+        "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+        "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484"
+      },
+      "completedUtc": "2026-12-01T05:57:53.300520+00:00"
+    }
+  ],
+  "historicalB": {
+    "commit": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+    "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+    "observationSha256": "4B4DC3922B3748C5DB325BA2C60EC0FA9933FFCB5DDACCACF5DD494954242C46"
+  },
+  "independentJournalCheck": "All twelve row checkpoint hashes and both originals\u2019 persisted dispositions and AppliedTarget values verified against raw journal bytes."
+}

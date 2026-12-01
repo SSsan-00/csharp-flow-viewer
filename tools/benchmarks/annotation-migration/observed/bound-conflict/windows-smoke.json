@@ -1,0 +1,152 @@
+{
+  "commit": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "CAC4B3D4CAEC0926DDAD7CDC42BB9D4000F3439EAA713A6DA571A316EBC3A852"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "D69E31F4980AA8CC4C83060E337C6DA84C277CFEF084B790E2934F608187EFAA"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "70A27CC89C6B6E925FC7EBA823ABF36EB03C5E9F2B74FBBC887F8C740A554DBF"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "0A70235EDFD6EDB9B46A96E522AB765DDA00E6CD3C5A9A863123DBAF390CCC93"
+    }
+  ],
+  "harnesses": {
+    "smoke": {
+      "name": "SourceReviewBench.dll",
+      "version": "1.0.0",
+      "sha256": "4506DD7FA3DCCF85D7392CD12185CF0F32A4F3CD6A355030945B7ABCB163BD81"
+    },
+    "race": {
+      "name": "MigrationProbe.dll",
+      "version": "1.0.0",
+      "sha256": "A42B530B084D170F575EB35B4DC37ED9C4739D5DCA88B3C8707188A34E371DB0"
+    }
+  },
+  "inputs": {
+    "Changed.js": "F39398F07A7743F191829C6AD2FB2F5067B327EE8D065CBC950E9CD7F98A5DEB",
+    "Synthetic.csproj": "EE626CF3BF4F38D220D1658E67A3BF3EB43C35E4BD7AB639CE9D737CAEA44F49",
+    "originalV1": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+    "historicalProof": "488CE9EC2601B9C4535ABDED1342032E32F24157838A1B2639CA4023016A1ABC"
+  },
+  "runs": [
+    {
+      "name": "smoke",
+      "exitCode": 0,
+      "stdoutSha256": "BA5D7A065F529D64356C6B3A4AA1C8B9B2790BC61AF24BB85AA8B8176B4E0136",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 57,
+      "startedUtc": "2026-12-01T05:49:07.857297+00:00",
+      "finishedUtc": "2026-12-01T05:49:33.504177+00:00"
+    },
+    {
+      "name": "native-smoke",
+      "exitCode": 0,
+      "stdoutSha256": "645D997AE927E6552D3D4B01886B220A4526D984F602857145CB31A2C29F1A4C",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 14,
+      "startedUtc": "2026-12-01T05:49:33.504353+00:00",
+      "finishedUtc": "2026-12-01T05:50:23.792155+00:00",
+      "webView2": "WebView2 158.0.4370.45; coverage 確認済み 1/7 ・ 参考",
+      "selected": "PASS Preview and AvalonEdit agree: Alpha, js2, 29:8",
+      "render": {
+        "scenario": "native-webview2-cross-entry",
+        "renderedAckObservedMs": 272.1212,
+        "selectedSvgObservedMs": 284.1068,
+        "pollIntervalMs": 35,
+        "runtime": "158.0.4370.45"
+      }
+    },
+    {
+      "name": "race-import",
+      "exitCode": 0,
+      "stdoutSha256": "3EA7FEF4DA33CE791B7B3934CF6A82E538645E7A848374F315D85B203B2A4E62",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 1,
+      "startedUtc": "2026-12-01T05:50:23.792680+00:00",
+      "finishedUtc": "2026-12-01T05:51:11.619327+00:00",
+      "observation": {
+        "scenario": "import",
+        "product": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+        "producer": "RanToCompletion",
+        "complete": true
+      },
+      "observationSha256": "F27AF13AB564F17DA710FC9F1456A9CD558C3F4ACF8D9A2B10F12E9B33E85AFC"
+    },
+    {
+      "name": "race-clear",
+      "exitCode": 0,
+      "stdoutSha256": "4B60D8F40AFEBA82BD75CB3B7364B3E1377D5DA14635157CDDBC2667385378C8",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 1,
+      "startedUtc": "2026-12-01T05:51:11.694692+00:00",
+      "finishedUtc": "2026-12-01T05:51:37.744695+00:00",
+      "observation": {
+        "scenario": "clear",
+        "product": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+        "producer": "RanToCompletion",
+        "complete": true
+      },
+      "observationSha256": "C6BECCE93C72844D3F2AC462EEDF863A59F1E8443DCC8ABD88566C43DDFE1819"
+    },
+    {
+      "name": "race-mark",
+      "exitCode": 0,
+      "stdoutSha256": "FB4FC5F7549970C7C24CA39FD9A0410D518798C8F263104973BADD8F870B34D1",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 1,
+      "startedUtc": "2026-12-01T05:51:37.757565+00:00",
+      "finishedUtc": "2026-12-01T05:52:03.032749+00:00",
+      "observation": {
+        "scenario": "mark",
+        "product": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+        "producer": "RanToCompletion",
+        "complete": true
+      },
+      "observationSha256": "9B3F11B1618B541C0FCFF743EC5A832D389D8214964067D68FC4298D12A1D383"
+    },
+    {
+      "name": "race-gray",
+      "exitCode": 0,
+      "stdoutSha256": "969FD2D7AC3DB90FCF19C6BDE53995CE3FC76FF85161D45D1B17D254770BB132",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 1,
+      "startedUtc": "2026-12-01T05:52:03.156919+00:00",
+      "finishedUtc": "2026-12-01T05:52:31.471618+00:00",
+      "observation": {
+        "scenario": "gray",
+        "product": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+        "producer": "RanToCompletion",
+        "complete": true
+      },
+      "observationSha256": "1A5D43A34AA63874E0777FAA523EF65FA140B811A1AFDB80EC4AF97EA3654722"
+    },
+    {
+      "name": "race-clear-all",
+      "exitCode": 0,
+      "stdoutSha256": "819D7BE2AB9EB66ABB00ADEF2ECE4F9B07104E495D83DF799A1DCE83A5BFE1BB",
+      "stderrSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "passLines": 1,
+      "startedUtc": "2026-12-01T05:52:31.485403+00:00",
+      "finishedUtc": "2026-12-01T05:52:57.421615+00:00",
+      "observation": {
+        "scenario": "clear-all",
+        "product": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+        "producer": "RanToCompletion",
+        "complete": true
+      },
+      "observationSha256": "2E3AC1C03C1B98AA7FC5D1F7A21360ED11692E811C38C17133B16BA673F8506E"
+    }
+  ]
+}

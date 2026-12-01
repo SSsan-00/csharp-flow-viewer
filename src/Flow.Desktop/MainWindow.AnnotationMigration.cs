@@ -14,6 +14,8 @@ public partial class MainWindow
         List<LegacyAnnotationRecord> Legacy, List<ImportedDiagram> Imports, FileViewState? View,
         string? LegacyViewHash, bool Unreadable, FileViewState? LegacyView = null);
     private sealed record CandidateDecision(string? Original, string Diagram, AnnotationDecision Decision, bool Current);
+    private readonly record struct BoundDecision(CandidateDecision Candidate, string? ReceiptKey, string? StableTarget,
+        string? Binding, MigrationReceipt? Prior);
     private sealed record RestoredView(string? Node, PreviewViewport? Viewport);
     private sealed record HeldLocalRecord(AnchoredDiagramState Original, AnchoredDiagramState Held);
     private sealed record Projection(PreparedAnnotationDiagram Current, List<CandidateDecision> Decisions,
@@ -322,25 +324,21 @@ public partial class MainWindow
         var roots = annotationHistory.GetValueOrDefault(key) ?? new();
         var current = projection.Current;
         var localId = LocalRecordId(current);
-        var local = projection.Decisions.Where(item => item.Current && item.Decision.Kind != AnnotationRootKind.Selection && item.Decision.Disposition == AnnotationDisposition.Applied)
-            .Select(item => item.Decision.NewId).ToHashSet();
-        var conflicting = projection.Decisions.Where(item => item.Decision.Disposition == AnnotationDisposition.Applied
-                && item.Decision.Kind != AnnotationRootKind.Selection && item.Decision.NewId is not null && !item.Current && !local.Contains(item.Decision.NewId))
+        var candidates = projection.Decisions.Select(BindReceipt).OrderByDescending(item => item.Candidate.Current).ToArray();
+        // A raw ID may be reused after an input change. Only roots eligible for this target can compete.
+        var appliedRoots = candidates.Select(item => item.Candidate).Where(item => item.Decision is
+            { Kind: not AnnotationRootKind.Selection, Disposition: AnnotationDisposition.Applied, NewId: not null });
+        var local = appliedRoots.Where(item => item.Current).Select(item => item.Decision.NewId!).ToHashSet(StringComparer.Ordinal);
+        var conflicting = appliedRoots.Where(item => !item.Current && !local.Contains(item.Decision.NewId!))
             .GroupBy(item => item.Decision.NewId!).Where(group => group.Select(item => item.Decision.Kind).Distinct().Count() > 1)
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         var addedLegacy = false;
         var localOutcomes = new Dictionary<string, int>();
         var restoredView = projection.View;
-        foreach (var candidate in projection.Decisions.OrderByDescending(item => item.Current))
+        foreach (var (candidate, receiptKey, stable, binding, prior) in candidates)
         {
             var (original, from, decision, authoritative) = candidate;
             var (oldId, kind, disposition, id) = decision;
-            var receiptKey = original is null ? null : MigrationReceipt.Key(original, from, oldId, kind.ToString());
-            var stable = id is null ? null : current.TargetKey(id);
-            var binding = id is null ? null : stable ?? FileViewState.Key("legacy-exact-target.v1", localId, id);
-            var prior = receiptKey is null ? null : files.State.Receipts.GetValueOrDefault(receiptKey);
-            if (original is not null && prior is not null && !prior.PermitsTarget(binding, current.Scope.Complete)
-                && disposition == AnnotationDisposition.Applied) disposition = AnnotationDisposition.InputMismatch;
             if (original == files.LegacyViewHash && kind == AnnotationRootKind.Selection
                 && original is not null && disposition != AnnotationDisposition.Applied)
                 restoredView = new(null, null);
@@ -386,6 +384,19 @@ public partial class MainWindow
         {
             activeAnchors = current;
             ShowAnnotations();
+        }
+
+        BoundDecision BindReceipt(CandidateDecision candidate)
+        {
+            var (original, from, decision, _) = candidate;
+            var id = decision.NewId;
+            var receiptKey = original is null ? null : MigrationReceipt.Key(original, from, decision.OldId, decision.Kind.ToString());
+            var stable = id is null ? null : current.TargetKey(id);
+            var binding = id is null ? null : stable ?? FileViewState.Key("legacy-exact-target.v1", localId, id);
+            var prior = receiptKey is null ? null : files.State.Receipts.GetValueOrDefault(receiptKey);
+            if (decision.Disposition == AnnotationDisposition.Applied && prior?.PermitsTarget(binding, current.Scope.Complete) == false)
+                candidate = candidate with { Decision = decision with { Disposition = AnnotationDisposition.InputMismatch } };
+            return new(candidate, receiptKey, stable, binding, prior);
         }
     }
 

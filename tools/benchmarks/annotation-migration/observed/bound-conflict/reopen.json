@@ -1,0 +1,2295 @@
+{
+  "commit": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "baseline": "aec50ec24df0163ef72d25ba46c301a728853f29",
+  "legacy": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+  "sdk": "9.0.313",
+  "runtime": "9.0.15",
+  "os": "Microsoft Windows NT 10.0.22000.0",
+  "probeSha256": "A42B530B084D170F575EB35B4DC37ED9C4739D5DCA88B3C8707188A34E371DB0",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "CAC4B3D4CAEC0926DDAD7CDC42BB9D4000F3439EAA713A6DA571A316EBC3A852"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "D69E31F4980AA8CC4C83060E337C6DA84C277CFEF084B790E2934F608187EFAA"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "70A27CC89C6B6E925FC7EBA823ABF36EB03C5E9F2B74FBBC887F8C740A554DBF"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "0A70235EDFD6EDB9B46A96E522AB765DDA00E6CD3C5A9A863123DBAF390CCC93"
+    }
+  ],
+  "scenarios": [
+    {
+      "stage": "candidate-exact",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "A92651038E8680FFEFC9EF7E043C2DB9851EA409BCBEBA063F9BCDDF7E1583A4",
+          "originalAndArchiveSha256": "096ACABFF4589A2F2EC16F8A80ADD5AD712455AB68E216980240E9390C1BFE0D",
+          "committedV2Sha256": "19A8A3E54202F0957409814D1D8711722963F675FE4F06DDBC7A257FE01C4B44",
+          "v2Bytes": 4249,
+          "savedKey": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+          "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+          "mermaidSha256": "DA7FFA731DE045F6F28792081E0C2223901E984174BD3C7C0B5428E94C2FF19B",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": "n3",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "096ACABFF4589A2F2EC16F8A80ADD5AD712455AB68E216980240E9390C1BFE0D",
+              "Diagram": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "096ACABFF4589A2F2EC16F8A80ADD5AD712455AB68E216980240E9390C1BFE0D",
+              "Diagram": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "096ACABFF4589A2F2EC16F8A80ADD5AD712455AB68E216980240E9390C1BFE0D",
+              "Diagram": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "096ACABFF4589A2F2EC16F8A80ADD5AD712455AB68E216980240E9390C1BFE0D",
+              "Diagram": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            }
+          ]
+        },
+        {
+          "file": "Control.cs",
+          "sourceSha256": "D15731EB55C1B3C7DD7A75B1DCD2E0619FAC8F54FFD1A0A39403AB531B3FDBDF",
+          "originalAndArchiveSha256": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+          "committedV2Sha256": "713367FB23A7B92D98FDC183FE71288451CBADEE15DB1AF87612B7517A790E89",
+          "v2Bytes": 4249,
+          "savedKey": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "mermaidSha256": "1DD4F49C463700768BB4F6405493563A358777C7706BDE203E8116DF0381C40D",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": "n3",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ]
+        },
+        {
+          "file": "Pages/Changed.cshtml",
+          "sourceSha256": "C94A7126419474E38F865B833C789BCD00A8AAE3A94E1CA758DCBA7D2AFF955D",
+          "originalAndArchiveSha256": "865ED1F90086F90A249468F04264FAACDE6B292122B75FA4D982DC1FC94F0801",
+          "committedV2Sha256": "EEB6BBB70EBFD3F31477BB31FB033F1366F1D62F672432B39E06B1341068B696",
+          "v2Bytes": 4298,
+          "savedKey": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+          "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "865ED1F90086F90A249468F04264FAACDE6B292122B75FA4D982DC1FC94F0801",
+              "Diagram": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "865ED1F90086F90A249468F04264FAACDE6B292122B75FA4D982DC1FC94F0801",
+              "Diagram": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "865ED1F90086F90A249468F04264FAACDE6B292122B75FA4D982DC1FC94F0801",
+              "Diagram": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "865ED1F90086F90A249468F04264FAACDE6B292122B75FA4D982DC1FC94F0801",
+              "Diagram": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            }
+          ]
+        },
+        {
+          "file": "Pages/Control.cshtml",
+          "sourceSha256": "3E69B47026CF7C9A8F3DDF82DF5101A632639AB3F542AB4D37D49F6AC0518AD4",
+          "originalAndArchiveSha256": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+          "committedV2Sha256": "B67D02230454FBFD96FFD160068E199B32AC147CD059216523F9A2444EAB1721",
+          "v2Bytes": 4298,
+          "savedKey": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "key": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Changed.js",
+          "sourceSha256": "F39398F07A7743F191829C6AD2FB2F5067B327EE8D065CBC950E9CD7F98A5DEB",
+          "originalAndArchiveSha256": "5182173BD35A786A68B2C121E2971AF13B9CB96021C27C21B9F0BDC6A0EA6835",
+          "committedV2Sha256": "5490F4F812322ED247A2612A702FAEBE3DB3ADA8FC0C34C959387A5E98DC00AE",
+          "v2Bytes": 4295,
+          "savedKey": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+          "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "5182173BD35A786A68B2C121E2971AF13B9CB96021C27C21B9F0BDC6A0EA6835",
+              "Diagram": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "5182173BD35A786A68B2C121E2971AF13B9CB96021C27C21B9F0BDC6A0EA6835",
+              "Diagram": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "5182173BD35A786A68B2C121E2971AF13B9CB96021C27C21B9F0BDC6A0EA6835",
+              "Diagram": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "5182173BD35A786A68B2C121E2971AF13B9CB96021C27C21B9F0BDC6A0EA6835",
+              "Diagram": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Control.js",
+          "sourceSha256": "500B0A38C4C7F9661C94CB59754652161E65AD57D685A2F30386AF9A8281E839",
+          "originalAndArchiveSha256": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+          "committedV2Sha256": "9299E47FB03EE08E65FC6CC683A5505B7944BD9BF581D64CAD9BAFD4408EB050",
+          "v2Bytes": 4295,
+          "savedKey": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "key": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "candidate-proof",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "A92651038E8680FFEFC9EF7E043C2DB9851EA409BCBEBA063F9BCDDF7E1583A4",
+          "originalAndArchiveSha256": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+          "committedV2Sha256": "FF24603D42AD9A6F1F77C66164AD2A2C3991CFF520712A1A98FB267A573AD98F",
+          "v2Bytes": 4722,
+          "savedKey": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+          "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+          "mermaidSha256": "DA7FFA731DE045F6F28792081E0C2223901E984174BD3C7C0B5428E94C2FF19B",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": "n3",
+          "viewport": null,
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            }
+          ]
+        },
+        {
+          "file": "Control.cs",
+          "sourceSha256": "D15731EB55C1B3C7DD7A75B1DCD2E0619FAC8F54FFD1A0A39403AB531B3FDBDF",
+          "originalAndArchiveSha256": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+          "committedV2Sha256": "A1A62C50054A7ED59A95B04DFA82ABC33D511C25D457AFF8F6C336F11E96696B",
+          "v2Bytes": 4449,
+          "savedKey": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "mermaidSha256": "1DD4F49C463700768BB4F6405493563A358777C7706BDE203E8116DF0381C40D",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": "n3",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ]
+        },
+        {
+          "file": "Pages/Changed.cshtml",
+          "sourceSha256": "C94A7126419474E38F865B833C789BCD00A8AAE3A94E1CA758DCBA7D2AFF955D",
+          "originalAndArchiveSha256": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+          "committedV2Sha256": "B6035A84E38F21728EF28274E2C87DB9F866BE29B65EDA56E93C09FB3DE701EF",
+          "v2Bytes": 4772,
+          "savedKey": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+          "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": null,
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            }
+          ]
+        },
+        {
+          "file": "Pages/Control.cshtml",
+          "sourceSha256": "3E69B47026CF7C9A8F3DDF82DF5101A632639AB3F542AB4D37D49F6AC0518AD4",
+          "originalAndArchiveSha256": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+          "committedV2Sha256": "6ACE4454E13F6C76376FA881722217FE3C485D4DACAFB02F1ECC6E7FD2B10830",
+          "v2Bytes": 4498,
+          "savedKey": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "key": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Changed.js",
+          "sourceSha256": "F39398F07A7743F191829C6AD2FB2F5067B327EE8D065CBC950E9CD7F98A5DEB",
+          "originalAndArchiveSha256": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+          "committedV2Sha256": "A097930600BD90AEC2263C8C8110A09555A54F61A82BE120EE246ABE96377255",
+          "v2Bytes": 4769,
+          "savedKey": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+          "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": null,
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Control.js",
+          "sourceSha256": "500B0A38C4C7F9661C94CB59754652161E65AD57D685A2F30386AF9A8281E839",
+          "originalAndArchiveSha256": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+          "committedV2Sha256": "5E8E09C75309F049DB7398F1E85E4BF5DAEE61D3D754ACF1562D32F61E544C16",
+          "v2Bytes": 4495,
+          "savedKey": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "key": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "candidate-bare",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "A92651038E8680FFEFC9EF7E043C2DB9851EA409BCBEBA063F9BCDDF7E1583A4",
+          "originalAndArchiveSha256": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+          "committedV2Sha256": "0ABF4597EC66302FD47E8F0768D0DC6C07377067541D5B670DA9034E0C38B8CB",
+          "v2Bytes": 2737,
+          "savedKey": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+          "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+          "mermaidSha256": "DA7FFA731DE045F6F28792081E0C2223901E984174BD3C7C0B5428E94C2FF19B",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "Control.cs",
+          "sourceSha256": "D15731EB55C1B3C7DD7A75B1DCD2E0619FAC8F54FFD1A0A39403AB531B3FDBDF",
+          "originalAndArchiveSha256": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+          "committedV2Sha256": "713367FB23A7B92D98FDC183FE71288451CBADEE15DB1AF87612B7517A790E89",
+          "v2Bytes": 4249,
+          "savedKey": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "mermaidSha256": "1DD4F49C463700768BB4F6405493563A358777C7706BDE203E8116DF0381C40D",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": "n3",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ]
+        },
+        {
+          "file": "Pages/Changed.cshtml",
+          "sourceSha256": "C94A7126419474E38F865B833C789BCD00A8AAE3A94E1CA758DCBA7D2AFF955D",
+          "originalAndArchiveSha256": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+          "committedV2Sha256": "C6F9152A390D6365F86421BBC84190006C2E0490FA72FB25DC34E931D8A6FE66",
+          "v2Bytes": 2744,
+          "savedKey": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+          "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "Pages/Control.cshtml",
+          "sourceSha256": "3E69B47026CF7C9A8F3DDF82DF5101A632639AB3F542AB4D37D49F6AC0518AD4",
+          "originalAndArchiveSha256": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+          "committedV2Sha256": "B67D02230454FBFD96FFD160068E199B32AC147CD059216523F9A2444EAB1721",
+          "v2Bytes": 4298,
+          "savedKey": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "key": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Changed.js",
+          "sourceSha256": "F39398F07A7743F191829C6AD2FB2F5067B327EE8D065CBC950E9CD7F98A5DEB",
+          "originalAndArchiveSha256": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+          "committedV2Sha256": "247455E3E19090F6958F2AB37246AD3BC4213F23468A3F3F080A978164FCFBA9",
+          "v2Bytes": 2747,
+          "savedKey": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+          "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Control.js",
+          "sourceSha256": "500B0A38C4C7F9661C94CB59754652161E65AD57D685A2F30386AF9A8281E839",
+          "originalAndArchiveSha256": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+          "committedV2Sha256": "9299E47FB03EE08E65FC6CC683A5505B7944BD9BF581D64CAD9BAFD4408EB050",
+          "v2Bytes": 4295,
+          "savedKey": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "key": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "candidate-manual",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "A92651038E8680FFEFC9EF7E043C2DB9851EA409BCBEBA063F9BCDDF7E1583A4",
+          "originalAndArchiveSha256": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+          "committedV2Sha256": "1E211B4EAA2AC736AC568765BA4CE24B7CDA1DC5D5ACE7D1668EAB71813C6DCE",
+          "v2Bytes": 4603,
+          "savedKey": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+          "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+          "mermaidSha256": "DA7FFA731DE045F6F28792081E0C2223901E984174BD3C7C0B5428E94C2FF19B",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": {
+            "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+            "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+            "Node": "n3",
+            "Kind": "Mark",
+            "Disposition": "Manual",
+            "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+            "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+          },
+          "committedReceipts": [
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Manual",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "97E40E1E74F697D4BFEA2D9D141A962C0233B9E045FCEC3761106DE5E10CB3C2",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "Control.cs",
+          "sourceSha256": "D15731EB55C1B3C7DD7A75B1DCD2E0619FAC8F54FFD1A0A39403AB531B3FDBDF",
+          "originalAndArchiveSha256": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+          "committedV2Sha256": "713367FB23A7B92D98FDC183FE71288451CBADEE15DB1AF87612B7517A790E89",
+          "v2Bytes": 4249,
+          "savedKey": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "mermaidSha256": "1DD4F49C463700768BB4F6405493563A358777C7706BDE203E8116DF0381C40D",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": "n3",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 5,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            },
+            {
+              "OriginalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+              "Diagram": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852",
+              "AppliedTarget": "FDB55233F9F716C321CF3C05AE3C728E281262B840B3D0E49590698E4DA54852"
+            }
+          ]
+        },
+        {
+          "file": "Pages/Changed.cshtml",
+          "sourceSha256": "C94A7126419474E38F865B833C789BCD00A8AAE3A94E1CA758DCBA7D2AFF955D",
+          "originalAndArchiveSha256": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+          "committedV2Sha256": "A6C3DA6FA09939B12B2A047BD0E6B294E99F921A5304FCF30386CBC2C6AD4A0F",
+          "v2Bytes": 4652,
+          "savedKey": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+          "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": {
+            "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+            "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+            "Node": "js2",
+            "Kind": "Mark",
+            "Disposition": "Manual",
+            "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+            "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+          },
+          "committedReceipts": [
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Manual",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "A17810A5563214567E5F2EE5F49F55289CEC45B5AF410841A70CE0EDCFD50BD9",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "Pages/Control.cshtml",
+          "sourceSha256": "3E69B47026CF7C9A8F3DDF82DF5101A632639AB3F542AB4D37D49F6AC0518AD4",
+          "originalAndArchiveSha256": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+          "committedV2Sha256": "B67D02230454FBFD96FFD160068E199B32AC147CD059216523F9A2444EAB1721",
+          "v2Bytes": 4298,
+          "savedKey": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "key": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            },
+            {
+              "OriginalHash": "6FBBA39F96B645E8795AC0A036C33C2887AB345BAE258522D97C5C826C490939",
+              "Diagram": "81117A253870635EA4CE504C0F9612BDF2297A626AB787498EFF60E988C0DCB7",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113",
+              "AppliedTarget": "B763180CF59824610E6FA6A535299FD09976BBE0802DD7F1EA96FB77F71E3113"
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Changed.js",
+          "sourceSha256": "F39398F07A7743F191829C6AD2FB2F5067B327EE8D065CBC950E9CD7F98A5DEB",
+          "originalAndArchiveSha256": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+          "committedV2Sha256": "7A15EFAC20E8C29907E7C2B8A5C4E35F2362C648AB66F54489DFD32E8B9F16C4",
+          "v2Bytes": 4649,
+          "savedKey": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+          "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": {
+            "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+            "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+            "Node": "js2",
+            "Kind": "Mark",
+            "Disposition": "Manual",
+            "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+            "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+          },
+          "committedReceipts": [
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Manual",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "5E1266A67CD95BA1C472D561961F463D2BEF4FB9B0799771AF7C6CF881111F11",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Control.js",
+          "sourceSha256": "500B0A38C4C7F9661C94CB59754652161E65AD57D685A2F30386AF9A8281E839",
+          "originalAndArchiveSha256": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+          "committedV2Sha256": "9299E47FB03EE08E65FC6CC683A5505B7944BD9BF581D64CAD9BAFD4408EB050",
+          "v2Bytes": 4295,
+          "savedKey": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "key": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": "js1",
+          "viewport": {
+            "X": 17,
+            "Y": 29,
+            "Scale": 1.25,
+            "IsValid": true
+          },
+          "caretLine": 2,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            },
+            {
+              "OriginalHash": "8E0BB4264726FA069A274D21A639E33D4E093DF82FD5E62A733C5434F56AE461",
+              "Diagram": "89F12B59E87EF104AE5483FE7D7BBA1B39DACADB543BC226090D1FD076CBDC8E",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Applied",
+              "Target": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8",
+              "AppliedTarget": "93A737B888941274A21DE40F33C49F8D9EBAF8C6951D00EFC791C8D7F8E0A7B8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "candidate-hidden",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "A92651038E8680FFEFC9EF7E043C2DB9851EA409BCBEBA063F9BCDDF7E1583A4",
+          "originalAndArchiveSha256": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+          "committedV2Sha256": "5A4D4EAB6F2F161594A2B89218A5E8953D2983CDE98CEC50E2399880B09030F0",
+          "v2Bytes": 4597,
+          "savedKey": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+          "key": "A522C64FEA6EEEC93CE88DA85F092C2FC7F77A36B3477974C10BA09817D91F04",
+          "mermaidSha256": "DA7FFA731DE045F6F28792081E0C2223901E984174BD3C7C0B5428E94C2FF19B",
+          "marked": [
+            "n3"
+          ],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 6,
+          "caretColumn": 22,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Selection",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B",
+              "AppliedTarget": "2C60613C6FE1ABB586693C59024AE262D6E531D95B84DA256A3DA41E22D0832B"
+            },
+            {
+              "OriginalHash": "84C3511FE663D2AAC8547F1020B6A8789835923CB399E6E91C99C828C5ED49D4",
+              "Diagram": "9802A3DA5F9EA433FCBD6B60CA0CEADB72C4924225C8F6FC486A714E6B92F24B",
+              "Node": "n5",
+              "Kind": "Selection",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "Pages/Changed.cshtml",
+          "sourceSha256": "C94A7126419474E38F865B833C789BCD00A8AAE3A94E1CA758DCBA7D2AFF955D",
+          "originalAndArchiveSha256": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+          "committedV2Sha256": "ADA99611647C8BB23F33B296DAA16F50E93400ECBD23630EF21A8A6B73DDE190",
+          "v2Bytes": 4646,
+          "savedKey": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+          "key": "2893A40E2DB9B6D38A4B74B94F4C8232CC6C960A1503B348DEA31B94741206A7",
+          "mermaidSha256": "1C723F100DEE8415F67914214716C1985C1143754F2B5D1035E8011A29D9C98B",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 4,
+          "caretColumn": 18,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B",
+              "AppliedTarget": "A683EC5237B808E7D1CB774A57CE8B181420E7352F5E494B688B66C8AFC7963B"
+            },
+            {
+              "OriginalHash": "8E8CFFAA5CB2A38F7032A587779CFBAD7FC78BC8343A313F1DD82F433B403F92",
+              "Diagram": "3A4DCFE356E8B3F8CEC33A6C258CEC56CECA928762464F96554D26ADD2240DF2",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Changed.js",
+          "sourceSha256": "F39398F07A7743F191829C6AD2FB2F5067B327EE8D065CBC950E9CD7F98A5DEB",
+          "originalAndArchiveSha256": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+          "committedV2Sha256": "B4388E64CFF764BAA5592E1C116BC8EF72A8D4846BB4A85D2726B6721C9857EE",
+          "v2Bytes": 4643,
+          "savedKey": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+          "key": "977AD1126C16E0A93682274329E1F6C6167375D03F62A82C1D8880A93759A938",
+          "mermaidSha256": "3B312DE0ACF780496242C8974CE93FCC381565629C1E9857657738605732CB4F",
+          "marked": [
+            "js1"
+          ],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 3,
+          "caretColumn": 18,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "Applied",
+              "Target": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97",
+              "AppliedTarget": "FDB95D900E63458634F3E8186D7DFBDB86AC919D43ACF04C96A6D51696D27D97"
+            },
+            {
+              "OriginalHash": "EDD2E97DD5CE9894BF365F78489AA6CA6C1C70B92094DBD6F16991D5812A908B",
+              "Diagram": "12255690EF91769137FEAA83F8E81AF028191CF703D8D05A8F54570E85EF11A1",
+              "Node": "js1",
+              "Kind": "Selection",
+              "Disposition": "Hidden",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "candidate-collision",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "45AC8DA41DC4997DC86943BE30CD81CF6F57480B7FEC86819B90B15C3557E98D",
+          "originalAndArchiveSha256": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+          "committedV2Sha256": "136EB532B9FE5256816DC035577B8287403BA558BF1E22839029B63E47B40FDB",
+          "v2Bytes": 2836,
+          "savedKey": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+          "key": "AA6F9123911FD25BB265078A5F9DC9790C0B0381A10584186D716008189D1B87",
+          "mermaidSha256": "5EF01D60B9CC838EAFF8246F96CA46D683EF520A2303A1709130D2EB4100E93D",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 6,
+          "caretColumn": 16,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+              "Diagram": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+              "Diagram": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+              "Diagram": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+              "Diagram": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+              "Diagram": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "88D6E563A189D28E6E06D55133FAD07C0C40350D3B2DCC982133EFECDC3C9267",
+              "Diagram": "B47EF923004CEF5786327D1A00BE17180E00C509D4A9200F0FDEA22002CC7820",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "Pages/Changed.cshtml",
+          "sourceSha256": "088E4E17C713725EE53FBF9642C68E6586483C2C8D6C74AE634A6BC4FA865D9C",
+          "originalAndArchiveSha256": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+          "committedV2Sha256": "E52A76EB5C345A964A14DB8CF70455B0914FDAF3FE3640747E6DF1CACC784889",
+          "v2Bytes": 2843,
+          "savedKey": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+          "key": "2378537757D9A7AEE52849015CCD254763DF8544425A68F731F3DB3E760D737D",
+          "mermaidSha256": "3682374FD68571BD0E3C5986962DA0EDE908C36708409D78238AB7C81CC59D78",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 4,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+              "Diagram": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+              "Diagram": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+              "Diagram": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+              "Diagram": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+              "Diagram": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "A1750261E611A5BF7D6A54EE8A535CA641217A7FDD395343163EA40D663D0095",
+              "Diagram": "702E1C1B29ED363066CCD37C1C8A4FBE1C634274C7E93B2EB54675375D5B3D58",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ]
+        },
+        {
+          "file": "wwwroot/Changed.js",
+          "sourceSha256": "D044849908653C7C4D2DC10CE08DC04F2233140D3B4FD5FB30F407A53EF0A5EA",
+          "originalAndArchiveSha256": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+          "committedV2Sha256": "7768087A1F9DBD794D1E8EB0BB250C08A4C90D4841F42B94FCFE951F67A88EFA",
+          "v2Bytes": 2846,
+          "savedKey": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+          "key": "1160AF4238612EB685E001AAC547C90B5C5326685C23475364802DDA0F8398DF",
+          "mermaidSha256": "862A09B401C3424F118E840368F4544CFAB0239F5BA5C121206CDD5FF70E7DDE",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 3,
+          "caretColumn": 12,
+          "editorScroll": 0,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+              "Diagram": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+              "Diagram": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+              "Diagram": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+              "Diagram": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+              "Node": "js1",
+              "Kind": "Gray",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+              "Diagram": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+              "Node": "js2",
+              "Kind": "Mark",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "F15B162C1CCFAB8963A91E6D5A1B1FDDDF33DAE035E67E77690350BBD661C639",
+              "Diagram": "477D31873932F946DFAD824220F4DA4BF07D01C399ECB649A9A115D830A3FD41",
+              "Node": "js2",
+              "Kind": "Selection",
+              "Disposition": "InputMismatch",
+              "Target": null,
+              "AppliedTarget": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "candidate-scroll",
+      "observations": [
+        {
+          "file": "Changed.cs",
+          "sourceSha256": "D1318DBDCC699887C2343E6C3B8664BBF129D2D048D35BF4CAE7383A26DEB841",
+          "originalAndArchiveSha256": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+          "committedV2Sha256": "4AE73FE40F978B1ADC33EBA020E265E6DCD937E5EACD1204E9E6CDFF58998F2C",
+          "v2Bytes": 2759,
+          "savedKey": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+          "key": "D4001955D1D3519B0E5B490E76C34C09AF508FA40B8942BBA430BECE845F6FC2",
+          "mermaidSha256": "45B3ED4D55F6E7B0A9CE853BDFF8A3D35109C88F40D893F6E986E083735400C4",
+          "marked": [],
+          "gray": [],
+          "selected": null,
+          "viewport": null,
+          "caretLine": 155,
+          "caretColumn": 16,
+          "editorScroll": 312,
+          "publishedReceipts": [
+            {
+              "OriginalHash": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+              "Diagram": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "FA2EC5B5FE019173712C2CD1E0EE9CD4A26B7715B77104DC34BFF998A277F2F7",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+              "Diagram": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+              "Diagram": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "FA2EC5B5FE019173712C2CD1E0EE9CD4A26B7715B77104DC34BFF998A277F2F7",
+              "AppliedTarget": null
+            }
+          ],
+          "manualReceipt": null,
+          "committedReceipts": [
+            {
+              "OriginalHash": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+              "Diagram": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+              "Node": "n5",
+              "Kind": "Gray",
+              "Disposition": "Insufficient",
+              "Target": null,
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+              "Diagram": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+              "Node": "n3",
+              "Kind": "Mark",
+              "Disposition": "Insufficient",
+              "Target": "FA2EC5B5FE019173712C2CD1E0EE9CD4A26B7715B77104DC34BFF998A277F2F7",
+              "AppliedTarget": null
+            },
+            {
+              "OriginalHash": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+              "Diagram": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+              "Node": "n3",
+              "Kind": "Selection",
+              "Disposition": "Insufficient",
+              "Target": "FA2EC5B5FE019173712C2CD1E0EE9CD4A26B7715B77104DC34BFF998A277F2F7",
+              "AppliedTarget": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
