@@ -4,6 +4,8 @@
 
 PR #68 のマージコミット `f21495bb0f944dd27dce2d7fb9ae1d9d895325b0` と修正前 `699abdd` の Git ツリーは、どちらも `d97b80100db6a751061a52793fceaa886df25fd2`。以下の修正前の実測には `699abdd` を使用した。
 
+このマージコミットを親とする製品修正 `ab0fde19b1a1ecdca8a134831f5a2df5e300ea14` と実測時の `67c2e0e` は、製品・ビルド設定を含むリポジトリ全体のツリーが `778d18cdfe8a0807cde69c10e369475df6189d88` で一致した。証跡を移した時点の `a1370407179d6a40fdad0acfa673fa123a9d44ba` と元のローカルコミット `138f55a` の全ツリーも `e4c56b21ca8d3ccc985948c8d847678e978d5cb9` で一致した。記録にある元の製品コミットでビルドするには[ハーネス README の手順](tools/benchmarks/annotation-migration/README.md#previously-bound-mark-and-an-independent-gray-import)を使う。
+
 PR #68 の初回提出 `699abdd9669617cc0e5196a20fbf818c384fdac5` と修正製品 `67c2e0eabfd57428ea9729312e34470a905840ab` を、別々の Windows／.NET 9 Release ビルドで比較した。旧版 `77b1f2c` の WPF で、入力 A の `audit()` を mark にした v1 ファイル状態と、入力 B の同じ呼出を gray にした別の v1 エクスポートを用意した。B には保存時の入力・所属が一致する証拠を添えた。A の原本には証拠を添えず、まず A で従来の完全一致復元を通し、A に対する受理先を確定した。
 
 図に出ない同長の定数を `101` から `202` に変えた B では、ソース SHA-256 は変わったが、旧図キー・呼出 ID `n3`・元範囲（UTF-16 の offset 62、length 7）は一致した。修正前は A の記録を `InputMismatch` にできても、その旧 mark が競合判定に参加し、B の適用可能な gray は `Conflict` になった。実 WPF では根なし、AvalonEdit に背景色なし、図とファイルはともに0/1だった。[修正前の実測](tools/benchmarks/annotation-migration/observed/bound-conflict/699abdd.json)
@@ -27,6 +29,8 @@ B の再 import 後も A の受理先は A のまま、B の受理先は B の�
 実 WPF の終了・再起動を含むシナリオは、修正前に7判定中6件が成功し、有効な B の gray を取り込む判定で失敗した。修正後は、再 import と利用者操作を含む10判定すべてが成功した。陰性対照では、固定した修正版で競合の集計元だけを元の候補列に戻し、同じ B の原本・証拠・確定済み A の記録を読み込んだ。正常・変異・復元の3ビルドはすべて成功し、WPF 試験の終了コードは順に `0 / 1 / 0`。変異で B が `Conflict`、無色、図・ファイルとも0/1となり、復元後は gray、両方1/1に戻った。正常版と復元版の製品 DLL は SHA-256 が一致した。[変異と3回の実測](tools/benchmarks/annotation-migration/controls/bound-conflict.json)・[変異の失敗時に保存された JSON](tools/benchmarks/annotation-migration/controls/bound-conflict-mutant-checkpoint.json)
 
 対象ファイルをハーネスから指定し、WPF 製品の読込・取込処理を通した。旧版 export のバイト列は旧版 DTO と同じシリアライズ設定で作成した。OS のファイル選択ダイアログ操作は検証範囲外とした。
+
+同じ修正製品の独立 checkout で Razor の生成結果を実 Edge 158.0.4370.45 と照合し、16件すべてが成功した。6種類の合成ページについて、解析入力・コンパイル済み Razor・生成 HTML・JavaScript・実行トレースを記録した。[Razor・Edge の実測と TRX の SHA-256](tools/benchmarks/annotation-migration/observed/bound-conflict/render-oracle.json)
 
 ## 簡略化前の確認作業の引き継ぎ（Issue #67、2026-12-01）
 

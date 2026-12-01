@@ -1,0 +1,344 @@
+{
+  "commit": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "startedUtc": "2026-12-01T06:05:41.735019+00:00",
+  "finishedUtc": "2026-12-01T06:06:54.400078+00:00",
+  "processExit": 0,
+  "command": [
+    "dotnet",
+    "test",
+    "tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj",
+    "-c",
+    "Release",
+    "--no-build",
+    "--no-restore",
+    "--logger",
+    "trx;LogFileName=render-oracle.trx",
+    "--results-directory",
+    "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-oracle-67c2e0e\\results"
+  ],
+  "sdk": "9.0.313",
+  "temp": "C:\\Users\\admin\\Documents\\Codex\\2026-12-01\\task\\bound-oracle-67c2e0e\\temp",
+  "profiles": {
+    "playwright_chromiumdev_profile-7nU8O8": "2026-12-01T06:05:49.550490+00:00",
+    "playwright_chromiumdev_profile-V0oaIo": "2026-12-01T06:05:53.921361+00:00",
+    "playwright_chromiumdev_profile-IMW541": "2026-12-01T06:05:58.082982+00:00",
+    "playwright_chromiumdev_profile-FClpM0": "2026-12-01T06:06:05.032566+00:00",
+    "playwright_chromiumdev_profile-c4qbzl": "2026-12-01T06:06:07.678169+00:00",
+    "playwright_chromiumdev_profile-OJDQfY": "2026-12-01T06:06:12.954559+00:00",
+    "playwright_chromiumdev_profile-LVH5Rg": "2026-12-01T06:06:18.589302+00:00",
+    "playwright_chromiumdev_profile-yY0EMi": "2026-12-01T06:06:21.215825+00:00",
+    "playwright_chromiumdev_profile-jk3wqI": "2026-12-01T06:06:25.948285+00:00",
+    "playwright_chromiumdev_profile-k3ODqj": "2026-12-01T06:06:28.594976+00:00",
+    "playwright_chromiumdev_profile-kCh2li": "2026-12-01T06:06:31.317928+00:00",
+    "playwright_chromiumdev_profile-jkw7No": "2026-12-01T06:06:35.668914+00:00",
+    "playwright_chromiumdev_profile-0qhHGy": "2026-12-01T06:06:38.342320+00:00",
+    "playwright_chromiumdev_profile-hlf7oi": "2026-12-01T06:06:40.939372+00:00",
+    "playwright_chromiumdev_profile-jh0JmM": "2026-12-01T06:06:44.952487+00:00",
+    "playwright_chromiumdev_profile-4TBHZJ": "2026-12-01T06:06:47.591943+00:00",
+    "playwright_chromiumdev_profile-LDTMCV": "2026-12-01T06:06:50.263986+00:00"
+  },
+  "counters": {
+    "total": "16",
+    "executed": "16",
+    "passed": "16",
+    "failed": "0",
+    "error": "0",
+    "timeout": "0",
+    "aborted": "0",
+    "inconclusive": "0",
+    "passedButRunAborted": "0",
+    "notRunnable": "0",
+    "notExecuted": "0",
+    "disconnected": "0",
+    "warning": "0",
+    "completed": "0",
+    "inProgress": "0",
+    "pending": "0"
+  },
+  "assemblies": [
+    {
+      "name": "Flow.RenderOracle.Tests.dll",
+      "sha256": "132594F971C3A7FBD157A3D7C6445E0270D06DB62598093AA3FA4C2C125502FA",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab"
+    },
+    {
+      "name": "Flow.RenderOracle.dll",
+      "sha256": "0B4C772D3B68F0AB00B24274277F69425DEE1FC5A136B635AB0669BDDB712796",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab"
+    },
+    {
+      "name": "Flow.Analysis.dll",
+      "sha256": "6EF095593A5899F43598835A94EA03A38B6FAF77FD40C26F4335F6BE54CB23B4",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "sha256": "0B364F1E8D02603E84801F2ECFC89C696259145327D10406B78A2415848B08E9",
+      "version": "1.0.0+67c2e0eabfd57428ea9729312e34470a905840ab"
+    }
+  ],
+  "trx": "results\\render-oracle.trx",
+  "trxSha256": "A1572510D8A403A4FC59729DA69A73C716179BAEF45E36CAB7693A35E29AA10C",
+  "testLogSha256": "2192D57FD105E992493C3C03D06F44354C0FCC1409AE538706191B99C47B0A19",
+  "hostInfoSha256": "103FB64E542D45B909F07942CCB255701DE81EBA955A75756F45BC76572838FB",
+  "cases": [
+    {
+      "name": "UnsafeAsiDoesNotInventAnIndependentStatement (False)",
+      "outcome": "Passed",
+      "duration": "00:00:03.3288492"
+    },
+    {
+      "name": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (3)",
+      "outcome": "Passed",
+      "duration": "00:00:02.9607355"
+    },
+    {
+      "name": "DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition (3)",
+      "outcome": "Passed",
+      "duration": "00:00:02.5591171"
+    },
+    {
+      "name": "AClientConditionDoesNotMakeTheTrailingCallASeparateStatement",
+      "outcome": "Passed",
+      "duration": "00:00:02.4442914"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (False,False)",
+      "outcome": "Passed",
+      "duration": "00:00:03.2610429"
+    },
+    {
+      "name": "DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition (0)",
+      "outcome": "Passed",
+      "duration": "00:00:02.7280066"
+    },
+    {
+      "name": "UnsafeAsiDoesNotInventAnIndependentStatement (True)",
+      "outcome": "Passed",
+      "duration": "00:00:04.1398832"
+    },
+    {
+      "name": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (0)",
+      "outcome": "Passed",
+      "duration": "00:00:03.8428847"
+    },
+    {
+      "name": "LegacyBindExecutesOnlyAfterTheDomChangeEvent (True)",
+      "outcome": "Passed",
+      "duration": "00:00:02.7116570"
+    },
+    {
+      "name": "LegacyBindExecutesOnlyAfterTheDomChangeEvent (False)",
+      "outcome": "Passed",
+      "duration": "00:00:03.9192807"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (False,True)",
+      "outcome": "Passed",
+      "duration": "00:00:06.5646501"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (True,False)",
+      "outcome": "Passed",
+      "duration": "00:00:04.1933084"
+    },
+    {
+      "name": "RebindingMayExecuteTwoDifferentDefinitionsAtTheSameCallSite",
+      "outcome": "Passed",
+      "duration": "00:00:07.1320245"
+    },
+    {
+      "name": "NativeInlineOnchangeUsesTheActualDomAndOriginalDefinition",
+      "outcome": "Passed",
+      "duration": "00:00:03.7090548"
+    },
+    {
+      "name": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (1)",
+      "outcome": "Passed",
+      "duration": "00:00:06.6287061"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (True,True)",
+      "outcome": "Passed",
+      "duration": "00:00:07.3466032"
+    }
+  ],
+  "observations": [
+    {
+      "page": "Loops",
+      "query": "?count=1",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "FA98266E820728DD85AB056B52C41D5DFE094E08355B084D9334DC66AEDF4610",
+      "traceSha256": "F3ADAA4D57EC7360957FB32049BBCCC4F31751EBBD40AF8DCBDEBDE300BA99FC",
+      "htmlSha256": "C9BD9DEAABE2FC972D7BEB08766C6DF235F656ECADC92D0DAA298FBDF5CC7558",
+      "scriptSha256": "25E333AF2386644B9E5B5B06BD3942D07C974FE43FC71B2B2F7A68E5D37281E1",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\00358641-7386-4e1b-9751-29ad59401e6a\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "UnsafeAsi",
+      "query": "?showActions=true",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "5C1B9E08D2D9A717EF8CC6386D9004133C6FBAFC7332EDD723723E8B7D603FF6",
+      "traceSha256": "3B0EB60F328467EF0A7C03CE8A4F9F9FE47609A4976FB69316F49C878B434F43",
+      "htmlSha256": "DF962075A242E6A2509137B66D6D34168298304783F520261353AC2BE70BA57C",
+      "scriptSha256": "216B753B4CE977FCF274A274DB261BBB84C5F2029D84EFBA2A101026E0119502",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\188280d6-d2d5-403b-925a-ccb1a39119d9\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "UnsafeAsi",
+      "query": "?count=1",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "5C1B9E08D2D9A717EF8CC6386D9004133C6FBAFC7332EDD723723E8B7D603FF6",
+      "traceSha256": "72974F049F19EA6A942471203322394EF0C864024D68E438ABBAE6D1ECE07C48",
+      "htmlSha256": "192A1C2C2B3A8D618877BA49B476DAD7128E947BF8B0BB71B2CFEDBDB8E205F2",
+      "scriptSha256": "2A08852AC568F318F6995D7F84D4DDF8ABC1A3502449561B0C7E5E2BED70202D",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\1ac57cbd-b860-46e2-85bb-6e0a0680cbac\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Branches",
+      "query": "?showActions=false",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "traceSha256": "C6954CB103EE8EAB5281AE1C5390427CA6D0BEBC1EC6E9BC545AA922995881ED",
+      "htmlSha256": "6093932313C90EB76983D1FF0B8DD11AB77BCD03BA4ED1644A2105BFDF5B6250",
+      "scriptSha256": "E5AA8167111EB3BC11304E1D48E0599B8BF3292696951198BA6BEB199EBB4AD7",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\23a71940-4a41-4593-b32d-fcb893191b58\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Branches",
+      "query": "?showActions=true",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "traceSha256": "E5AEB44801B17F8DAC3730B4DA41FA6EFF3815576DAD6B0B9A97AD9AC791B712",
+      "htmlSha256": "CEE83ED5A8205A146206EE9483E106E1142020A3A4D6C31B7C702FF9D22A2670",
+      "scriptSha256": "3D00D709FC1AA8D738A496C9907600EB17F77893919DA20B3DCA6366F2C23E1B",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\2b753678-04f1-4be5-8768-c9f277f6a14d\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Legacy",
+      "query": "?showActions=true",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "CFADD0609B7B0E82C4A2F9EE1AA86D979ED55F120313462BD54975F86BBA946D",
+      "traceSha256": "9E17680912BC9691306EA73FC2A68C18619B25545CE237314A32EB0BFB521C44",
+      "htmlSha256": "9F77741A5F89D3B6994C467A436DED2C0B900FBAC36B87FA570EE65230ECD19C",
+      "scriptSha256": "F0ABCD44E2EDB1DD6F498FF28B5F82113E7B6BCDCF2284BC8E68C4CEC3D5E36E",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\39e15522-ba20-4157-b917-0f75bfcd7353\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Loops",
+      "query": "?count=0",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "FA98266E820728DD85AB056B52C41D5DFE094E08355B084D9334DC66AEDF4610",
+      "traceSha256": "61CD73EC97BABCEA1B714CE2469B9C5432739A3A8974026EF1BF1DA2CDA29248",
+      "htmlSha256": "B3FBDA3CDB6A8FB7460CAEB49EE7F6F2ED9E7DB7C913C9E637C1A9841BC18271",
+      "scriptSha256": "A1EEBD77522718A552DF37380B71BF711FDA0D92FC1D7EA4335433D2C0CDD827",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\3ab8ae65-1224-4d99-8e8d-857c1445f8df\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Legacy",
+      "query": "?showActions=false",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "CFADD0609B7B0E82C4A2F9EE1AA86D979ED55F120313462BD54975F86BBA946D",
+      "traceSha256": "401B94D0AFE74F8AEB8DF89905930C4C7247529949C11B527F6C50309CD79905",
+      "htmlSha256": "F4111706755070D9258400D85F158A4834D4B5B7FCDB1CE50588B0B03A3D6567",
+      "scriptSha256": "BE27AF21F47AD6C1FBFDF662E84D4A33966EE60D029E29D3A5B79D0AEAB90F52",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\641db9e3-1544-4dfc-8ba7-d4003ecab34d\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Loops",
+      "query": "?count=3",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "FA98266E820728DD85AB056B52C41D5DFE094E08355B084D9334DC66AEDF4610",
+      "traceSha256": "D4B802AD2ADF20F4599F86E389C7893C21F04C58694014DFCEA248E94A4A7255",
+      "htmlSha256": "45ACA7A17669417D8EDCCFB760670BE70656195905A473FDEEE29F835BEA5EE4",
+      "scriptSha256": "29A853FB7BC494D3157D858341D0C5C90B4537449A5B66F1329E5C2BD7574CB0",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\6d7fd2d6-31dc-431d-ba32-0f2ee9fa698d\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Legacy",
+      "query": "?showActions=false",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "CFADD0609B7B0E82C4A2F9EE1AA86D979ED55F120313462BD54975F86BBA946D",
+      "traceSha256": "3C894E6C25E24F9A17E950274AB3161B3C3262DB15688B165EADBD79A0E59F9E",
+      "htmlSha256": "F4111706755070D9258400D85F158A4834D4B5B7FCDB1CE50588B0B03A3D6567",
+      "scriptSha256": "BE27AF21F47AD6C1FBFDF662E84D4A33966EE60D029E29D3A5B79D0AEAB90F52",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\7d708773-14b0-4b75-91fd-c6d531973d4f\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Branches",
+      "query": "?showActions=false",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "traceSha256": "C6954CB103EE8EAB5281AE1C5390427CA6D0BEBC1EC6E9BC545AA922995881ED",
+      "htmlSha256": "6093932313C90EB76983D1FF0B8DD11AB77BCD03BA4ED1644A2105BFDF5B6250",
+      "scriptSha256": "E5AA8167111EB3BC11304E1D48E0599B8BF3292696951198BA6BEB199EBB4AD7",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\838c2867-b632-4b9c-83be-e5c06c53ebbf\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "DynamicBindings",
+      "query": "?count=0",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "BD32B60292FB3A21BDF28530681525723A034FD225C8FFCCFF72D5FFB96F1BB1",
+      "traceSha256": "ED89F5E359CCD1F85991D8A3CA7F0964BA31BC03EB62C51E542DABF497F1E6BC",
+      "htmlSha256": "9F894BBCD4B802E1AE251F62FC16E3E055CDA8FC6426C6A803F759F03EDB080C",
+      "scriptSha256": "6FFA32479FA7BA842A47428A930865DDEA28ABB25D186B27A3C6BBE5B893319C",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\889ef295-5b9d-48c3-8f23-3dd80f625167\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "UnsafeAsi",
+      "query": "?showActions=false",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "5C1B9E08D2D9A717EF8CC6386D9004133C6FBAFC7332EDD723723E8B7D603FF6",
+      "traceSha256": "7E885D708E0160628A950E30066C8908F28BC233C39219C830272572E1CF5838",
+      "htmlSha256": "5E7CA9BF4341D63A24452B92141E6F64E8EBD5D398597CF20D0C9B715E7F16A0",
+      "scriptSha256": "8E12E7E6400A46B57E1004A82628A81487C208E1FE8A26DA31C9E09C73A5EF72",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\98d0245c-7613-45e5-8f4f-3aabac3d2f00\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Rebind",
+      "query": "?showActions=true",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "0B78AAFFAC971AB89CF684B42774AE5D93AC0C558FCD672286BB8E5142ED0B4E",
+      "traceSha256": "B8F88DA62EA8FB15E73153BD55F39B60B6835CD4AB0548D3012F50DDF4C36A9C",
+      "htmlSha256": "D2C643C02AB71107D7B248C6425155F730E9C3F2F48B9B39C354FF3A67FFE0C4",
+      "scriptSha256": "D7CB0E735071594CA2A2EFC25B9B22415FA8B006EE5CB386E058AD409B32D763",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\b82a8eaf-4d91-4e3d-a256-93ae5bd8986b\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "DynamicBindings",
+      "query": "?count=3",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "BD32B60292FB3A21BDF28530681525723A034FD225C8FFCCFF72D5FFB96F1BB1",
+      "traceSha256": "9C3FAD85929DDEA632C3CF92638F29ADA09187B429CA697383EF82DCA5E87F7E",
+      "htmlSha256": "9EA8A2533087CC16234997A180F1B715AD8535ED2ACB2E1D2618D6CD12160BA6",
+      "scriptSha256": "808D76A21C50D2CFB63E521AEC54ABDF5D6483276E69EB59819CA8468275ACED",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\cf801589-94cd-44c4-8394-faa3480cf414\\DESKTOP-QSFKE1R\\trace.json"
+    },
+    {
+      "page": "Branches",
+      "query": "?showActions=true",
+      "edge": "158.0.4370.45",
+      "net": "9.0.15",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "traceSha256": "8F4F392E3D4DE0287743FEEC5A0C10499ACC5E911C0FA7324F9035F0695019A6",
+      "htmlSha256": "CEE83ED5A8205A146206EE9483E106E1142020A3A4D6C31B7C702FF9D22A2670",
+      "scriptSha256": "3D00D709FC1AA8D738A496C9907600EB17F77893919DA20B3DCA6366F2C23E1B",
+      "trace": "results\\admin_DESKTOP-QSFKE1R_2026-12-01_15_05_52\\In\\db072376-faf7-4477-b17a-45537f7448c9\\DESKTOP-QSFKE1R\\trace.json"
+    }
+  ]
+}

@@ -74,13 +74,28 @@ The comparison asserts the WPF annotation, selected node, viewport and both comm
 
 ### Previously bound mark and an independent gray import
 
-Run the following from the candidate checkout after building the migration probes with `Run.ps1`. Keep one writer to the synthetic project from capture through replay. The historical proof includes its absolute path.
+Run the following from the harness checkout. The published product commit `ab0fde19b1a1ecdca8a134831f5a2df5e300ea14` and the tested product `67c2e0eabfd57428ea9729312e34470a905840ab` have the same full Git tree, `778d18cdfe8a0807cde69c10e369475df6189d88`. To reproduce the original assembly version, use the bundled tested commit and the pre-63 and baseline worktrees from the initial setup. Use a fresh output directory.
+
+```powershell
+$bundle = (Resolve-Path '.\tools\benchmarks\annotation-migration\observed\bound-conflict\tested-product.bundle').Path
+git bundle verify $bundle
+if ($LASTEXITCODE) { throw 'Historical prerequisite unavailable' }
+git fetch --no-tags $bundle HEAD
+$sha = git rev-parse FETCH_HEAD
+if ($sha -ne '67c2e0eabfd57428ea9729312e34470a905840ab') { throw 'Unexpected product commit' }
+git worktree add --detach ..\migration-tested $sha
+if ($LASTEXITCODE) { throw 'Unable to prepare historical product' }
+$run = Join-Path (Resolve-Path ..).Path 'bound-migration-run'
+.\tools\benchmarks\annotation-migration\Run.ps1 -Pre63 ..\migration-pre63 -Baseline ..\migration-baseline -Work $run -Candidate ..\migration-tested
+```
+
+Keep one writer to the synthetic project from capture through replay. The historical proof includes its absolute path.
 
 ```powershell
 $test = '.\tools\benchmarks\annotation-migration\BoundConflict.ps1'
-$work = Join-Path (Resolve-Path ..).Path 'bound-conflict-run'
-& $test -Capture -Work $work -Probe "$run/bin-pre63/MigrationProbe.dll" -Commit '77b1f2ce0b9e029be89a2720210f4ad8375569eb'
-& $test -Work $work -Probe "$run/bin-candidate/MigrationProbe.dll" -Commit $sha
+$boundWork = Join-Path (Resolve-Path ..).Path 'bound-conflict-run'
+& $test -Capture -Work $boundWork -Probe "$run/bin-pre63/MigrationProbe.dll" -Commit '77b1f2ce0b9e029be89a2720210f4ad8375569eb'
+& $test -Work $boundWork -Probe "$run/bin-candidate/MigrationProbe.dll" -Commit $sha
 ```
 
 The pre-63 WPF annotation handler writes a bare file-state mark in A and a separate file-state gray in B. The probe supplies B's export path after the native picker boundary and serializes the old product's private export DTO with its original indented JSON options. It captures a witness on B from the actual historical analysis. Only a same-length constant outside the displayed method changes between A and B.
@@ -140,7 +155,7 @@ With product `98fed4c`, all four processes exited successfully. After the second
 
 ```powershell
 $h = '.\tools\benchmarks\annotation-migration'
-# $probe is MigrationProbe.dll built for $sha. $boundWork is the BoundConflict.ps1 -Work directory.
+$probe = Join-Path $run 'bin-candidate/MigrationProbe.dll'
 dotnet $probe candidate-projection-order "$h/inputs" "$boundWork/order-$sha" "$boundWork/$sha/seeds" $sha
 ```
 
