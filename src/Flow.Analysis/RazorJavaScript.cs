@@ -348,7 +348,7 @@ public sealed class RazorJavaScript
     internal GeneratedBranch? AnalyzeGeneratedBranch(int controlStart, string text, SourceRange source, int maxNodes,
         CancellationToken token, RazorMarkupDocument? dynamicOutput = null, bool unfoldMixedLoop = false,
         bool hasIterationLineBreak = false, bool allowConditionalData = false, bool splitPrefix = false,
-        bool hasTrailingOutputLineBreak = false)
+        bool hasTrailingOutputLineBreak = false, IReadOnlyDictionary<int, SourceRange>? renderingSlots = null)
     {
         if (!generatedStatementScopes.TryGetValue(controlStart, out var scope)
             || (unfoldMixedLoop || splitPrefix) && scope is null) return null;
@@ -378,13 +378,17 @@ public sealed class RazorJavaScript
         }
         catch (InsufficientExecutionStackException) { return null; }
         var root = parsed;
+        var nestedSlot = renderingSlots?.Values.Single();
+        if (nestedSlot is not null && !Descendants(root).OfType<IfStatement>().Any(conditional =>
+            HasNestedSlot(conditional.Consequent) || HasNestedSlot(conditional.Alternate)))
+            return null;
         var lastEnd = root.Body.Count == 0 ? 0 : root.Body[^1].End;
         var (nextToken, canStartStatement) = lastEnd > 0 && text[lastEnd - 1] != ';'
             ? AfterOwningSlot(owner, controlStart) : (null, false);
         // A condition earlier in the fragment cannot detach f() from an outer (arg), [key] or tagged template.
         var continuedCallEnd = nextToken is '(' or '[' or '.' or '`' or '?' ? lastEnd : -1;
         var openCall = false;
-        var unit = new ScriptUnit(text, dynamicOutput?.SourcePreview(source.Offset, source.Length) ?? text, source, root, unfoldMixedLoop);
+        var unit = new ScriptUnit(text, dynamicOutput?.SourcePreview(source.Offset, source.Length) ?? text, source, root, unfoldMixedLoop, renderingSlots);
         var entry = new EntryData(new MethodEntry(0, "", "", source), root, unit, new Scope(null));
         const string fixedEvent = "change 発生時（候補）";
         const string dynamicEvent = "change 発生時（候補・対象要素未確定）";
@@ -397,7 +401,7 @@ public sealed class RazorJavaScript
                 }).ToArray()
             : [];
         // Opaque generated code can change the outer bindings even when the surrounding JS parses.
-        var blocked = !splitPrefix && unresolvedTail is null && scope is { HasDynamicBinding: false }
+        var blocked = nestedSlot is null && !splitPrefix && unresolvedTail is null && scope is { HasDynamicBinding: false }
             && (!unfoldMixedLoop || OnlyQuotedValues(root))
             ? RazorGeneratedBindings.Changes(root, token) : null;
         var changeHandlers = new Dictionary<SourceRange, (Expression Handler, bool DynamicSelector)>();
@@ -418,7 +422,10 @@ public sealed class RazorJavaScript
             && graph.Nodes.Any(node => node.Kind is NodeKind.Call or NodeKind.Transfer);
         if (splitPrefix && !IsCompletePrefix()) return null;
         var flow = conditions && unresolvedTail is null || standalone ? graph : null;
-        return new(flow, graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping));
+        return new(flow, nestedSlot is not null || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping));
+
+        bool HasNestedSlot(Statement? statement) => statement is BlockStatement block
+            && block.Body.Any(child => child is EmptyStatement && child.Start == nestedSlot!.Offset - source.Offset);
 
         bool IsCompletePrefix()
         {
@@ -464,15 +471,23 @@ public sealed class RazorJavaScript
         bool OnlyQuotedValues(Node node)
         {
             if (dynamicOutput is null) return true;
-            var cursor = node.Start;
-            foreach (var value in quotedValues)
+            if (nestedSlot is { } slot && slot.Offset - source.Offset is var start && start >= node.Start
+                && start + slot.Length <= node.End)
+                return OnlyQuotedValuesIn(node.Start, start) && OnlyQuotedValuesIn(start + slot.Length, node.End);
+            return OnlyQuotedValuesIn(node.Start, node.End);
+
+            bool OnlyQuotedValuesIn(int first, int end)
             {
-                if (value.Start < cursor) continue;
-                if (value.End > node.End) break;
-                if (dynamicOutput.IsDynamic(source.Offset + cursor, value.Start - cursor)) return false;
-                cursor = value.End;
+                var cursor = first;
+                foreach (var value in quotedValues)
+                {
+                    if (value.Start < cursor) continue;
+                    if (value.End > end) break;
+                    if (dynamicOutput.IsDynamic(source.Offset + cursor, value.Start - cursor)) return false;
+                    cursor = value.End;
+                }
+                return !dynamicOutput.IsDynamic(source.Offset + cursor, end - cursor);
             }
-            return !dynamicOutput.IsDynamic(source.Offset + cursor, node.End - cursor);
         }
 
         SourceRange? OpaqueExpression(Expression expression)
