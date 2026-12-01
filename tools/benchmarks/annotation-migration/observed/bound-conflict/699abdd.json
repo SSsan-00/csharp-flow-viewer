@@ -1,0 +1,351 @@
+{
+  "product": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+  "knownFailure": true,
+  "runs": [
+    {
+      "stage": "candidate-bound-bind",
+      "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "products": [
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+        },
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+        }
+      ],
+      "probeSha256": "FA69E742EA1D5BDB6778FD80A9FF7D8FE674426CA062DAA02B128A82237D927B",
+      "inputSha256": "1FB5EFD576425B1F8F57C284E3F6CEFF740FAEA37730A8CC8F899326D60B241F",
+      "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+      "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+      "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+      "rows": [
+        {
+          "label": "A historical mark bound on input A",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "Applied",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": null,
+          "bAppliedTarget": null,
+          "mark": [
+            "n3"
+          ],
+          "gray": [],
+          "brush": "#FF60471A",
+          "diagramCount": "確認済み 1/1",
+          "fileCount": "確認済み 1/1 · 100%",
+          "journalSha256": "AC27F2B224FAC24FD9DD8C90096E24837F0659398B6CF7DEF193D14AED73C2AF",
+          "checkpoint": "evidence/journals/AC27F2B224FAC24FD9DD8C90096E24837F0659398B6CF7DEF193D14AED73C2AF.json"
+        }
+      ],
+      "afterCloseJournalSha256": "BAEADF627146387C8D45F5EA4DFAD37A0D39DC1A1776BE242EC4128CD0B90C46",
+      "afterCloseJournal": "evidence/journals/BAEADF627146387C8D45F5EA4DFAD37A0D39DC1A1776BE242EC4128CD0B90C46.json"
+    },
+    {
+      "stage": "candidate-bound-stale",
+      "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "products": [
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+        },
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+        }
+      ],
+      "probeSha256": "0219C4F0254CFC561675F164E0ED87FF47E7EE6FACF3DA9BFF9E9F4AE6D4B667",
+      "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+      "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+      "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+      "rows": [
+        {
+          "label": "A bound mark held on input B",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": null,
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "確認済み 0/1",
+          "fileCount": "確認済み 0/1 · 0%",
+          "checkpoint": "evidence/journals/FEE48F64EBC9B5AE8FD803D8F4AC70844C01334047A71DD15133F53A3F67F8BA.json",
+          "journalSha256": "FEE48F64EBC9B5AE8FD803D8F4AC70844C01334047A71DD15133F53A3F67F8BA"
+        },
+        {
+          "label": "eligible B gray despite stale A mark",
+          "passed": false,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "InputMismatch",
+          "aAppliedTarget": "89F8031FEE7F61BC461E600020739AB016B5F8CC8BA021355ECFDDB11677F065",
+          "bDisposition": "Conflict",
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "確認済み 0/1",
+          "fileCount": "確認済み 0/1 · 0%",
+          "checkpoint": "evidence/journals/A113E70B99A3C8B19AF27767EFFB4E2FA90B229EDC2138F6B5BFA4F698DD3689.json",
+          "journalSha256": "A113E70B99A3C8B19AF27767EFFB4E2FA90B229EDC2138F6B5BFA4F698DD3689"
+        }
+      ],
+      "afterCloseJournalSha256": "FB3417E4F13340AA804A78B35F72CA1146F0DE466BF981311F9EF5A36E305BC0",
+      "afterCloseJournal": "evidence/journals/FB3417E4F13340AA804A78B35F72CA1146F0DE466BF981311F9EF5A36E305BC0.json"
+    },
+    {
+      "stage": "candidate-bound-queue-forward",
+      "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "products": [
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+        },
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+        }
+      ],
+      "probeSha256": "FA69E742EA1D5BDB6778FD80A9FF7D8FE674426CA062DAA02B128A82237D927B",
+      "inputSha256": "80DA1587F1DAF5BA567AEC674AA1CCB56BE068BDA683D98D8D0733FD522F8B61",
+      "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+      "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+      "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+      "rows": [
+        {
+          "label": "both originals retained while source graph C is open",
+          "passed": true,
+          "key": "7C5C889BA7702C9AD2A8C4A7753BA4DADCA65B57A28C8537D77159A3CF94D67C",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "Insufficient",
+          "aAppliedTarget": null,
+          "bDisposition": "Insufficient",
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "確認済み 0/2",
+          "fileCount": "確認済み 0/2 · 0%",
+          "journalSha256": "86D1F4AA6C3D44602625277206A8EE7FBEF951E6A8EE71D84C7C7886EA117E4E",
+          "checkpoint": "evidence/journals/86D1F4AA6C3D44602625277206A8EE7FBEF951E6A8EE71D84C7C7886EA117E4E.json"
+        }
+      ],
+      "afterCloseJournalSha256": "56E72B44576FD09FF3E0C6D38E9E4DC50BAD3BD6926CD47D391C268D9E0BB3B2",
+      "afterCloseJournal": "evidence/journals/56E72B44576FD09FF3E0C6D38E9E4DC50BAD3BD6926CD47D391C268D9E0BB3B2.json"
+    },
+    {
+      "stage": "candidate-bound-queue-reverse",
+      "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "products": [
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+        },
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+        }
+      ],
+      "probeSha256": "FA69E742EA1D5BDB6778FD80A9FF7D8FE674426CA062DAA02B128A82237D927B",
+      "inputSha256": "80DA1587F1DAF5BA567AEC674AA1CCB56BE068BDA683D98D8D0733FD522F8B61",
+      "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+      "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+      "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+      "rows": [
+        {
+          "label": "both originals retained while source graph C is open",
+          "passed": true,
+          "key": "7C5C889BA7702C9AD2A8C4A7753BA4DADCA65B57A28C8537D77159A3CF94D67C",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "Insufficient",
+          "aAppliedTarget": null,
+          "bDisposition": "Insufficient",
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "確認済み 0/2",
+          "fileCount": "確認済み 0/2 · 0%",
+          "journalSha256": "0EADC27F2BD59772DA56DE98863DB5432417B1782240B55890C8A442A7BBEA01",
+          "checkpoint": "evidence/journals/0EADC27F2BD59772DA56DE98863DB5432417B1782240B55890C8A442A7BBEA01.json"
+        }
+      ],
+      "afterCloseJournalSha256": "0E280A7B8B64A544CA90CB6D4499451623FA984C40F64C37CF8633D4FAD5F6F0",
+      "afterCloseJournal": "evidence/journals/0E280A7B8B64A544CA90CB6D4499451623FA984C40F64C37CF8633D4FAD5F6F0.json"
+    },
+    {
+      "stage": "candidate-bound-dual-forward",
+      "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "products": [
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+        },
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+        }
+      ],
+      "probeSha256": "FA69E742EA1D5BDB6778FD80A9FF7D8FE674426CA062DAA02B128A82237D927B",
+      "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+      "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+      "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+      "rows": [
+        {
+          "label": "both eligible opposite colors conflict",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "Conflict",
+          "aAppliedTarget": null,
+          "bDisposition": "Conflict",
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "確認済み 0/1",
+          "fileCount": "確認済み 0/1 · 0%",
+          "journalSha256": "A60CF739D1DF63AA82634EED25324C88EABBF63AF534DA8A17C35031DFC5663B",
+          "checkpoint": "evidence/journals/A60CF739D1DF63AA82634EED25324C88EABBF63AF534DA8A17C35031DFC5663B.json"
+        }
+      ],
+      "afterCloseJournalSha256": "46A24C71418DCD58DC288CF4AD97CA20839ED83B1E4AA6AAF91C52F92317B32A",
+      "afterCloseJournal": "evidence/journals/46A24C71418DCD58DC288CF4AD97CA20839ED83B1E4AA6AAF91C52F92317B32A.json"
+    },
+    {
+      "stage": "candidate-bound-dual-reverse",
+      "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "products": [
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+        },
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+699abdd9669617cc0e5196a20fbf818c384fdac5",
+          "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+        }
+      ],
+      "probeSha256": "FA69E742EA1D5BDB6778FD80A9FF7D8FE674426CA062DAA02B128A82237D927B",
+      "inputSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+      "aSha256": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+      "bSha256": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+      "proofSha256": "505A4C56819B712960A268C89A1599B86F4D6C64DC9329FFA64E1D260BD17484",
+      "rows": [
+        {
+          "label": "both eligible opposite colors conflict",
+          "passed": true,
+          "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+          "audit": "n3",
+          "offset": 62,
+          "aDisposition": "Conflict",
+          "aAppliedTarget": null,
+          "bDisposition": "Conflict",
+          "bAppliedTarget": null,
+          "mark": [],
+          "gray": [],
+          "brush": null,
+          "diagramCount": "確認済み 0/1",
+          "fileCount": "確認済み 0/1 · 0%",
+          "journalSha256": "420430752D75CA4CB673701DA6026BD8119984AA105E60AC02556AD537FC7CB1",
+          "checkpoint": "evidence/journals/420430752D75CA4CB673701DA6026BD8119984AA105E60AC02556AD537FC7CB1.json"
+        }
+      ],
+      "afterCloseJournalSha256": "B2E1E300278D89B0BF2CB9EA56E41CB12D9799DFD201A6117989A4735656ABE5",
+      "afterCloseJournal": "evidence/journals/B2E1E300278D89B0BF2CB9EA56E41CB12D9799DFD201A6117989A4735656ABE5.json"
+    }
+  ],
+  "capture": {
+    "generator": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+    "aFileState": "evidence/A.file-state.json",
+    "bFileState": "evidence/B.file-state.json",
+    "bExport": "evidence/B.export.json",
+    "bProof": "evidence/B.export.json.v1-proof.json"
+  }
+}

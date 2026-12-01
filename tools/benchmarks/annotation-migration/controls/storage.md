@@ -98,3 +98,9 @@ The [development-build measurements](storage-pins.json) include the pinned sourc
 R07 も同じコミットで正常・変異・復元をそれぞれビルドし、実 WebView2 の `native-smoke` を起動した。正常と復元では Beta 図の `確認済み 0/2` が表示された。変異はファイル全体の `0/7` を図に表示し、Beta の件数を待つアサーションで終了コード 1 となった。[R07 再検証の実測値](pinned-r07.json)
 
 同じコミットで R13 を再実施した。正常と復元は、それぞれ別プロセスでの再起動、v1・v2 の再読込、選択・viewport の単独転送、書込競合からの再試行まで通過した。変異は v1 の再読込時に解除済みの `n3` を復活させ、`cleared roots stay absent on v1 import: mark=[n3], gray=[]` で停止した。3回の製品ビルドが成功し、復元後の DLL は正常時と同じ SHA-256 になった。[R13 再検証の実測値](pinned-r13.json) · [正常時の転送チェック出力](../observed/clear-restart/transfer-checks.txt)
+
+### 入力 A で適用済みの mark と、入力 B で適用できる gray
+
+`67c2e0eabfd57428ea9729312e34470a905840ab` の独立作業ツリーで、競合の集計に使う `appliedRoots` の入力だけを `candidates.Select(item => item.Candidate)` から `projection.Decisions` に変更した。個別レコードの束縛検査を保ったまま、古い生 ID を競合候補に戻す変異である。旧版の B ソースを固定し、各回の前後に全文の SHA-256 を照合した。
+
+実 WPF の `candidate-bound-stale` は正常 0、変異 1、復元 0 だった。変異でも A は `InputMismatch` になったが、B も `Conflict` になり、`audit()` の gray が消え、ファイル・図とも 0/1 になった。正常と復元では B が `Applied`、両方の件数が 1/1 になり、同じ B の再読込でも適用先が一致した。その後の明示 mark と解除も維持した。12 回の観測に対応する保存 JSON の実バイト列から各原本の判定と適用先を別途照合した。[各段階の入力・DLL・実測値](bound-conflict.json) · [変異失敗時の保存 JSON](bound-conflict-mutant-checkpoint.json)

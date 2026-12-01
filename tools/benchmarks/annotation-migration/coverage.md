@@ -8,9 +8,11 @@
 
 `9fe0942` の追加 R13 では、A のレビュー作成中に同じファイルの別図 B の旧 export と証跡を import すると、ファイル集計と保存が完了しても B の明示根が Insufficient のまま残った。WPF 側の修正後、`98fed4c` で B は2/2、ファイルは3/3になった。B を解除した後は A を開いて再起動してもファイルは1/3、B 図を開く前から該当範囲は無色で B は0/2、A は1/1だった。同じ export のバイト列を別名で import しても解除を維持した。[修正前][cross-before]・[修正後の適用と解除][cross-clear]・[再起動と再 import][cross-reopen]
 
-R04 の追加試験では、まだ受理履歴のない v1 を開く際に、現図のキーが完全一致しても、同時に提示した履歴証跡の入力または所属が矛盾していた。`9fe0942` は両ケースの mark・選択・旧座標を適用し、4件のうち2件が期待値に反した。`22dddcb` と `98fed4c` は両ケースの mark と選択を InputMismatch と判定して旧座標も保留し、証跡一致と証跡なしの従来復元を含む各4件が成功した。[修正前の初回読込][first-use-before]・[修正後][first-use-fixed]・[最終製品][first-use-final]
+R04 の追加試験では、まだ受理履歴のない v1 を開く際に、現図のキーが完全一致しても、同時に提示した履歴証跡の入力または所属が矛盾していた。`9fe0942` は両ケースの mark・選択・旧座標を適用し、4件のうち2件が期待値に反した。`22dddcb` と `98fed4c` は両ケースの mark と選択を InputMismatch と判定して旧座標も保留し、証跡一致と証跡なしの従来復元を含む各4件が成功した。[修正前の初回読込][first-use-before]・[修正後][first-use-fixed]・[`98fed4c`][first-use-final]
 
 同じスナップショットの5,000行 Razor には `@page` があり、ハンドラーの解決に必要な `@model` がない。図は部分解析フラグなし、保存スコープは Complete=false で再開時に照合を保留した。その後の保存で、利用者が解除していないローカル v2 レコードも空の明示状態で置換された。別の小規模 Razor でも `22dddcb` の WPF で無関係な gray の編集後に旧 mark が消失した。`98fed4c` の4プロセスでは編集と2回の再起動を経ても、旧グラフ・辺と明示 mark 1件・gray 1件を2レコードで保持し、現在の図の件数は0/2を維持した。混在根・選択・座標の分離は純粋モデルでも3/3成功した。[WPF 修正前][held-before]・[保存][held-create]・[編集][held-edit]・[再起動][held-reopen]・[再度の起動][held-repeat]・[モデル試験][held-tests]・[モデルの DLL・TRX・結果][held-model]
+
+追加の R13 では、同じ n3 を指す旧 mark と旧 gray の一方だけが過去に別入力へ受理されていた。元の2種類の保存物を使い、実際の投影が準備した2件の並びを入れ替え、さらに古い束縛を持つ色を逆にした。`699abdd` は4条件全てで正当な根も Conflict とした。`67c2e0e` は4条件全てで正当な根だけを受理し、別入力に束縛された根の InputMismatch と元の受理先を保持した。競合集合だけを照合前の判定から作る製品変異でも正当な gray が Conflict になり、元に戻すと成功した。[修正前の4条件][binding-before]・[修正後の4条件][binding-after]・[競合判定の製品変異][bound-control]
 
 | ID | 照合したこと | 実行経路・範囲 |
 |---|---|---|
@@ -26,17 +28,17 @@ R04 の追加試験では、まだ受理履歴のない v1 を開く際に、現
 | R10 | TFM・Configuration・追跡・言語・依存の違いを検出。実 Roslyn でプリプロセッサ、チェック付き演算、同一パス別メタデータ、他ツリー・参照を変更。実 Razor/JS でホスト、取り込んだスクリプト、継承 Razor 設定と不足入力を検査。 | [スコープ照合][matcher]、[コンパイル入力][dependencies]・[外部 JS 入力][external]、[実収集処理の2変異][context]。TFM は DTO の net9.0→net8.0 を照合。 |
 | R11 | LF と CRLF を区別し、サロゲート対・孤立サロゲートの正確な UTF-16LE 指紋を検査。0長・負値・桁あふれ相当・外部ファイルのソース範囲を近在ノードに付け替えない。 | [照合試験][matcher] `SourceUsesExactUtf16Units_IncludingUnpairedSurrogates`。Razor 生成ノードの元位置は LF/CRLF 双方で[実投影試験][generated]。 |
 | R12 | 部分解析・回復・不確かな定義、生成元の重複を保留。旧投影再現の例外後にも通常投影を行える。失敗後の再試行が完了したら件数・描画を再構築。 | [照合試験][matcher]と[限定再現試験][legacy]、[WPF smoke][review]。復旧後の元位置確認と移動先なしの場合を含む。[WPF 公開前の12シナリオ][races]・[revision／ファイル公開ガードの製品変異][desktop-controls]。 |
-| R13 | 現行の明示 gray と旧 mark が衝突した場合は gray を優先。実 WPF で解除→別プロセスで再開→v1/v2 再 import 後も解除を維持。同じ旧キー・IDでも入力 A→B→A で元の受理先を再束縛しない。別図 B の未表示時も現ファイルの範囲・件数を更新。 | [実解除][cleared]・[別プロセス再読込][cleared-reopen]・[受理先 A/B/A の3起動][receipts]・[別図の確定済みスナップショットと再 import][cross-reopen]・[最終製品で解除済み n3 が復活する変異を検出][r13-control]。 |
+| R13 | 現行の明示 gray と解除を優先し、再 import で旧 mark を復活させない。A→B→A で元の受理先を保持。別入力に束縛された根は正当な反対色を妨げず、両方が有効なら競合。別図 B の未表示時も範囲・件数を更新。 | [実解除][cleared]・[再開][cleared-reopen]・[A/B/A][receipts]・[別図][cross-reopen]・[解除記録変異][r13-control]。受理資格と競合は [WPF 修正前][bound-ui-before]・[修正後][bound-ui-after]、実際に投影された mark/gray の公開順は [修正前][binding-before]・[修正後][binding-after]。 |
 | R14 | 未知の版、途中で切れた／スコープ違いの状態、壊れた backup、証跡不正、不明 ID、重複アンカー、null の根・頂点・辺を拒否または保留し、原本と最後の確定状態を維持。 | [保存試験][store-tests]、[照合試験][matcher]、[限定再現試験][legacy]。 |
-| R15 | 保存中の置換失敗と古い並行 writer を検出し、原本と最後の v2 を保持。解除後の再保存・再試行に成功。実際の #63 直前 WPF に戻して v1 を解除・再保存し、終了後も v2 と固定原本の全ハッシュが不変。 | [ストアの7試験][storage]、[最終製品の保存変異][r15-control]、[歴史版によるロールバックの実測][receipts]。 |
+| R15 | 保存中の置換失敗と古い並行 writer を検出し、原本と最後の v2 を保持。解除後の再保存・再試行に成功。実際の #63 直前 WPF に戻して v1 を解除・再保存し、終了後も v2 と固定原本の全ハッシュが不変。 | [ストアの7試験][storage]、[`98fed4c`の保存変異][r15-control]、[歴史版によるロールバックの実測][receipts]。 |
 | R16 | 選択だけの一致で色を付けない。表示 ID が変わったら新 ID を SVG の中心に表示し、不足情報または選択消失時は fit。互換レイアウトのみ旧座標を戻す。SVG の選択、色、元範囲、両件数を検査。 | [照合試験][matcher]、[実 export/import 検査][transfer]、[WebView2 15ケースと製品 SHA][native-result]。[モデルの変異][mutations]と[実表示の変異][desktop-controls]を別々に検出した。 |
 | R17 | 図キーが違ってもエディタの位置を独立復元。300行の合成 C# で、実 AvalonEdit の caret 155行16列と縦スクロール 312 DIP を保存・再照合。 | [別の旧保存・スクロール計測][scroll]。6ファイルの caret 検証と同じ試行として二重計上しない。 |
 
 `98fed4c9d3064db436e8c23d3a5eed16e93fcb86` で Flow.Tests は448/448成功。Razor 文脈の関数代入・arrow・閉包再束縛、bind/change・callback、ASI、サーバー側 return、C# のローカル宣言を含むオーバーロード解決・finally と短絡条件を含む15件の言語別試験、switch/case gray・独立入口・図単位件数の3件も別途抽出して再実行した。[単体・回帰試験の実測][units]・[抽出した試験の実測][language]
 
-同じ製品で、描画完了後の WebView2 を照合した15/15ケースと、TCS で照合結果の公開前に操作を挿入した12/12ケースが成功した。公開ガードを外す変異では確定済みの明示 mark がずれ、レイアウト判定を外す変異では正しいノードを選択しても画面中心の照合が失敗した。両変異とも正常版と復原版は成功した。比較器単体では旧固定 fixture の offset・length・根種別・コミット・入力ハッシュに別々の不一致を注入し、5/5を検出した。[WebView2][native-result]・[非同期公開][races]・[最終製品の2変異][desktop-controls]・[比較器の不一致注入][comparator]
+同じ製品で、描画完了後の WebView2 を照合した15/15ケースと、TCS で照合結果の公開前に操作を挿入した12/12ケースが成功した。公開ガードを外す変異では確定済みの明示 mark がずれ、レイアウト判定を外す変異では正しいノードを選択しても画面中心の照合が失敗した。両変異とも正常版と復原版は成功した。比較器単体では旧固定 fixture の offset・length・根種別・コミット・入力ハッシュに別々の不一致を注入し、5/5を検出した。[WebView2][native-result]・[非同期公開][races]・[`98fed4c`の2変異][desktop-controls]・[比較器の不一致注入][comparator]
 
-照合器の製品変異9件は独立 checkout `b5dea8d` でビルドし、9件全てが対応するアサーションで失敗し、元に戻すと同じ9件が成功した。最終製品までの差分は WPF の1行で、両コミットの Flow.Model ソースは同一である。[各実行の DLL と記録の SHA][mutations]・[照合器の変異手順][matcher-notes]
+照合器の製品変異9件は独立 checkout `b5dea8d` でビルドし、9件全てが対応するアサーションで失敗し、元に戻すと同じ9件が成功した。`98fed4c`までの差分は WPF の1行で、両コミットの Flow.Model ソースは同一である。[各実行の DLL と記録の SHA][mutations]・[照合器の変異手順][matcher-notes]
 
 実 Razor の出力と Edge 158.0.4370.45 の挙動を使う `98fed4c` の RenderOracle は16/16成功。17件の観測結果は前回の実行と一致した。解析意味の独立照合として計測した。[RenderOracle 実測][render]
 
@@ -95,4 +97,9 @@ R04 の追加試験では、まだ受理履歴のない v1 を開く際に、現
 [first-use-final]: observed/first-use-proof/98fed4c.json
 [r15-control]: controls/pinned-r15.json
 [r13-control]: controls/pinned-r13.json
+[binding-before]: observed/bound-order/699abdd.json
+[binding-after]: observed/bound-order/67c2e0e.json
+[bound-ui-before]: observed/bound-conflict/699abdd.json
+[bound-ui-after]: observed/bound-conflict/67c2e0e.json
+[bound-control]: controls/bound-conflict.json
 [comparator]: controls/comparator.json

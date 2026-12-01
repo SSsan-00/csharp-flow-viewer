@@ -1,0 +1,120 @@
+{
+  "commit": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0\u002B67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "5FD4E478A5973398C17F03B3443C92B4863FDCE78A3539FE2FBF698BAAE0A4BE"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0\u002B67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "A17880A8B52BC750E7B7CEBB4CB612EC25A3EDB53CFE340787D4FB307C566648"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0\u002B67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "494BA6E9AF6E7CDF79401C671957A86CA15FA88344714D0AC822531D9D08F0A3"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0\u002B67c2e0eabfd57428ea9729312e34470a905840ab",
+      "sha256": "44FA58675AF5EBD8C13CE5567A558D1F9B2E2F508B13F006EA63A5F5D948C312"
+    }
+  ],
+  "probeSha256": "83C0218F6B498C875C611BADB4961F17DE5BC5A4AF053E8F4815BAD32181DE18",
+  "sourceAFileSha256": "1FB5EFD576425B1F8F57C284E3F6CEFF740FAEA37730A8CC8F899326D60B241F",
+  "sourceBFileSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+  "historicalMark": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+  "historicalGray": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+  "cases": [
+    {
+      "stale": "Mark",
+      "eligible": "Gray",
+      "staleFirst": true,
+      "preparedOrder": [
+        "Mark",
+        "Gray"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "F80471C49E606A085F391D03597641AD63362170C8B33FBADA8F3470DA5E806C",
+      "bound": "3CFB48E821248DDCB415ECF59FA3C6692520A091A22E133F2163D013A64D279C",
+      "prior": "3CFB48E821248DDCB415ECF59FA3C6692520A091A22E133F2163D013A64D279C",
+      "current": "5F01D9DA4761FAABF0A2994699369AA45ED41B0C40D97B90105D26586704E859",
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Applied",
+      "marked": [],
+      "gray": [
+        "n3"
+      ],
+      "passed": true
+    },
+    {
+      "stale": "Mark",
+      "eligible": "Gray",
+      "staleFirst": false,
+      "preparedOrder": [
+        "Gray",
+        "Mark"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "F80471C49E606A085F391D03597641AD63362170C8B33FBADA8F3470DA5E806C",
+      "bound": "3CFB48E821248DDCB415ECF59FA3C6692520A091A22E133F2163D013A64D279C",
+      "prior": "3CFB48E821248DDCB415ECF59FA3C6692520A091A22E133F2163D013A64D279C",
+      "current": "5F01D9DA4761FAABF0A2994699369AA45ED41B0C40D97B90105D26586704E859",
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Applied",
+      "marked": [],
+      "gray": [
+        "n3"
+      ],
+      "passed": true
+    },
+    {
+      "stale": "Gray",
+      "eligible": "Mark",
+      "staleFirst": true,
+      "preparedOrder": [
+        "Gray",
+        "Mark"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "0D9F24EF9A922D916D14122A98712E46624AC3528BAEA9CE0C6E29914F96A3D9",
+      "bound": "5F01D9DA4761FAABF0A2994699369AA45ED41B0C40D97B90105D26586704E859",
+      "prior": "5F01D9DA4761FAABF0A2994699369AA45ED41B0C40D97B90105D26586704E859",
+      "current": "3CFB48E821248DDCB415ECF59FA3C6692520A091A22E133F2163D013A64D279C",
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Applied",
+      "marked": [
+        "n3"
+      ],
+      "gray": [],
+      "passed": true
+    },
+    {
+      "stale": "Gray",
+      "eligible": "Mark",
+      "staleFirst": false,
+      "preparedOrder": [
+        "Mark",
+        "Gray"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "0D9F24EF9A922D916D14122A98712E46624AC3528BAEA9CE0C6E29914F96A3D9",
+      "bound": "5F01D9DA4761FAABF0A2994699369AA45ED41B0C40D97B90105D26586704E859",
+      "prior": "5F01D9DA4761FAABF0A2994699369AA45ED41B0C40D97B90105D26586704E859",
+      "current": "3CFB48E821248DDCB415ECF59FA3C6692520A091A22E133F2163D013A64D279C",
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Applied",
+      "marked": [
+        "n3"
+      ],
+      "gray": [],
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "commit": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+  "products": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0\u002B699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "sha256": "4DFC6D92C30057C188D6EE2DFCF37E7087B924D1DF1DD60501CC980BB367BC11"
+    },
+    {
+      "name": "Flow.Mermaid.dll",
+      "version": "1.0.0\u002B699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "sha256": "1DB7FF10CAA34ABF6A8FDA303F6FC8A971320F4A8018B4E3E8457058A216D78A"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0\u002B699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "sha256": "E26B87D23236E0EE4F8D605C41BB5A6999EF8EC682C569089E5CC8A279F0E8E2"
+    },
+    {
+      "name": "csharp-flow-viewer.dll",
+      "version": "1.0.0\u002B699abdd9669617cc0e5196a20fbf818c384fdac5",
+      "sha256": "6C20EEC303D8C2BB593EE19F8E3E39E5A433E25EAA62F899137B357151F3A53B"
+    }
+  ],
+  "probeSha256": "83C0218F6B498C875C611BADB4961F17DE5BC5A4AF053E8F4815BAD32181DE18",
+  "sourceAFileSha256": "1FB5EFD576425B1F8F57C284E3F6CEFF740FAEA37730A8CC8F899326D60B241F",
+  "sourceBFileSha256": "DEDF73E9886743F145132EB34C407AE424817F5F617C50E54A12DDD04BC5483D",
+  "historicalMark": "71D3C1CAABC82409820702FB7A15A1F3F19E4E36875BD5D8DD1EE12C05EF7732",
+  "historicalGray": "23011E79B5AECEF0B0F3E60A332322491A6ED84FE48575D49F496F3DF5E2E27A",
+  "cases": [
+    {
+      "stale": "Mark",
+      "eligible": "Gray",
+      "staleFirst": true,
+      "preparedOrder": [
+        "Mark",
+        "Gray"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "F80471C49E606A085F391D03597641AD63362170C8B33FBADA8F3470DA5E806C",
+      "bound": "5A6CA213E37EB59E2196CBA38DA2C42DCC47FF9A64EC622FAA36A22D414F79FC",
+      "prior": "5A6CA213E37EB59E2196CBA38DA2C42DCC47FF9A64EC622FAA36A22D414F79FC",
+      "current": null,
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Conflict",
+      "marked": [],
+      "gray": [],
+      "passed": false
+    },
+    {
+      "stale": "Mark",
+      "eligible": "Gray",
+      "staleFirst": false,
+      "preparedOrder": [
+        "Gray",
+        "Mark"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "F80471C49E606A085F391D03597641AD63362170C8B33FBADA8F3470DA5E806C",
+      "bound": "5A6CA213E37EB59E2196CBA38DA2C42DCC47FF9A64EC622FAA36A22D414F79FC",
+      "prior": "5A6CA213E37EB59E2196CBA38DA2C42DCC47FF9A64EC622FAA36A22D414F79FC",
+      "current": null,
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Conflict",
+      "marked": [],
+      "gray": [],
+      "passed": false
+    },
+    {
+      "stale": "Gray",
+      "eligible": "Mark",
+      "staleFirst": true,
+      "preparedOrder": [
+        "Gray",
+        "Mark"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "0D9F24EF9A922D916D14122A98712E46624AC3528BAEA9CE0C6E29914F96A3D9",
+      "bound": "FB1A78C976B3404712B183C85DAE16EDCB51855435F1AC769562B27DC9B38C92",
+      "prior": "FB1A78C976B3404712B183C85DAE16EDCB51855435F1AC769562B27DC9B38C92",
+      "current": null,
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Conflict",
+      "marked": [],
+      "gray": [],
+      "passed": false
+    },
+    {
+      "stale": "Gray",
+      "eligible": "Mark",
+      "staleFirst": false,
+      "preparedOrder": [
+        "Mark",
+        "Gray"
+      ],
+      "Key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "Audit": "n3",
+      "inputHash": "0D9F24EF9A922D916D14122A98712E46624AC3528BAEA9CE0C6E29914F96A3D9",
+      "bound": "FB1A78C976B3404712B183C85DAE16EDCB51855435F1AC769562B27DC9B38C92",
+      "prior": "FB1A78C976B3404712B183C85DAE16EDCB51855435F1AC769562B27DC9B38C92",
+      "current": null,
+      "refusedStatus": "InputMismatch",
+      "allowedStatus": "Conflict",
+      "marked": [],
+      "gray": [],
+      "passed": false
+    }
+  ]
+}

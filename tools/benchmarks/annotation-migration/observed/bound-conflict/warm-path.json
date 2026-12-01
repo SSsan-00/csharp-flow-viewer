@@ -1,0 +1,98 @@
+{
+  "case": "WPF reopen of a baseline v1 5,000-line JavaScript review, followed by six next-unreviewed commands",
+  "runtime": ".NET 9.0.15",
+  "detailed": true,
+  "productCommit": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "productDllSha256": {
+    "Flow.Model.dll": "494BA6E9AF6E7CDF79401C671957A86CA15FA88344714D0AC822531D9D08F0A3",
+    "Flow.Analysis.dll": "5FD4E478A5973398C17F03B3443C92B4863FDCE78A3539FE2FBF698BAAE0A4BE",
+    "Flow.Mermaid.dll": "A17880A8B52BC750E7B7CEBB4CB612EC25A3EDB53CFE340787D4FB307C566648",
+    "csharp-flow-viewer.dll": "44FA58675AF5EBD8C13CE5567A558D1F9B2E2F508B13F006EA63A5F5D948C312"
+  },
+  "probeSha256": "C60C03476276E70E505E3C0007981F3B205D22DE594EE996CD20DBB3921B2913",
+  "input": {
+    "file": "wwwroot/review.js",
+    "lines": 5000,
+    "sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1"
+  },
+  "v1Seed": {
+    "writer": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+    "writerDesktopSha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52",
+    "saveReportSha256": "D37180CBEC839AE7D76E93BC32CAB74860D68FB01A6170AC584E0E2D242C064B",
+    "file": "28D4D0895AAD0CF20A06916D2C163061CD9CF057A7D9E1FCE3AA33ECBC10A8C7.json",
+    "version": 1,
+    "bytes": 399,
+    "sha256": "29FD2E7561B4B2B2140167CFB0B6013A064E07A2669AEFA717DC141E48648933",
+    "originalAfterCloseSha256": "29FD2E7561B4B2B2140167CFB0B6013A064E07A2669AEFA717DC141E48648933",
+    "fixedArchiveAfterCloseSha256": "29FD2E7561B4B2B2140167CFB0B6013A064E07A2669AEFA717DC141E48648933",
+    "fixedArchivePath": "file-states/v2/originals/A71B4793C52991749562FF1474B774443D775C994F88F8803930CC97ED362657/29FD2E7561B4B2B2140167CFB0B6013A064E07A2669AEFA717DC141E48648933.json"
+  },
+  "prior": {
+    "productVersion": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "desktopSha256": "C613982A570EB859FF261818060BA9746418B197009C86285B6D55C220D2DE29",
+    "checkedInEvidence": "../recovery-cost-v1.json",
+    "checkedInEvidenceSha256": "5B4ED75C76BFC1B1AD61480F8A7921BE68FDFB566E98891465763F4C32DA3B0D",
+    "javascriptRawReportSha256": "B30B0CBA5278E6CE85B48B84B3B712B10E3EDD2965EC68C61B5F1F0C7FA12902"
+  },
+  "rawReportSha256": "8A4262AB503006F733E3B6CEE10F97CBF23DF567BE70FB0C6C58F5C897C446C6",
+  "restored": {
+    "SourceHash": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1",
+    "Method": "review000",
+    "Offset": 251,
+    "Length": 27,
+    "Kind": "Call",
+    "Slice": "fixtureSink(0, \"alternate\")"
+  },
+  "diagramFooter": "確認済み 2/17",
+  "fileCoverage": "確認済み 2/2,040 · <1%",
+  "destinations": [
+    {
+      "entry": "review000",
+      "node": "js9",
+      "offset": 516,
+      "length": 9
+    },
+    {
+      "entry": "review000",
+      "node": "js8",
+      "offset": 546,
+      "length": 1
+    },
+    {
+      "entry": "review000",
+      "node": "js6",
+      "offset": 561,
+      "length": 26
+    },
+    {
+      "entry": "review000",
+      "node": "js7",
+      "offset": 621,
+      "length": 1
+    },
+    {
+      "entry": "review000",
+      "node": "js5",
+      "offset": 636,
+      "length": 25
+    },
+    {
+      "entry": "review000",
+      "node": "js4",
+      "offset": 711,
+      "length": 27
+    }
+  ],
+  "coldFingerprintEvents": [
+    "web-input"
+  ],
+  "coldMigrationCalls": {
+    "annotation-migration-scope": 1,
+    "annotation-migration-prepare": 206,
+    "annotation-migration-capture": 1,
+    "annotation-migration-replay": 205
+  },
+  "warmFingerprintEvents": [],
+  "warmMigrationEvents": [],
+  "comparison": "Same probe, source, v1 bytes, restored operation, labels, six ordered WPF destinations and empty warm event lists on both product pins."
+}

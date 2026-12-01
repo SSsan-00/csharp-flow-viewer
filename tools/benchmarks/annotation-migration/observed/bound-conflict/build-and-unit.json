@@ -1,0 +1,48 @@
+{
+  "product": "67c2e0eabfd57428ea9729312e34470a905840ab",
+  "baseline": "699abdd9669617cc0e5196a20fbf818c384fdac5",
+  "sdk": "9.0.313",
+  "runtime": "9.0.15",
+  "configuration": "Release",
+  "build": {
+    "warnings": 0,
+    "errors": 0,
+    "logSha256": "6924DAE576ED61DE4D05E75B0C003A2BC452DAC1CFA3BA9467B8F7404F0FE6F7"
+  },
+  "assemblies": {
+    "csharp-flow-viewer.dll": "44FA58675AF5EBD8C13CE5567A558D1F9B2E2F508B13F006EA63A5F5D948C312",
+    "Flow.Analysis.dll": "5FD4E478A5973398C17F03B3443C92B4863FDCE78A3539FE2FBF698BAAE0A4BE",
+    "Flow.Mermaid.dll": "A17880A8B52BC750E7B7CEBB4CB612EC25A3EDB53CFE340787D4FB307C566648",
+    "Flow.Model.dll": "494BA6E9AF6E7CDF79401C671957A86CA15FA88344714D0AC822531D9D08F0A3"
+  },
+  "unitTests": {
+    "trxSha256": "065DC2C41FA8A8C2B22C99E5593023EA4DF01AD4D4D853BAED854A0A46165F36",
+    "dllSha256": "F4B300D611084753628126D54D6C43F9C51E4085754687FC80E1CDAEE33144A9",
+    "counts": {
+      "total": "448",
+      "executed": "448",
+      "passed": "448",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "times": {
+      "creation": "2026-12-01T14:52:55.5423430+09:00",
+      "queuing": "2026-12-01T14:52:55.5423434+09:00",
+      "start": "2026-12-01T14:52:44.5285205+09:00",
+      "finish": "2026-12-01T14:54:01.3318890+09:00"
+    },
+    "passedTestNamesMatch": "../unit-tests.json",
+    "previousReportSha256": "8E67EB77701DF6A54CF6FCB089E14998FDC54D867F62EEEA9B5B478C6A3E576C"
+  }
+}

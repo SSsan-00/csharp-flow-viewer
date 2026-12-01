@@ -51,6 +51,16 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
+        if (stage == "candidate-projection-order")
+        {
+            await BoundProjectionOrder.RunAsync(input, output, seeds, commit);
+            return;
+        }
+        if (stage.StartsWith("old-bound-", StringComparison.Ordinal) || stage.StartsWith("candidate-bound-", StringComparison.Ordinal))
+        {
+            await BoundConflict.RunAsync(stage, input, output, seeds, commit);
+            return;
+        }
         if (stage is "candidate-held-create" or "candidate-held-edit" or "candidate-held-reopen" or "candidate-held-repeat")
         {
             await HeldLifecycle.RunAsync(stage, input, output, seeds, commit);

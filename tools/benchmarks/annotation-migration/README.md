@@ -72,6 +72,23 @@ $work = Join-Path (Resolve-Path ..).Path 'first-use-proof'
 
 The comparison asserts the WPF annotation, selected node, viewport and both committed receipts. To reproduce the historical failure, build the same probe against product `9fe094229ec1b19907c8414ec9a21c48c4e25e94` and pass `-ExpectKnownFailure` to replay. That switch requires both contradictory proofs to restore all three states incorrectly while the two positive controls succeed. The final product passed all four cases. The [fresh-profile runs](observed/first-use-proof/) include the authentic old file and proof. The [restart and rollback run](observed/receipt-rebinding-98fed4c.json) checks a previously consumed receipt separately.
 
+### Previously bound mark and an independent gray import
+
+Run the following from the candidate checkout after building the migration probes with `Run.ps1`. Keep one writer to the synthetic project from capture through replay. The historical proof includes its absolute path.
+
+```powershell
+$test = '.\tools\benchmarks\annotation-migration\BoundConflict.ps1'
+$work = Join-Path (Resolve-Path ..).Path 'bound-conflict-run'
+& $test -Capture -Work $work -Probe "$run/bin-pre63/MigrationProbe.dll" -Commit '77b1f2ce0b9e029be89a2720210f4ad8375569eb'
+& $test -Work $work -Probe "$run/bin-candidate/MigrationProbe.dll" -Commit $sha
+```
+
+The pre-63 WPF annotation handler writes a bare file-state mark in A and a separate file-state gray in B. The probe supplies B's export path after the native picker boundary and serializes the old product's private export DTO with its original indented JSON options. It captures a witness on B from the actual historical analysis. Only a same-length constant outside the displayed method changes between A and B.
+
+Reopening the candidate in B checks that A's bound mark becomes `InputMismatch` and B's verified gray still applies at the shared ID. A repeated import checks the represented gray target. Two subsequent imports check the user's explicit mark and clear. A third source graph lets both original records be archived through the actual import path before either can apply. When B reopens, the opposite eligible roots conflict in both ingestion orders. The probe records the two receipts, durable target, root IDs, AvalonEdit background, per-diagram and file counters, and journal digest for each decision.
+
+To reproduce the faulty product, build the same probe against `699abdd9669617cc0e5196a20fbf818c384fdac5` and run the replay command using that pin and `-ExpectKnownFailure`. The option requires A's mismatch and the specific erroneous conflict on B. See the [failing publication](observed/bound-conflict/699abdd.json) and [corrected publication](observed/bound-conflict/67c2e0e.json).
+
 ### Cross-method clear and renamed import
 
 After `Run.ps1`, run these three processes from the same checkout. Keep the absolute path of the synthetic project fixed. Each output directory must be fresh.
@@ -116,3 +133,15 @@ if ($LASTEXITCODE) { throw 'Repeat close was not idempotent' }
 The same create/edit sequence against `22dddcbc1539550cdf714c9ba0dce3a78b592dc3` reproduced the data loss. The editor stored the first call (`js2`) as marked. After reopening, graying the second call (`js1`) and closing, the committed JSON contained only `js1`. The [before-fix state digests and root lists](observed/held-local/before-fix.json) identify both saves.
 
 With product `98fed4c`, all four processes exited successfully. After the second edit, the state held one first-call mark and one second-call gray root. The saved vertices, edges, scope and owner matched the original graph digest. The two later opens showed 0/2 in both the diagram and file counters, and the last close preserved the same two record keys. [Create](observed/held-local/create.json) · [Edit](observed/held-local/edit.json) · [Reopen](observed/held-local/reopen.json) · [Repeat](observed/held-local/repeat.json)
+
+### Receipt binding and publication order
+
+`candidate-projection-order` uses the authentic A mark and B gray originals produced by `BoundConflict.ps1`. Pass the `seeds` directory from its run and a fresh output directory. The probe copies only the original v1 bytes and creates a private synthetic project under that output directory. It binds one original by importing it into a real WPF window, changes the hidden constant, then evaluates both originals in two fresh windows. It changes the order of the two roots returned by the product's `PrepareProjection` before invoking its `PublishProjection`. A second pair of windows exchanges the roles of mark and gray. The probe checks the loaded input hash, file bytes, root IDs, receipt dispositions and immutable first target.
+
+```powershell
+$h = '.\tools\benchmarks\annotation-migration'
+# $probe is MigrationProbe.dll built for $sha. $boundWork is the BoundConflict.ps1 -Work directory.
+dotnet $probe candidate-projection-order "$h/inputs" "$boundWork/order-$sha" "$boundWork/$sha/seeds" $sha
+```
+
+On `699abdd`, all four cases suppressed the eligible root and the probe exited 1. On `67c2e0e`, all four cases applied the eligible root and retained the stale receipt as InputMismatch. The normal import and restart tests exercise these decisions through the user interface. [Before](observed/bound-order/699abdd.json) · [After](observed/bound-order/67c2e0e.json)

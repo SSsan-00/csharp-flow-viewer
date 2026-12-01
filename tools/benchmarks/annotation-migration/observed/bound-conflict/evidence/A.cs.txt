@@ -1,0 +1,11 @@
+static class Control
+{
+    static void Review()
+    {
+        audit();
+    }
+
+    static void audit() { }
+}
+
+static class BoundInput { public const int Hidden = 101; }
