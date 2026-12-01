@@ -43,7 +43,7 @@ internal static class RenderOracle
         Assert.IsTrue(OperatingSystem.IsWindows(), "Razor render oracle requires Windows and Microsoft Edge.");
         Assert.AreEqual(9, Environment.Version.Major, "Razor render oracle requires .NET 9.");
         // 許可リストにより、任意の業務ソースや任意 URL を実行しない。
-        Assert.IsTrue(pageName is "Branches" or "Loops" or "UnsafeAsi" or "Rebind" or "Legacy" or "DynamicBindings" or "LineOutput");
+        Assert.IsTrue(pageName is "Branches" or "Loops" or "UnsafeAsi" or "Rebind" or "Legacy" or "DynamicBindings" or "LineOutput" or "RawLineOutput");
         var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
             "OracleSources", pageName + ".cshtml"));
         var bytes = await File.ReadAllBytesAsync(path);

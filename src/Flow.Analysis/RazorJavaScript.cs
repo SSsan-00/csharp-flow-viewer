@@ -400,18 +400,29 @@ public sealed class RazorJavaScript
                     return dynamicOutput.HasOnlyQuotedReferences(range, range);
                 }).ToArray()
             : [];
+        var rawValues = allowConditionalData && !unfoldMixedLoop && !splitPrefix && nestedSlot is null
+            && scope is not null && dynamicOutput is not null
+            ? RawValueSlots(root).Where(ContainsRazor)
+                .Where(value => dynamicOutput.IsRawValueSlot(Range(unit, value), value is StringLiteral))
+                .DistinctBy(value => value.Start).ToArray()
+            : [];
+        var rawValueCandidate = rawValues.Length > 0
+            && OnlyValuesIn(root.Start, root.End, quotedValues.Concat(rawValues).OrderBy(value => value.Start));
+        var rawDirectTests = rawValueCandidate ? Descendants(root).OfType<IfStatement>()
+            .Select(conditional => conditional.Test).Where(rawValues.Contains).ToHashSet() : [];
+
         // Opaque generated code can change the outer bindings even when the surrounding JS parses.
-        var blocked = nestedSlot is null && !splitPrefix && unresolvedTail is null && scope is { HasDynamicBinding: false }
+        var blocked = !rawValueCandidate && nestedSlot is null && !splitPrefix && unresolvedTail is null && scope is { HasDynamicBinding: false }
             && (!unfoldMixedLoop || OnlyQuotedValues(root))
             ? RazorGeneratedBindings.Changes(root, token) : null;
         var changeHandlers = new Dictionary<SourceRange, (Expression Handler, bool DynamicSelector)>();
         var graph = new RazorJavaScriptProjector(this, entry, token, omitBrowserDetails: true, Describe, IsHiddenHandler,
-            unfoldMixedLoop || continuedCallEnd >= 0 ? OpaqueExpression : null, unresolvedTail).Build();
+            unfoldMixedLoop || continuedCallEnd >= 0 || rawDirectTests.Count > 0 ? OpaqueExpression : null, unresolvedTail).Build();
         if (openCall) graph = graph with { IsPartial = true };
         if (changeHandlers.Count > 0) graph = WithChangeCallbacks(graph);
         var conditions = graph.Nodes.Any(node => node.Kind == NodeKind.Condition);
         var conditionalData = allowConditionalData && conditions && scope is not null && OnlyQuotedValues(root);
-        if (dynamicOutput is not null && !unfoldMixedLoop && !conditionalData
+        if (dynamicOutput is not null && !unfoldMixedLoop && !conditionalData && !rawValueCandidate
             && !graph.Edges.Any(edge => edge.Label == dynamicEvent))
             return null;
         var standalone = (!graph.IsPartial || unfoldMixedLoop) && root.Body is { Count: > 0 } statements
@@ -422,7 +433,31 @@ public sealed class RazorJavaScript
             && graph.Nodes.Any(node => node.Kind is NodeKind.Call or NodeKind.Transfer);
         if (splitPrefix && !IsCompletePrefix()) return null;
         var flow = conditions && unresolvedTail is null || standalone ? graph : null;
-        return new(flow, nestedSlot is not null || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping));
+        if (rawValueCandidate && flow is not null)
+            flow = flow with { IsPartial = true };
+        return new(flow, nestedSlot is not null || rawValueCandidate || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping));
+
+        IEnumerable<Expression> RawValueSlots(JsProgram program)
+        {
+            foreach (var node in Descendants(program))
+            {
+                token.ThrowIfCancellationRequested();
+                // Only recognize values where the literal JS supplies the surrounding structure.
+                // A free-standing raw fragment, callee, property or operator is not a value slot.
+                if (node is IfStatement { Consequent: BlockStatement, Test: Identifier test }) yield return test;
+                if (node is BinaryExpression comparison
+                    && comparison.Operator is Operator.Equality or Operator.Inequality or Operator.StrictEquality
+                        or Operator.StrictInequality or Operator.LessThan or Operator.LessThanOrEqual
+                        or Operator.GreaterThan or Operator.GreaterThanOrEqual)
+                {
+                    if (comparison.Left is StringLiteral or Identifier) yield return comparison.Left;
+                    if (comparison.Right is StringLiteral or Identifier) yield return comparison.Right;
+                }
+                if (node is CallExpression { Callee: Identifier } call)
+                    foreach (var argument in call.Arguments)
+                        if (argument is StringLiteral or Identifier) yield return argument;
+            }
+        }
 
         bool HasNestedSlot(Statement? statement) => statement is BlockStatement block
             && block.Body.Any(child => child is EmptyStatement && child.Start == nestedSlot!.Offset - source.Offset);
@@ -473,21 +508,22 @@ public sealed class RazorJavaScript
             if (dynamicOutput is null) return true;
             if (nestedSlot is { } slot && slot.Offset - source.Offset is var start && start >= node.Start
                 && start + slot.Length <= node.End)
-                return OnlyQuotedValuesIn(node.Start, start) && OnlyQuotedValuesIn(start + slot.Length, node.End);
-            return OnlyQuotedValuesIn(node.Start, node.End);
+                return OnlyValuesIn(node.Start, start, quotedValues)
+                    && OnlyValuesIn(start + slot.Length, node.End, quotedValues);
+            return OnlyValuesIn(node.Start, node.End, quotedValues);
+        }
 
-            bool OnlyQuotedValuesIn(int first, int end)
+        bool OnlyValuesIn(int first, int end, IEnumerable<Expression> values)
+        {
+            var cursor = first;
+            foreach (var value in values)
             {
-                var cursor = first;
-                foreach (var value in quotedValues)
-                {
-                    if (value.Start < cursor) continue;
-                    if (value.End > end) break;
-                    if (dynamicOutput.IsDynamic(source.Offset + cursor, value.Start - cursor)) return false;
-                    cursor = value.End;
-                }
-                return !dynamicOutput.IsDynamic(source.Offset + cursor, end - cursor);
+                if (value.Start < cursor) continue;
+                if (value.End > end) break;
+                if (dynamicOutput!.IsDynamic(source.Offset + cursor, value.Start - cursor)) return false;
+                cursor = value.End;
             }
+            return !dynamicOutput!.IsDynamic(source.Offset + cursor, end - cursor);
         }
 
         SourceRange? OpaqueExpression(Expression expression)
@@ -497,6 +533,8 @@ public sealed class RazorJavaScript
                 openCall = true;
                 return Range(unit, expression);
             }
+            if (rawDirectTests.Contains(expression))
+                return dynamicOutput!.CoverGeneratedExpressions(Range(unit, expression));
             if (!unfoldMixedLoop || !ContainsRazor(expression)) return null;
             if (OnlyQuotedValues(expression) && (expression is not CallExpression call || !ContainsRazor(call.Callee)
                 || scope is not null && blocked is not null && GeneratedChangeHandler(call, scope, blocked) is not null))

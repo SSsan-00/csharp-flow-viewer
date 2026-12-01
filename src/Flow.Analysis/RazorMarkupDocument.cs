@@ -238,6 +238,38 @@ internal sealed class RazorMarkupDocument
         }
     }
 
+    // Raw output can change JS syntax. This only recognizes the Razor spelling
+    // used for a candidate value slot; it does not establish the emitted value.
+    internal bool IsRawValueSlot(SourceRange range, bool quoted)
+    {
+        var start = range.Offset + (quoted ? 1 : 0);
+        var end = range.Offset + range.Length - (quoted ? 1 : 0);
+        var span = TextSpan.FromBounds(start, end);
+        var index = expressions.BinarySearch(span, ByStart);
+        if (index < 0) index = ~index;
+        if (index >= expressions.Count || !span.Contains(expressions[index])) return false;
+        var expression = expressions[index];
+        return (quoted || expression == span) && IsRawOutput(expression)
+            && !IsDynamic(start, expression.Start - start) && !IsDynamic(expression.End, end - expression.End);
+    }
+
+    private bool IsRawOutput(TextSpan expression)
+    {
+        var text = source.ToString(expression);
+        if (text.IndexOfAny(['\r', '\n']) >= 0 || !text.Contains("Raw", StringComparison.Ordinal)) return false;
+        var syntax = SyntaxFactory.ParseExpression(text);
+        while (syntax is ParenthesizedExpressionSyntax inner) syntax = inner.Expression;
+        return !syntax.ContainsDiagnostics && syntax is InvocationExpressionSyntax
+        {
+            Expression: MemberAccessExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.SimpleMemberAccessExpression,
+                Expression: IdentifierNameSyntax { Identifier.ValueText: "Html" },
+                Name: IdentifierNameSyntax { Identifier.ValueText: "Raw" }
+            },
+            ArgumentList.Arguments.Count: 1
+        };
+    }
     internal SourceRange CoverGeneratedExpressions(SourceRange range)
     {
         var span = new TextSpan(range.Offset, range.Length);
@@ -269,7 +301,7 @@ internal sealed class RazorMarkupDocument
     /// The caller keeps ContainsRazorCode set: the placeholder is parsing scaffolding,
     /// never evidence that the runtime value is null or that both Razor branches run.
     /// </summary>
-    public string ProjectJavaScript(int offset, int length)
+    public string ProjectJavaScript(int offset, int length, bool preserveRawValueExtent = false)
     {
         var projection = Html.Substring(offset, length).ToCharArray();
         var range = new TextSpan(offset, length);
@@ -283,6 +315,12 @@ internal sealed class RazorMarkupDocument
             var start = expression.Start - offset;
             var available = 0;
             while (available < expression.Length && projection[start + available] is not ('\r' or '\n')) available++;
+            if (preserveRawValueExtent && IsRawOutput(expression))
+            {
+                // Keep the entire expression mapped to the synthetic token, including as the final operand.
+                projection.AsSpan(start, expression.Length).Fill('_');
+                continue;
+            }
             var placeholder = available >= 4 ? "null" : "0";
             if (available > 0) placeholder.CopyTo(0, projection, start, placeholder.Length);
         }
