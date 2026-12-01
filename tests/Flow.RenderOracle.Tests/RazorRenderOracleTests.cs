@@ -58,7 +58,7 @@ public sealed class RazorRenderOracleTests
 
         var page = Parse(observed);
         var graph = Analyze(page, "runRaw");
-        var output = Next(graph, Condition(page, graph, "Model.ShowActions"), "True");
+        var output = Next(graph, Condition(page, graph, "Model.ShowActions == true"), "True");
         var client = Next(graph, output, Candidate);
         Assert.AreEqual(Condition(page, graph, "window.clientReady === @Html.Raw(Json.Serialize(true))"), client);
         var accepted = Next(graph, client, "True");
@@ -70,7 +70,7 @@ public sealed class RazorRenderOracleTests
         Assert.IsTrue(graph.IsPartial);
 
         var unbounded = Analyze(page, "runUnboundedRaw");
-        var unknown = Next(unbounded, Condition(page, unbounded, "Model.ShowActions"), "True");
+        var unknown = Next(unbounded, Condition(page, unbounded, "true == Model.ShowActions"), "True");
         Assert.AreEqual("生成JS（未確定）", unknown.Label);
         Assert.IsFalse(unbounded.Edges.Any(edge => edge.From == unknown.Id && edge.Label == Candidate));
         Assert.IsTrue(unbounded.IsPartial);
