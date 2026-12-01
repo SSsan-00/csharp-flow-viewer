@@ -1,0 +1,84 @@
+{
+  "revision": "22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+  "assemblyProductVersion": "1.0.0+22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+  "analysisDllSha256": "27FADEC0E5D596B67A049670D357739E68BE2F0C88D4C90A73C86BB9A196B599",
+  "sdk": "9.0.313",
+  "configuration": "Release",
+  "targetFramework": "net9.0",
+  "probe": "ProjectLoader.OpenAsync / ProjectSession.ReadRazorAsync / RazorSourceFile.Analyze(view000)",
+  "wholeFileEqualAfterFirstLine": true,
+  "unchangedCases": [
+    {
+      "Case": "csharp",
+      "Path": "Review.cs",
+      "Lines": 5000,
+      "Sha256": "993D7900FD60C8AC4D58056937B70184326C841AB4BC0C906B5AFC96FBF50B0E"
+    },
+    {
+      "Case": "javascript",
+      "Path": "wwwroot/review.js",
+      "Lines": 5000,
+      "Sha256": "7C9B94F81BD7424E120B3F05FD69A57C7DF433F97C589BD1C4B8CDF3B64B74C1"
+    },
+    {
+      "Case": "small",
+      "Path": "Small.cs",
+      "Lines": 150,
+      "Sha256": "0C010AB6A7C20EA8D8A3B9944CAEED6F5FC6623C6F5C6E97E72F477DF495E355"
+    },
+    {
+      "Case": "giant",
+      "Path": "Giant.cs",
+      "Lines": 5000,
+      "Sha256": "88F135093C3503D5FF0E5BC7A354BD66BC7DE23169E6CA50C14CF48BEFCB0464"
+    }
+  ],
+  "cases": [
+    {
+      "generator": "generate",
+      "lines": 5000,
+      "sourceSha256": "8FAE713E6F5C3D6168F8E7973C246C3BB0BC1B8181D682BF6C56A05FD8D77584",
+      "analyzedInputSha256": "8DF6DCE749E9FF57C7C039B0836B470E917BEA91081D552DAE14543C82191F3A",
+      "scopeComplete": false,
+      "sessionNotices": [],
+      "fileNotices": [
+        "解析は部分的 · @model の型を特定できないため、ハンドラーへの移動を作成できません。"
+      ],
+      "entry": "view000",
+      "entryRange": [
+        470,
+        647
+      ],
+      "partialGraph": false,
+      "nodeCount": 13,
+      "edgeCount": 16,
+      "sourceSlice": "alert(\"alternate action\")",
+      "targetRange": [
+        634,
+        25
+      ]
+    },
+    {
+      "generator": "generate-restore",
+      "lines": 5000,
+      "sourceSha256": "A7F42CC5C6660AEC5DF8162EFB8D61B72F39C54B41B97E81410746D2699013B0",
+      "analyzedInputSha256": "8D6E95E996262220F196828BAC7D89F74C5A8C7496C7ED2C938234E506349669",
+      "scopeComplete": true,
+      "sessionNotices": [],
+      "fileNotices": [],
+      "entry": "view000",
+      "entryRange": [
+        491,
+        647
+      ],
+      "partialGraph": false,
+      "nodeCount": 13,
+      "edgeCount": 16,
+      "sourceSlice": "alert(\"alternate action\")",
+      "targetRange": [
+        655,
+        25
+      ]
+    }
+  ]
+}

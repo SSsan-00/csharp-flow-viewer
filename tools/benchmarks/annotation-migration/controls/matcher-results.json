@@ -1,0 +1,254 @@
+{
+  "candidateHead": "b5dea8dfeb3b810708be49e77e76d2534acaba83",
+  "controlHead": "b5dea8dfeb3b810708be49e77e76d2534acaba83",
+  "sourceSha256": {
+    "src/Flow.Model/AnnotationMatcher.cs": "dc5bab88b37b89a555f03055ba3d8cf81b3c295f15ce4a800b99ce0153e4a81b",
+    "src/Flow.Model/AnnotationEvidence.cs": "a961e87abe3b16250bf044168400b4d8e55dbc63e0ef3970c10a9882c5288540",
+    "src/Flow.Model/Diagram.cs": "b58499a1c0dd244b1ab37a0834b15c86121aed5e5e28622d962a036358d90e51",
+    "tests/Flow.Tests/AnnotationMatcherTests.cs": "395221557985941404caa19a46e4a0adec7893a368db626ca7e338c827d51c32"
+  },
+  "candidateSourceSha256": {
+    "src/Flow.Model/AnnotationMatcher.cs": "dac8eaa3531facd05653da4bccb96c4b94c190220a017cad0313e10f3ecf4b2d",
+    "src/Flow.Model/AnnotationEvidence.cs": "3c2a48fc846062e9765ae82a526a1d482ca08673860c882885c7e234b44eb520",
+    "src/Flow.Model/Diagram.cs": "b58499a1c0dd244b1ab37a0834b15c86121aed5e5e28622d962a036358d90e51",
+    "tests/Flow.Tests/AnnotationMatcherTests.cs": "395221557985941404caa19a46e4a0adec7893a368db626ca7e338c827d51c32"
+  },
+  "sdk": "9.0.313",
+  "configuration": "Release",
+  "runs": [
+    {
+      "run": "baseline",
+      "tests": 14,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "65f571488dcf316618bafb796b6e4fb7069fa816430e7517ebcd82b6c61f094e",
+        ".test.log": "8d644c7c280037be1661c7b32fef3d57a889ecffed35c85e551b16c599ceb0f3",
+        ".trx": "3804fe8403cea2bcf2f8ab207c87516cd34a08b65b97120c04af3291a81bebd8"
+      }
+    },
+    {
+      "run": "raw-id",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "CollectionAssert.AreEquivalent に失敗しました。 予期されたコレクションでは、<x> が 1 回発生します。実際のコレクションでは、0 回発生します。",
+      "modelSha256": "63740d647abf7529fc9243262e459bd8d5ac6a15e7320a87e26dabcc247272cb",
+      "logSha256": {
+        ".build.log": "15d65d9035da4eb52446c90d89f59270806fb47d10b16344d5f1842795c0b125",
+        ".test.log": "30f45c02cd8d8f496005e5682e9d6f63c8a8952bd704dc3b20373dc3f88e05e6",
+        ".trx": "f2a9d97c8a39df3a9f44c831eaad56e991c2a00cedb955cd33e229614bbfb91a"
+      }
+    },
+    {
+      "run": "raw-id-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "80a7e45bec6bad739e19538bc9def436eb2f2e46e0789855f2bf7c02a6ee5d04",
+        ".test.log": "565e980004cba73c59c1ba999c512d69aa0ea16f3d8e8b87e632ca145cc42ac8",
+        ".trx": "b43dd0b63a0c6ad8f4c537c810d8668abc25de215fc29b99ee0e1328ca417ebc"
+      }
+    },
+    {
+      "run": "offset-only",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 予期される値は null です。\r\n\r\nactual: \"old-audit\"\r\n\r\nAssert.IsNull(AnnotationMatcher.Match(saved with { Selected = Audit.Id }, Prepare(Line(Start, change, End))).Selected)",
+      "modelSha256": "9f19c6970e97fa1c86ef182f522d425688a7f0aed4564d7a7c1a8b0bde7cbc25",
+      "logSha256": {
+        ".build.log": "7fe9327e9046fb687d967386974eb16cebc1c116f4be800b81a3e74d1ae3f285",
+        ".test.log": "d3a98dbe5aaebd7aa262cdb64942d208c630f0afa0148f045d6195d63c0b1757",
+        ".trx": "fd1a4117407ad7d24e7ae6feac55eab01fb7a4c72a0d2632384b81f6dce5bd27"
+      }
+    },
+    {
+      "run": "offset-only-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "4c4759bb40c13055ce0593cf60b3253ccf6745fd663e4cbd2998f777dff2e429",
+        ".test.log": "9632b54c282afba654b7649b9a92e08cb969211518bf9548fbe9e7674c6d003f",
+        ".trx": "35f138a8fa56f7eae58ff7159dd45247ddebf26ce96fccc30aa8b29b1a0cd9ad"
+      }
+    },
+    {
+      "run": "first-duplicate",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 値は等しい必要があります。\r\n\r\nexpected: Ambiguous\r\nactual:   Incompatible\r\n\r\nAssert.AreEqual(AnnotationDisposition.Ambiguous, AnnotationMatcher.Match(saved, Prepare(graphWithClones)).Decisions.Single().Disposition)",
+      "modelSha256": "65f86066c0b0e890db51809d22037e22d504b5bdb117e564c0c2473cecd26ef3",
+      "logSha256": {
+        ".build.log": "e11c8628e1c4b1a7431db1e6311f0e9f8c27bfcecb4dfb43752c9da41300a5e7",
+        ".test.log": "fc126615d2edda6daa12f55bf24fd5800cef655e2735ff64e7528ab3972b77c5",
+        ".trx": "ab69249316a5bb94aa829c292e9cb54811eb3344ff7257cfa6d2ea992cc4c8e5"
+      }
+    },
+    {
+      "run": "first-duplicate-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "e581895af0874ab0e5115a24a9e96c39ecb1d1e744b255d7de3b6fb7704e7b71",
+        ".test.log": "13eab849c72d766b5814fc4f69cb1530291d029bf920ece9c8b80f1cdb55190b",
+        ".trx": "dc5db1099d81b950bf1866856d17d8b63740a3ca3b692443391703025e82aa7f"
+      }
+    },
+    {
+      "run": "skip-input-and-context",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 値は等しい必要があります。\r\n\r\nexpected: InputMismatch\r\nactual:   Applied\r\n\r\nAssert.AreEqual(AnnotationDisposition.InputMismatch, <actual>)",
+      "modelSha256": "6b3cc7975642906da0e2cabe37851f8674d9ebb29618b4abdc638682b51fcedf",
+      "logSha256": {
+        ".build.log": "ceed459ea35e5a03cb48d97c47c65c855b66b2528b5b79d72a29c43592e59cb2",
+        ".test.log": "e802769b646f75b0778db177394b38b513474ea6da4bc007608cc0a14b3f76b8",
+        ".trx": "3185200a4f86c8cd6d63f9fb342dd901691f9a7414f886ec3e3ec655a7785cfb"
+      }
+    },
+    {
+      "run": "skip-input-and-context-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "fc12b1b8b6390b4ef96db3f91d54303e15414901cdfce65be006b77ad5e345b6",
+        ".test.log": "7bcc59ecd413124631f0e99a5c869f375b38521382821e74f235ac90086095a1",
+        ".trx": "39262a521434e9ddc5ce3ff17f750f67129e82b01deb1981a773a1bc24d7d075"
+      }
+    },
+    {
+      "run": "promote-partial-condition",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 値は等しい必要があります。\r\n\r\nexpected: 0\r\nactual:   1\r\n\r\nAssert.AreEqual(0, AnnotationMatcher.Match(Save(before, Legacy, new() { Marked = [a.Id] }), Prepare(after)).Roots.Marked.Count)",
+      "modelSha256": "3ae8cb550846380aac9506f627e58101e19ae56587fec1f3765e0bbf471fa368",
+      "logSha256": {
+        ".build.log": "92686c0b02c11dd9e276e02c13a5356a18de1f2d77c218fa38c956b69b112023",
+        ".test.log": "e6f8051125a371bbe4a4fbd88d1b3f39770381ee2ce11b3f9d618c0f9990fb04",
+        ".trx": "49c7939f0aa4ff009c7b3502e7b8c20a0caf4ac7cf7fa25d741b6e48c5078b32"
+      }
+    },
+    {
+      "run": "promote-partial-condition-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "2accc632b167a85cac712ae4a5a665e7dc65920d315d532db165ec554b981546",
+        ".test.log": "de97d8d7357fe6aa6248c25901ae02c942138f99939c7eb2d73b260fd858b361",
+        ".trx": "bc0d6ef3d2a35248bc2963d35dc5978ac6980c6dde450baf385e3b6705a354d7"
+      }
+    },
+    {
+      "run": "promote-derived",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "CollectionAssert.AreEqual に失敗しました。 要素数が異なります。",
+      "modelSha256": "81e0b7b54eefd0086cb9708ae486721e0d2e5d52bdbc2862e78f1f8fb65b6104",
+      "logSha256": {
+        ".build.log": "87a78278710c210b8ceb275cf054ea6ad6fb3c85702ecda19927f6082386908e",
+        ".test.log": "c98672325aff2bdb26bd51e54b553e6b8e7efcafe9cef596624c5354b2c7d7d9",
+        ".trx": "8b0bc87f7e49f4a68aa760d8d8118f914cccea6af74d53773e8398a73fda7530"
+      }
+    },
+    {
+      "run": "promote-derived-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "522d31d0da8bd950ddba990f9e17b3fe734953fc54905f89bdcf760a6b145bab",
+        ".test.log": "2ccb0a167e5750a64a8773c35a625fdba9ae920c0cbd57a194cb49fc1e162080",
+        ".trx": "c6c66364af336b1b73ec7121563c20b6093631737aeff5ac12fedebfa364236d"
+      }
+    },
+    {
+      "run": "skip-derived-check",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 値は等しい必要があります。\r\n\r\nexpected: ExpandedRange\r\nactual:   Incompatible\r\n\r\nAssert.AreEqual(AnnotationDisposition.ExpandedRange, expanded.Decisions.Single().Disposition)",
+      "modelSha256": "d110a97dea9bb4c433f2ef126ed74c05a165176d1c6a76b8114fee10165cc8cb",
+      "logSha256": {
+        ".build.log": "1a64acba9143abe5a07de8194741077d31b64ec494c5eb9ac4eb394900d2cce5",
+        ".test.log": "00c8063047ee0dc96f53c4793a1cfbf817cbefd15a0e2203c1e49f8d72c3795c",
+        ".trx": "622ad462f118eb19dc3bf56987d8d96d5e1ad1e0c1f345c70090996afb745e34"
+      }
+    },
+    {
+      "run": "skip-derived-check-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "7a8b75d2098bd91e64869e2f516c39e8c9df00c08211ae6c4e1c92b0e02b5d1b",
+        ".test.log": "2a9145cf915b7f187846cd6ffddbd22fa8b35d265fd135842225fb9b214f8881",
+        ".trx": "59d437a4a3905085bbcd686ec887675fc01078ab659d297481cad9b9ff9f5c46"
+      }
+    },
+    {
+      "run": "skip-control-check",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 値は等しい必要があります。\r\n\r\nexpected: 0\r\nactual:   1\r\n\r\nAssert.AreEqual(0, AnnotationMatcher.Match(saved, Prepare(current)).Roots.Marked.Count)",
+      "modelSha256": "aa5aa8d8501eac60443fb18cf7338892743484ba2451edff5ea1f7e6f83abebf",
+      "logSha256": {
+        ".build.log": "14b19ed50a4356c5377ea4a1c9f0213495c0991befd6fa4c85a3bb7ce50c33ef",
+        ".test.log": "f7c0903584b31f2b07fc036864be08ffd607e94d99c72fa68e44d8b1fc925e9c",
+        ".trx": "3835b164f1677dff0de89dd056647465965fa111c6d869ab3b513836ec0a7d4c"
+      }
+    },
+    {
+      "run": "skip-control-check-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "da41012d816e1235890085ef9b651961976192d3440e24870d17f9ba71f02ad6",
+        ".test.log": "dc076fdb8b193619b2c2cdfcf402f27119bda079dfeb0552157a44ff418874c5",
+        ".trx": "2338ccd0eae0358728d1fd66f75dd040b44c48dde7bac220724c424c1313fad7"
+      }
+    },
+    {
+      "run": "stale-viewport",
+      "tests": 1,
+      "expectedFailure": true,
+      "message": "Assertion failed. 予期される値は null です。\r\n\r\nactual: PreviewViewport { X = 30, Y = 40, Scale = 0.75, IsValid = True }\r\n\r\nAssert.IsNull(match.Viewport)",
+      "modelSha256": "0c10e63b976eaf6002f7f1f08a1adb5571c1825f6a4f88706dd36f7d0122b776",
+      "logSha256": {
+        ".build.log": "1a4a603744fafafd7d4764182fccbd5aa8f51bd271556e8ae4231cf21349f61c",
+        ".test.log": "09182ff790b84d05a996531e974e35df9f6d50001c3b0285ba45d79afea6a7c5",
+        ".trx": "f58bc9b854313905b4c7a0865682e914c6b9277e87ea253e4a79d6c3d2600d89"
+      }
+    },
+    {
+      "run": "stale-viewport-restored",
+      "tests": 1,
+      "expectedFailure": false,
+      "message": "",
+      "modelSha256": "2a1eb2524760e3d3d3dee26c058c496252e0dbdba5f5a5ba5f5ffa2cf01c828a",
+      "logSha256": {
+        ".build.log": "06f747f0f4b861b926fa84d6119bf225b4b7a7b58b5bf1cf894c1483502c832e",
+        ".test.log": "409e2c1ff48c09c5c4184177c318efb10f85d9660fb86566c115d7e5331343cd",
+        ".trx": "935b1cfd56907d17036aad377fcceac02ed215bf97a89cdf5dd3dfb8b129ff03"
+      }
+    }
+  ],
+  "comparisonToShippedProduct": {
+    "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "changedPaths": [
+      "src/Flow.Desktop/MainWindow.SourceReview.cs"
+    ]
+  }
+}

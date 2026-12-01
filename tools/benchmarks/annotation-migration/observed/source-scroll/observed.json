@@ -1,0 +1,87 @@
+[
+  {
+    "stage": "old-scroll-save",
+    "commit": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+    "products": [
+      {
+        "name": "Flow.Analysis.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "BF36DFE34C008047E27C62949612D05C0C9DA635ABE2CD1E8553E473A928FE0E"
+      },
+      {
+        "name": "Flow.Mermaid.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "D0A7B1F733BF3627A7892B36DDE51737F93961F0E37628EB3373F7C1726747EB"
+      },
+      {
+        "name": "Flow.Model.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "A53F3F5B959B0D74F7BA3CB9714357D7D54BBF757E948F6E954AB1DF1541D1EA"
+      },
+      {
+        "name": "csharp-flow-viewer.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "735E211AE6DF95A7D60F8891D55C98A2EEBF149E409EB2B8D5D958E85D1D0FB3"
+      }
+    ],
+    "observations": [
+      {
+        "file": "Changed.cs",
+        "originalSha256": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+        "sourceSha256": "D1318DBDCC699887C2343E6C3B8664BBF129D2D048D35BF4CAE7383A26DEB841",
+        "savedKey": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+        "key": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+        "selected": "n3",
+        "viewport": {
+          "X": 17,
+          "Y": 29,
+          "Scale": 1.25,
+          "IsValid": true
+        },
+        "sourceLine": 155,
+        "sourceColumn": 16,
+        "sourceScroll": 312
+      }
+    ]
+  },
+  {
+    "stage": "baseline-scroll-reopen",
+    "commit": "aec50ec24df0163ef72d25ba46c301a728853f29",
+    "products": [
+      {
+        "name": "Flow.Analysis.dll",
+        "version": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+        "sha256": "B4B588CB4A548B55DDD98B03D3756455C3CDF6F35E6850CB57375A92753AFACB"
+      },
+      {
+        "name": "Flow.Mermaid.dll",
+        "version": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+        "sha256": "A37E1267ACEBB1DD6AA182CB8279F3E2DF17354586FD3C6EE69CCA124C0E2BA7"
+      },
+      {
+        "name": "Flow.Model.dll",
+        "version": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+        "sha256": "49721DF098FB725B5B415CB8CA557A017B1AE2670C3CF35F395D6D5B944DEDC9"
+      },
+      {
+        "name": "csharp-flow-viewer.dll",
+        "version": "1.0.0+aec50ec24df0163ef72d25ba46c301a728853f29",
+        "sha256": "61CE34AAAC2BF7FD1215030856E07DFDDAEC810F52B88CCD76E55FE91EE60A52"
+      }
+    ],
+    "observations": [
+      {
+        "file": "Changed.cs",
+        "originalSha256": "0CC6F842E1B3776EE761D55716C46E2E6B0BA64D2FC269DF4B7E8FBA4FFF841E",
+        "sourceSha256": "D1318DBDCC699887C2343E6C3B8664BBF129D2D048D35BF4CAE7383A26DEB841",
+        "savedKey": "1A3C771632B15E6B3D9284F7A97DE1E4D0C367A32383BB0167478B3A7D780D62",
+        "key": "D4001955D1D3519B0E5B490E76C34C09AF508FA40B8942BBA430BECE845F6FC2",
+        "selected": null,
+        "viewport": null,
+        "sourceLine": 155,
+        "sourceColumn": 16,
+        "sourceScroll": 312
+      }
+    ]
+  }
+]

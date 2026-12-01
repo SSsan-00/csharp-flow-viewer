@@ -1,0 +1,49 @@
+{
+  "productCommit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "case": "R07",
+  "command": "native-smoke",
+  "phases": [
+    {
+      "phase": "normal",
+      "buildExit": 0,
+      "testExit": 0,
+      "assertions": [],
+      "buildLogSha256": "94ADEA38CD6A8D08B1640CDEA2C078BB4FAFF505B5A6119E4F6E2255A9F4DD2E",
+      "testLogSha256": [
+        "78C33FD2510A77677179ACF94FDA7DC5E47BCFD02CB31DF6F98A09A7C5AF2814"
+      ],
+      "productSha256": "461F9761774429C3DE813E578304026972B5139505C860CFFCA350869D99062A",
+      "sourceSha256": "5ACB56205FD479CBF11C8F362ECCAF0D85A47AC0C4BB1546C8781468F5FCB081",
+      "completedUtc": "2026-12-01T05:26:16.423657+00:00"
+    },
+    {
+      "phase": "mutant",
+      "buildExit": 0,
+      "testExit": 1,
+      "assertions": [
+        "System.InvalidOperationException: native diagram shows the count for Beta only: 4 \u30ce\u30fc\u30c9  /  3 \u9077\u79fb  \u30fb  \u753b\u9762\u30a4\u30d9\u30f3\u30c8\u3068\u9001\u4fe1\u5148",
+        "R07 injected file coverage = 0/7"
+      ],
+      "buildLogSha256": "5CB62B2872481C685340C8ED233550C9D5E681945432968033C8122BD590A4D6",
+      "testLogSha256": [
+        "E96FD5952BB299E9F5B55CDA6D72AC2E911CBA40DB12D051184A7EDFF0764A23"
+      ],
+      "productSha256": "A8E87DAF8A1DA764780A62495BA7F4AFDC2DBEDCF437B2BBF7C48B7D783240BE",
+      "sourceSha256": "D174C74E19E135019D2B5CF5494BA226A504971971BC038568BF0D42B0AC7047",
+      "completedUtc": "2026-12-01T05:27:25.884520+00:00"
+    },
+    {
+      "phase": "reverted",
+      "buildExit": 0,
+      "testExit": 0,
+      "assertions": [],
+      "buildLogSha256": "6D729509E74DA8B1D937FFE6EE775F80EDE18514C54892201599A56DF5B22C5F",
+      "testLogSha256": [
+        "E55444EC7BA5B6C21FC9F6C92B66C679372B74040F1FA2DE390CEF22BAEE0BB6"
+      ],
+      "productSha256": "461F9761774429C3DE813E578304026972B5139505C860CFFCA350869D99062A",
+      "sourceSha256": "5ACB56205FD479CBF11C8F362ECCAF0D85A47AC0C4BB1546C8781468F5FCB081",
+      "completedUtc": "2026-12-01T05:28:00.687559+00:00"
+    }
+  ]
+}

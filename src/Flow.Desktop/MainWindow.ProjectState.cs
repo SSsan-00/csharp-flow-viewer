@@ -111,7 +111,9 @@ public partial class MainWindow
                 if (result.file is { } file && result.prepared is { } prepared)
                 {
                     if (!FilesBox.Items.Contains(file)) FileFilter.Clear();
-                    ApplySelectedFile(file, prepared, GetFileStatePath(file), view);
+                    var statePath = GetFileStatePath(file);
+                    var annotations = ReadFileAnnotations(statePath);
+                    ApplySelectedFile(file, prepared, statePath, view, annotations);
                     FilesBox.ScrollIntoView(file);
                 }
                 else if (reload && previousFile is not null)

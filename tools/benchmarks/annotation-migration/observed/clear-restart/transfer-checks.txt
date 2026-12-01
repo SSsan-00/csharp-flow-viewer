@@ -1,0 +1,6 @@
+PASS cleared roots stay absent on restart
+PASS cleared roots stay absent on v1 import
+PASS cleared roots stay absent on v2 import
+PASS cleared roots stay absent on v1 repeat import
+PASS v2 selection-only and viewport-only export/import; exact row, caret and roots
+PASS failed import retains committed bytes and visible view; retry selects the expected node

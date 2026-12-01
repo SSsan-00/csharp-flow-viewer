@@ -18,6 +18,7 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
     private readonly List<FlowNode> nodes = [];
     private readonly List<FlowEdge> edges = [];
     private readonly List<string> notices = [];
+    private readonly bool pre63 = Pre63Projection.Active;
     private const int MaxNodes = 1500;
     private int readyNodesRemaining = 200;
     private int nodeLimit = MaxNodes;
@@ -76,6 +77,12 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
 
     private string Return(Expression? value, Node source)
     {
+        if (pre63)
+        {
+            var returning = Add(NodeKind.Transfer, source == value ? "return " + Text(source) : Text(source), source);
+            Connect(returning, end);
+            return value is null ? returning : Expression(value, returning);
+        }
         if (value is null) return end;
         var destination = end;
         foreach (var part in RazorJavaScript.Descendants(value, skipFunctionBodies: true))
@@ -140,6 +147,12 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
                     return Expression(throwing.Argument, throwNode);
                 case BreakStatement { Label: null }:
                     if (breakTarget is null) MarkPartial("breakの移動先を解決できません。");
+                    if (pre63)
+                    {
+                        var breaking = Add(NodeKind.Transfer, "break", statement);
+                        Connect(breaking, breakTarget ?? end);
+                        return breaking;
+                    }
                     return breakTarget ?? end;
                 case ContinueStatement { Label: null }:
                     var continuing = Add(NodeKind.Transfer, "continue", statement);
@@ -220,7 +233,7 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
         }
         if ((expression is LogicalExpression { Operator: Operator.LogicalAnd or Operator.LogicalOr }
                 || expression is UnaryExpression { Argument: LogicalExpression })
-            && CanGroup(expression))
+            && !pre63 && CanGroup(expression))
         {
             var whole = Add(NodeKind.Condition, Text(expression), expression);
             Connect(whole, yes, "True");
@@ -489,7 +502,7 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
         var id = nodePrefix + nextId++;
         var navigation = owner.ResolveNavigationTarget(target);
         nodes.Add(new FlowNode(id, kind, label, source ?? (node is null ? entry.Entry.Source : owner.Range(entry.Unit, node)),
-            TargetMethod: navigation.Method, TargetFilePath: navigation.Path));
+            TargetMethod: navigation.Method, TargetFilePath: navigation.Path) { SyntaxRole = node?.Type.ToString() });
         return id;
     }
 

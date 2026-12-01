@@ -18,7 +18,7 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
     private sealed record Continuation(ControlFlowRegion Region, string Resume, int Parent);
     private readonly record struct Visible(NodeKind Kind, string Label, SourceRange? Source, int? Target = null, bool IsCaseTest = false,
         string? TargetFilePath = null, bool RequiresRuntimeDispatch = false, SourceRange? TargetDeclaration = null,
-        IReadOnlyList<ImplementationCandidate>? ImplementationCandidates = null);
+        IReadOnlyList<ImplementationCandidate>? ImplementationCandidates = null, string? SyntaxRole = null);
     private sealed record RegionEntry(ControlFlowRegion Region, ControlFlowRegion? EnclosingFinally);
 
     private readonly Dictionary<State, string> states = new();
@@ -36,6 +36,7 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
     private readonly HashSet<CaptureId> lvalues = [];
     private readonly HashSet<CaptureId> compoundLocations = [];
     private readonly List<string> notices = [];
+    private readonly bool pre63 = Pre63Projection.Active;
     private bool partial;
     private readonly Dictionary<int, ExpressionSyntax> switchStarts = [];
     private readonly HashSet<int> switchesWithTests = [];
@@ -172,9 +173,10 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
                 !switchesWithTests.Contains(expression.SpanStart))
                 Append([SwitchInput(expression)]);
         }
-        if (TryCompoundCondition(block, out var condition, out var yes, out var no))
+        if (!pre63 && TryCompoundCondition(block, out var condition, out var yes, out var no))
         {
-            Append([new Visible(NodeKind.Condition, ShortLabel(condition), range(markers.OriginalSpan(condition.Span)))]);
+            Append([new Visible(NodeKind.Condition, ShortLabel(condition), range(markers.OriginalSpan(condition.Span)),
+                SyntaxRole: "compound-guard")]);
             edges.Add(new FlowEdge(last, GetBranchDestination(yes, state.Context, true), "True"));
             edges.Add(new FlowEdge(last, GetBranchDestination(no, state.Context, true), "False"));
             return;
@@ -188,7 +190,8 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
             var test = SwitchCase(block.BranchValue);
             Append([new Visible(NodeKind.Condition, ConditionLabel(block.BranchValue, test),
                 test is SwitchLabelSyntax ? range(markers.OriginalSpan(test.Span)) : OperationSource(block.BranchValue),
-                IsCaseTest: test is not null || block.BranchValue?.Syntax.Parent is WhenClauseSyntax)]);
+                IsCaseTest: test is not null || block.BranchValue?.Syntax.Parent is WhenClauseSyntax,
+                SyntaxRole: (test ?? block.BranchValue?.Syntax)?.Kind().ToString())]);
         }
 
         Route(block.ConditionalSuccessor);
@@ -262,7 +265,10 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
                     destination = GetBlock(new State(next.Ordinal, ContextAt(context, next.EnclosingRegion)));
                     foreach (var region in branch.FinallyRegions.Reverse())
                         destination = RunFinally(region, destination, ContextAt(context, region.EnclosingRegion));
-                    if (branch.Semantics == ControlFlowBranchSemantics.Return && block.BranchValue is { } value)
+                    if (branch.Semantics == ControlFlowBranchSemantics.Return && pre63)
+                        destination = Prepend(new Visible(NodeKind.Transfer, "return",
+                            TransferSource(block.BranchValue, SyntaxKind.ReturnStatement) ?? source), destination, reachable);
+                    else if (branch.Semantics == ControlFlowBranchSemantics.Return && block.BranchValue is { } value)
                     {
                         var statement = value.Syntax.AncestorsAndSelf()
                             .TakeWhile(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
@@ -613,7 +619,7 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
             ? FindImplementations(method, receiver) : null;
         return new Visible(NodeKind.Call, label, OperationSource(operation),
             target?.Offset, TargetFilePath: target?.Path, RequiresRuntimeDispatch: dispatched,
-            TargetDeclaration: declaration, ImplementationCandidates: candidates);
+            TargetDeclaration: declaration, ImplementationCandidates: candidates, SyntaxRole: operation.Syntax.Kind().ToString());
     }
 
     private static IMethodSymbol? ResolveSealedReceiver(IMethodSymbol method, ITypeSymbol? receiver) =>
@@ -912,7 +918,7 @@ internal sealed partial class DiagramProjector(ControlFlowGraph graph, TransferM
         var id = "n" + nodes.Count;
         nodes.Add(new FlowNode(id, visible.Kind, visible.Label, visible.Source, visible.Target, reachable,
             visible.IsCaseTest, visible.TargetFilePath, visible.RequiresRuntimeDispatch, visible.TargetDeclaration,
-            visible.ImplementationCandidates, IsIndependentEntry: independentEntry));
+            visible.ImplementationCandidates, IsIndependentEntry: independentEntry) { SyntaxRole = visible.SyntaxRole });
         return id;
     }
 

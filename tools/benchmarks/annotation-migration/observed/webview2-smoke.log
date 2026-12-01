@@ -1,0 +1,16 @@
+PASS native WebView2 rendered its actual application assets
+PASS Beta diagram rendered
+PASS native diagram shows the count for Beta only
+PASS lower-right count aligned with the source footer: native diagram at regular width
+PASS window resized to minimum width
+PASS lower-right count aligned with the source footer: native diagram at minimum width
+PASS lower-right count aligned with the source footer: node list at minimum width
+PASS window restored to regular width
+PASS lower-right count aligned with the source footer: node list at regular width
+PASS real annotation updated coverage before the jump
+PASS marking traceC updated Beta's diagram footer
+PASS Next crossed from Beta to another diagram and rendered it
+PASS lower-right count aligned with the source footer: native diagram with a selected node and navigation hint
+{"scenario":"native-webview2-cross-entry","renderedAckObservedMs":824.063,"selectedSvgObservedMs":947.922,"pollIntervalMs":35,"runtime":"158.0.4370.45"}
+PASS Preview and AvalonEdit agree: Alpha, js2, 29:8
+WebView2 158.0.4370.45; coverage 確認済み 1/7 ・ 参考

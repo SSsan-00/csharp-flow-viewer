@@ -1,0 +1,38 @@
+{
+  "commit": "22dddcbc1539550cdf714c9ba0dce3a78b592dc3",
+  "productSha256": "39CE69E81218D65396094208A9B2C534C09328CFE0741AD0605B7AE2E4989C41",
+  "sourceSha256": "BC9FC24227C70FA820A12E2AB3A2E4C777544F5E5FB8FECF05FF533EB3284D55",
+  "input": "held-input/Pages/Review.cshtml",
+  "partial": true,
+  "first": "js2",
+  "second": "js1",
+  "failedAssertion": "Lost or duplicated stored roots after close: mark=0, gray=1.",
+  "stages": [
+    {
+      "stage": "held22-create",
+      "stateSha256": "0706809369CA992484CD665E14A696B68F994C12CB5D6BA423FD61B3A800200D",
+      "records": [
+        {
+          "id": "E9BB59E847014873B7F97C0F0F4DE6F1C70DDFD2F25E09CA498B779308100D5B",
+          "marked": [
+            "js2"
+          ],
+          "gray": []
+        }
+      ]
+    },
+    {
+      "stage": "held22-edit",
+      "stateSha256": "CD3521ED24D270E7480719F48EC3E73400311BF99F81646AA91AF49B83C20FDB",
+      "records": [
+        {
+          "id": "E9BB59E847014873B7F97C0F0F4DE6F1C70DDFD2F25E09CA498B779308100D5B",
+          "marked": [],
+          "gray": [
+            "js1"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,406 @@
+{
+  "commit": "9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+  "os": "Microsoft Windows 10.0.22000",
+  "sdk": "9.0.313",
+  "configuration": "Release",
+  "command": "dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Release",
+  "trxSha256": "8A51A2D53772A5E08C5396510656BAED6387721F46A39ABE09D6AC76762AFD63",
+  "assemblies": [
+    {
+      "name": "Flow.Analysis.dll",
+      "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "sha256": "447D15EFA07CEC78017196063B9F3B811F4D9B3DA305DE765B79B3CEF4613563"
+    },
+    {
+      "name": "Flow.Model.dll",
+      "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "sha256": "AE39EE5F5AF0223798C42D02F598D471E22AEB07EFEF76BF11A0029E96F32798"
+    },
+    {
+      "name": "Flow.RenderOracle.dll",
+      "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "sha256": "9A55DE0EEE9AD39B5C968A6F9C1D2B032EA949977150847558A176088C638B2E"
+    },
+    {
+      "name": "Flow.RenderOracle.Tests.dll",
+      "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "sha256": "A5B8DEF9252BE042FCAE93AE086506925C7944984F06CAC6E2A2A24654944C8A"
+    }
+  ],
+  "tests": [
+    {
+      "name": "AClientConditionDoesNotMakeTheTrailingCallASeparateStatement",
+      "outcome": "Passed",
+      "duration": "00:00:47.5953724"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (False,False)",
+      "outcome": "Passed",
+      "duration": "00:01:28.7676440"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (False,True)",
+      "outcome": "Passed",
+      "duration": "00:01:28.4142385"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (True,False)",
+      "outcome": "Passed",
+      "duration": "00:01:18.7742855"
+    },
+    {
+      "name": "BranchesAgreeWithRenderedJavaScript (True,True)",
+      "outcome": "Passed",
+      "duration": "00:00:59.6933744"
+    },
+    {
+      "name": "DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition (0)",
+      "outcome": "Passed",
+      "duration": "00:00:15.8821259"
+    },
+    {
+      "name": "DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition (3)",
+      "outcome": "Passed",
+      "duration": "00:00:08.4872152"
+    },
+    {
+      "name": "LegacyBindExecutesOnlyAfterTheDomChangeEvent (False)",
+      "outcome": "Passed",
+      "duration": "00:00:06.0016240"
+    },
+    {
+      "name": "LegacyBindExecutesOnlyAfterTheDomChangeEvent (True)",
+      "outcome": "Passed",
+      "duration": "00:00:08.2207125"
+    },
+    {
+      "name": "NativeInlineOnchangeUsesTheActualDomAndOriginalDefinition",
+      "outcome": "Passed",
+      "duration": "00:00:09.6268743"
+    },
+    {
+      "name": "RebindingMayExecuteTwoDifferentDefinitionsAtTheSameCallSite",
+      "outcome": "Passed",
+      "duration": "00:01:25.0544237"
+    },
+    {
+      "name": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (0)",
+      "outcome": "Passed",
+      "duration": "00:01:08.0083751"
+    },
+    {
+      "name": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (1)",
+      "outcome": "Passed",
+      "duration": "00:01:14.5564421"
+    },
+    {
+      "name": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (3)",
+      "outcome": "Passed",
+      "duration": "00:01:08.9455792"
+    },
+    {
+      "name": "UnsafeAsiDoesNotInventAnIndependentStatement (False)",
+      "outcome": "Passed",
+      "duration": "00:00:48.5525661"
+    },
+    {
+      "name": "UnsafeAsiDoesNotInventAnIndependentStatement (True)",
+      "outcome": "Passed",
+      "duration": "00:01:11.9896567"
+    }
+  ],
+  "traces": [
+    {
+      "test": "AClientConditionDoesNotMakeTheTrailingCallASeparateStatement",
+      "page": "UnsafeAsi",
+      "query": "?count=1",
+      "sourceSha256": "5C1B9E08D2D9A717EF8CC6386D9004133C6FBAFC7332EDD723723E8B7D603FF6",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "prefix",
+        "def:factory",
+        "def:argument",
+        "returned:arg"
+      ]
+    },
+    {
+      "test": "BranchesAgreeWithRenderedJavaScript (False,False)",
+      "page": "Branches",
+      "query": "?showActions=false",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:fallback"
+      ]
+    },
+    {
+      "test": "BranchesAgreeWithRenderedJavaScript (False,True)",
+      "page": "Branches",
+      "query": "?showActions=false",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:fallback"
+      ]
+    },
+    {
+      "test": "BranchesAgreeWithRenderedJavaScript (True,False)",
+      "page": "Branches",
+      "query": "?showActions=true",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:no"
+      ]
+    },
+    {
+      "test": "BranchesAgreeWithRenderedJavaScript (True,True)",
+      "page": "Branches",
+      "query": "?showActions=true",
+      "sourceSha256": "789C7649123A9E14BCA2524E6ADFAFC463479DD682DB2E52C874417DC6CB9EEA",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:yes"
+      ]
+    },
+    {
+      "test": "DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition (0)",
+      "page": "DynamicBindings",
+      "query": "?count=0",
+      "sourceSha256": "BD32B60292FB3A21BDF28530681525723A034FD225C8FFCCFF72D5FFB96F1BB1",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "test": "DynamicSelectorsRemainUncertainWhileActualRowsCallTheSameDefinition (3)",
+      "page": "DynamicBindings",
+      "query": "?count=3",
+      "sourceSha256": "BD32B60292FB3A21BDF28530681525723A034FD225C8FFCCFF72D5FFB96F1BB1",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [
+        "#row_0:change:reload",
+        "#row_1:change:reload",
+        "#row_2:change:reload"
+      ],
+      "before": [],
+      "after": [
+        "def:reload",
+        "row_2",
+        "def:reload",
+        "row_2",
+        "def:reload",
+        "row_1",
+        "def:reload",
+        "row_1",
+        "def:reload",
+        "row_0",
+        "def:reload",
+        "row_0"
+      ]
+    },
+    {
+      "test": "LegacyBindExecutesOnlyAfterTheDomChangeEvent (False)",
+      "page": "Legacy",
+      "query": "?showActions=false",
+      "sourceSha256": "CFADD0609B7B0E82C4A2F9EE1AA86D979ED55F120313462BD54975F86BBA946D",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [
+        "#native:change"
+      ],
+      "before": [
+        "def:afterRegistration"
+      ],
+      "after": [
+        "def:afterRegistration"
+      ]
+    },
+    {
+      "test": "LegacyBindExecutesOnlyAfterTheDomChangeEvent (True)",
+      "page": "Legacy",
+      "query": "?showActions=true",
+      "sourceSha256": "CFADD0609B7B0E82C4A2F9EE1AA86D979ED55F120313462BD54975F86BBA946D",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [
+        "#field:change:legacyReload",
+        "#native:change"
+      ],
+      "before": [
+        "def:afterRegistration"
+      ],
+      "after": [
+        "def:afterRegistration",
+        "def:legacyReload"
+      ]
+    },
+    {
+      "test": "NativeInlineOnchangeUsesTheActualDomAndOriginalDefinition",
+      "page": "Legacy",
+      "query": "?showActions=false",
+      "sourceSha256": "CFADD0609B7B0E82C4A2F9EE1AA86D979ED55F120313462BD54975F86BBA946D",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [
+        "#native:change"
+      ],
+      "before": [
+        "def:afterRegistration"
+      ],
+      "after": [
+        "def:afterRegistration",
+        "def:nativeReload"
+      ]
+    },
+    {
+      "test": "RebindingMayExecuteTwoDifferentDefinitionsAtTheSameCallSite",
+      "page": "Rebind",
+      "query": "?showActions=true",
+      "sourceSha256": "0B78AAFFAC971AB89CF684B42774AE5D93AC0C558FCD672286BB8E5142ED0B4E",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:target"
+      ]
+    },
+    {
+      "test": "RebindingMayExecuteTwoDifferentDefinitionsAtTheSameCallSite",
+      "page": "Rebind",
+      "query": "?showActions=true",
+      "sourceSha256": "0B78AAFFAC971AB89CF684B42774AE5D93AC0C558FCD672286BB8E5142ED0B4E",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:alternate"
+      ]
+    },
+    {
+      "test": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (0)",
+      "page": "Loops",
+      "query": "?count=0",
+      "sourceSha256": "FA98266E820728DD85AB056B52C41D5DFE094E08355B084D9334DC66AEDF4610",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "test": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (1)",
+      "page": "Loops",
+      "query": "?count=1",
+      "sourceSha256": "FA98266E820728DD85AB056B52C41D5DFE094E08355B084D9334DC66AEDF4610",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:step",
+        "def:finish"
+      ]
+    },
+    {
+      "test": "ServerLoopAndSafeAsiAgreeWithActualRepeatCount (3)",
+      "page": "Loops",
+      "query": "?count=3",
+      "sourceSha256": "FA98266E820728DD85AB056B52C41D5DFE094E08355B084D9334DC66AEDF4610",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:step",
+        "def:finish",
+        "def:step",
+        "def:finish",
+        "def:step",
+        "def:finish"
+      ]
+    },
+    {
+      "test": "UnsafeAsiDoesNotInventAnIndependentStatement (False)",
+      "page": "UnsafeAsi",
+      "query": "?showActions=false",
+      "sourceSha256": "5C1B9E08D2D9A717EF8CC6386D9004133C6FBAFC7332EDD723723E8B7D603FF6",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:argument"
+      ]
+    },
+    {
+      "test": "UnsafeAsiDoesNotInventAnIndependentStatement (True)",
+      "page": "UnsafeAsi",
+      "query": "?showActions=true",
+      "sourceSha256": "5C1B9E08D2D9A717EF8CC6386D9004133C6FBAFC7332EDD723723E8B7D603FF6",
+      "edge": "158.0.4370.45",
+      "runtime": "9.0.15",
+      "errors": [],
+      "registrations": [],
+      "before": [],
+      "after": [
+        "def:factory",
+        "def:argument",
+        "returned:arg"
+      ]
+    }
+  ],
+  "traceAttachmentHashes": [
+    "3B0EB60F328467EF0A7C03CE8A4F9F9FE47609A4976FB69316F49C878B434F43",
+    "3C894E6C25E24F9A17E950274AB3161B3C3262DB15688B165EADBD79A0E59F9E",
+    "401B94D0AFE74F8AEB8DF89905930C4C7247529949C11B527F6C50309CD79905",
+    "61CD73EC97BABCEA1B714CE2469B9C5432739A3A8974026EF1BF1DA2CDA29248",
+    "72974F049F19EA6A942471203322394EF0C864024D68E438ABBAE6D1ECE07C48",
+    "7E885D708E0160628A950E30066C8908F28BC233C39219C830272572E1CF5838",
+    "8F4F392E3D4DE0287743FEEC5A0C10499ACC5E911C0FA7324F9035F0695019A6",
+    "9C3FAD85929DDEA632C3CF92638F29ADA09187B429CA697383EF82DCA5E87F7E",
+    "9E17680912BC9691306EA73FC2A68C18619B25545CE237314A32EB0BFB521C44",
+    "B8F88DA62EA8FB15E73153BD55F39B60B6835CD4AB0548D3012F50DDF4C36A9C",
+    "C6954CB103EE8EAB5281AE1C5390427CA6D0BEBC1EC6E9BC545AA922995881ED",
+    "D4B802AD2ADF20F4599F86E389C7893C21F04C58694014DFCEA248E94A4A7255",
+    "E5AEB44801B17F8DAC3730B4DA41FA6EFF3815576DAD6B0B9A97AD9AC791B712",
+    "ED89F5E359CCD1F85991D8A3CA7F0964BA31BC03EB62C51E542DABF497F1E6BC",
+    "F3ADAA4D57EC7360957FB32049BBCCC4F31751EBBD40AF8DCBDEBDE300BA99FC"
+  ]
+}

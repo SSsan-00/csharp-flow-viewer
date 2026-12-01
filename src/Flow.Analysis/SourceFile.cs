@@ -65,6 +65,7 @@ public sealed class SourceFile
             SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     public string Text => text.ToString();
+    public AnalyzedAnnotationInput? AnnotationInput { get; internal init; }
     public IReadOnlyList<SourceBracket> Brackets { get; }
     public IReadOnlyList<MethodEntry> Methods { get; }
     public IReadOnlyList<string> Notices { get; }

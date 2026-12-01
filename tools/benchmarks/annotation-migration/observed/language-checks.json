@@ -1,0 +1,112 @@
+{
+  "entry": "dotnet test tests/Flow.Tests/Flow.Tests.csproj -c Release --no-build --no-restore",
+  "sdk": "9.0.313",
+  "language-matrix": {
+    "passed": 15,
+    "cases": [
+      {
+        "test": "CompilationEvidenceUsesParseOptionsReferencesAndOtherSourceTrees",
+        "outcome": "Passed",
+        "duration": "00:00:02.9389931"
+      },
+      {
+        "test": "ExplicitMarkupTransitionsKeepOriginalLocationsAndRenderingConditions (\"\\n\")",
+        "outcome": "Passed",
+        "duration": "00:00:00.1482900"
+      },
+      {
+        "test": "ExplicitMarkupTransitionsKeepOriginalLocationsAndRenderingConditions (\"\\r\\n\")",
+        "outcome": "Passed",
+        "duration": "00:00:00.0068876"
+      },
+      {
+        "test": "FinallyRunsBeforeDistinctReturnAndNormalContinuations",
+        "outcome": "Passed",
+        "duration": "00:00:02.7731838"
+      },
+      {
+        "test": "GeneratedChangeRegistrationKeepsItsCallbackSeparateAndNavigable (\"@:jQuery(\\\"#field\\\").bind(\\\"change\\\", reload);\",False)",
+        "outcome": "Passed",
+        "duration": "00:00:00.1862956"
+      },
+      {
+        "test": "GeneratedChangeRegistrationKeepsItsCallbackSeparateAndNavigable (\"<text>$(\\\"#field\\\").bind(\\\"change.form\\\", { source: \\\"demo\\\" }, function(e) { if (e.target) reload(); });</text>\",True)",
+        "outcome": "Passed",
+        "duration": "00:00:00.1256950"
+      },
+      {
+        "test": "InlineChangeFollowsUnambiguousExplicitWindowFunction",
+        "outcome": "Passed",
+        "duration": "00:00:00.6262772"
+      },
+      {
+        "test": "PureCSharpAndScriptConditionsShareOneSourceRangeAndBothOutcomes (\"!(a && (!b || c))\")",
+        "outcome": "Passed",
+        "duration": "00:00:00.1471903"
+      },
+      {
+        "test": "PureCSharpAndScriptConditionsShareOneSourceRangeAndBothOutcomes (\"a && (b || c)\")",
+        "outcome": "Passed",
+        "duration": "00:00:00.0223689"
+      },
+      {
+        "test": "PureCSharpAndScriptConditionsShareOneSourceRangeAndBothOutcomes (\"a && b || c\")",
+        "outcome": "Passed",
+        "duration": "00:00:02.7080892"
+      },
+      {
+        "test": "ReassignmentThroughAClosureDoesNotKeepTheOriginalFunctionTarget",
+        "outcome": "Passed",
+        "duration": "00:00:00.0151269"
+      },
+      {
+        "test": "SameFileSymbolsResolveByOverloadButDynamicAndExternalCallsDoNot",
+        "outcome": "Passed",
+        "duration": "00:00:00.5864923"
+      },
+      {
+        "test": "SemicolonlessOutputDoesNotAssumeAnUnsafeContinuation (\"<text>prepare(); const label = \\\"@(Model.Title)\\\"; finish()</text>\",\"\")",
+        "outcome": "Passed",
+        "duration": "00:00:00.4793897"
+      },
+      {
+        "test": "SemicolonlessOutputDoesNotAssumeAnUnsafeContinuation (\"<text>prepare()\\nconst label = \\\"@(Model.Title)\\\"\\nfinish()\\n</text>\",\"(apply());\")",
+        "outcome": "Passed",
+        "duration": "00:00:00.1008163"
+      },
+      {
+        "test": "ServerRenderingReplayRetainsTheOriginalReturnTarget",
+        "outcome": "Passed",
+        "duration": "00:00:00.3085636"
+      }
+    ],
+    "supplementalTrxSha256": "F991D3B01AC6F7E60317CF0A0856894457247A5301D05B9A51CB16CE62BA1576"
+  },
+  "control-matrix": {
+    "passed": 3,
+    "cases": [
+      {
+        "test": "DiagramCountsAreLocalEvenWhenTwoEntriesShareTheSameSourceAction",
+        "outcome": "Passed",
+        "duration": "00:00:00.0787033"
+      },
+      {
+        "test": "IndependentEntriesAndUnreachableNodesDoNotImplyOneRoute",
+        "outcome": "Passed",
+        "duration": "00:00:00.0430438"
+      },
+      {
+        "test": "SwitchInputAndCaseGrayOutPreserveOtherCasesAndSharedCode",
+        "outcome": "Passed",
+        "duration": "00:00:03.3943282"
+      }
+    ],
+    "supplementalTrxSha256": "C173762BE8A756FF6083E690DCCBED1CDA97257A02D098ACAC23796615D7031E"
+  },
+  "fullSuiteConfirmation": {
+    "productCommit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "matchingPassedCases": 18,
+    "fullSuiteTrxSha256": "68BF3187D94D6EB36250B322DADF1B9AE08A0F8F210492AB4B22DD08C4B46535",
+    "fullSuiteEvidence": "unit-tests.json"
+  }
+}

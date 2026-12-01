@@ -8,6 +8,7 @@ public sealed class JavaScriptSourceFile
     private readonly RazorJavaScript analyzer;
     private readonly Func<int, CancellationToken, FlowDiagram>? projectFlow;
     private readonly Dictionary<int, int> analysisIds;
+    private readonly HashSet<int> ambiguousOffsets;
 
     internal JavaScriptSourceFile(string path, string text, RazorJavaScript analyzer,
         Func<int, CancellationToken, FlowDiagram>? projectFlow)
@@ -16,13 +17,17 @@ public sealed class JavaScriptSourceFile
         Text = text;
         this.analyzer = analyzer;
         this.projectFlow = projectFlow;
-        var entries = analyzer.Entries.Where(entry => LocalJavaScriptFiles.PathComparer.Equals(entry.Source.FilePath, path))
-            .DistinctBy(entry => entry.Source.Offset).ToArray();
+        var groups = analyzer.Entries.Where(entry => LocalJavaScriptFiles.PathComparer.Equals(entry.Source.FilePath, path))
+            .GroupBy(entry => entry.Source.Offset).ToArray();
+        var entries = groups.Select(group => group.First()).ToArray();
+        ambiguousOffsets = groups.Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
         analysisIds = entries.ToDictionary(entry => entry.Source.Offset, entry => entry.Id);
         Entries = entries.Select(entry => entry with { Id = entry.Source.Offset }).ToArray();
     }
 
     public string FilePath { get; }
+    public AnalyzedAnnotationInput? AnnotationInput { get; internal set; }
+    public bool HasUniqueEntry(int id) => analysisIds.ContainsKey(id) && !ambiguousOffsets.Contains(id);
     public object NavigationContext => analyzer;
     public string Text { get; }
     public IReadOnlyList<SourceBracket> Brackets => analyzer.GetBrackets(FilePath);
@@ -38,7 +43,12 @@ public sealed class JavaScriptSourceFile
 
     internal IEnumerable<RazorJavaScript.CallSite> CallSites(CancellationToken token) => analyzer.CallSites(null, token);
 
-    internal JavaScriptSourceFile? OpenScript(string path) => analyzer.OpenScript(path, projectFlow);
+    internal JavaScriptSourceFile? OpenScript(string path)
+    {
+        var script = analyzer.OpenScript(path, projectFlow);
+        if (script is not null) script.AnnotationInput = AnnotationInput?.ForScript(script);
+        return script;
+    }
 
     internal static JavaScriptSourceFile Open(RazorJavaScriptFragment fragment, LocalJavaScriptFiles local,
         CancellationToken token, bool collectSourceBrackets)
@@ -48,6 +58,11 @@ public sealed class JavaScriptSourceFile
             local.ResolveImport(specifier, origin, "", null, false) is { } dependency
                 ? local.Read(dependency, module: true, token) : null, token, standalone: true,
             collectSourceBrackets: collectSourceBrackets);
-        return analyzer.OpenScript(path)!;
+        var script = analyzer.OpenScript(path)!;
+        if (collectSourceBrackets)
+            script.AnnotationInput = new(path, AnnotationInputEvidence.TextHash(fragment.Text),
+                AnnotationInputEvidence.WebHash(path, fragment.Text, true, [], local.LoadedScripts, null,
+                    typeof(Acornima.Parser).Module.ModuleVersionId, null), analyzer.Notices.Count == 0, true);
+        return script;
     }
 }

@@ -1,0 +1,284 @@
+{
+  "intervalSeconds": 15,
+  "firstSample": "2026-12-01T05:26:10.469916+00:00",
+  "lastSample": "2026-12-01T05:36:29.150325+00:00",
+  "measurement": "GetSystemTimes system-wide CPU; process snapshots by executable name. The bracketing CPU and dotnet counts cover each full arm. Interval sampling began after the baseline normal arm.",
+  "arms": [
+    {
+      "arm": "base",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:22:04.6207291Z",
+      "endUtc": "2026-12-01T05:26:02.5275159Z",
+      "cpuPercent": 99.99,
+      "startDotnetProcesses": 12,
+      "endDotnetProcesses": 8,
+      "intervalSamples": 0,
+      "cpuMinMedianMax": [],
+      "processCountMinMedianMax": {}
+    },
+    {
+      "arm": "final",
+      "mode": "normal",
+      "startUtc": "2026-12-01T05:26:02.5799383Z",
+      "endUtc": "2026-12-01T05:29:35.7292683Z",
+      "cpuPercent": 100.0,
+      "startDotnetProcesses": 8,
+      "endDotnetProcesses": 5,
+      "intervalSamples": 14,
+      "cpuMinMedianMax": [
+        99.97,
+        100.0,
+        100.0
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          6,
+          8.5,
+          10
+        ],
+        "msedge.exe": [
+          18,
+          20.0,
+          26
+        ],
+        "msedgewebview2.exe": [
+          4,
+          11.0,
+          17
+        ],
+        "testhost.exe": [
+          0,
+          1.0,
+          1
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:29:35.7330767Z",
+      "endUtc": "2026-12-01T05:31:45.7628663Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 5,
+      "endDotnetProcesses": 3,
+      "intervalSamples": 9,
+      "cpuMinMedianMax": [
+        99.66,
+        100.0,
+        100.0
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          4,
+          5,
+          6
+        ],
+        "msedge.exe": [
+          18,
+          21,
+          26
+        ],
+        "testhost.exe": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "arm": "final",
+      "mode": "detail",
+      "startUtc": "2026-12-01T05:31:45.7709866Z",
+      "endUtc": "2026-12-01T05:33:43.5350153Z",
+      "cpuPercent": 99.93,
+      "startDotnetProcesses": 3,
+      "endDotnetProcesses": 3,
+      "intervalSamples": 7,
+      "cpuMinMedianMax": [
+        99.51,
+        99.97,
+        100.0
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          4,
+          4,
+          5
+        ],
+        "msedge.exe": [
+          18,
+          22,
+          26
+        ],
+        "testhost.exe": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "mode": "alternating-normal-reopen",
+      "kind": "small",
+      "startUtc": "2026-12-01T05:35:04.649043+00:00",
+      "endUtc": "2026-12-01T05:35:19.375582+00:00",
+      "cpuPercent": 100.0,
+      "intervalSamples": 1,
+      "cpuMinMedianMax": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          3,
+          3,
+          3
+        ],
+        "msedge.exe": [
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "arm": "final",
+      "mode": "alternating-normal-reopen",
+      "kind": "small",
+      "startUtc": "2026-12-01T05:35:19.383580+00:00",
+      "endUtc": "2026-12-01T05:35:31.268835+00:00",
+      "cpuPercent": 100.0,
+      "intervalSamples": 1,
+      "cpuMinMedianMax": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          2,
+          2,
+          2
+        ],
+        "msedge.exe": [
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "arm": "final",
+      "mode": "alternating-normal-reopen",
+      "kind": "csharp",
+      "startUtc": "2026-12-01T05:35:31.285283+00:00",
+      "endUtc": "2026-12-01T05:35:45.338590+00:00",
+      "cpuPercent": 99.75,
+      "intervalSamples": 1,
+      "cpuMinMedianMax": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          2,
+          2,
+          2
+        ],
+        "msedge.exe": [
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "mode": "alternating-normal-reopen",
+      "kind": "csharp",
+      "startUtc": "2026-12-01T05:35:45.345711+00:00",
+      "endUtc": "2026-12-01T05:35:59.116927+00:00",
+      "cpuPercent": 97.81,
+      "intervalSamples": 0,
+      "cpuMinMedianMax": [],
+      "processCountMinMedianMax": {}
+    },
+    {
+      "arm": "base",
+      "mode": "alternating-normal-reopen",
+      "kind": "razor",
+      "startUtc": "2026-12-01T05:35:59.125148+00:00",
+      "endUtc": "2026-12-01T05:36:08.000885+00:00",
+      "cpuPercent": 74.78,
+      "intervalSamples": 0,
+      "cpuMinMedianMax": [],
+      "processCountMinMedianMax": {}
+    },
+    {
+      "arm": "final",
+      "mode": "alternating-normal-reopen",
+      "kind": "razor",
+      "startUtc": "2026-12-01T05:36:08.010217+00:00",
+      "endUtc": "2026-12-01T05:36:18.929499+00:00",
+      "cpuPercent": 89.33,
+      "intervalSamples": 1,
+      "cpuMinMedianMax": [
+        82.67,
+        82.67,
+        82.67
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          3,
+          3,
+          3
+        ],
+        "msedge.exe": [
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "arm": "final",
+      "mode": "alternating-normal-reopen",
+      "kind": "javascript",
+      "startUtc": "2026-12-01T05:36:18.937651+00:00",
+      "endUtc": "2026-12-01T05:36:29.805434+00:00",
+      "cpuPercent": 84.03,
+      "intervalSamples": 1,
+      "cpuMinMedianMax": [
+        85.34,
+        85.34,
+        85.34
+      ],
+      "processCountMinMedianMax": {
+        "dotnet.exe": [
+          2,
+          2,
+          2
+        ],
+        "msedge.exe": [
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "mode": "alternating-normal-reopen",
+      "kind": "javascript",
+      "startUtc": "2026-12-01T05:36:29.812807+00:00",
+      "endUtc": "2026-12-01T05:36:37.081022+00:00",
+      "cpuPercent": 70.38,
+      "intervalSamples": 0,
+      "cpuMinMedianMax": [],
+      "processCountMinMedianMax": {}
+    }
+  ]
+}

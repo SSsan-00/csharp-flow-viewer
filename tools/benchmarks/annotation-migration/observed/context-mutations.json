@@ -1,0 +1,77 @@
+{
+  "baseline": "aec50ec24df0163ef72d25ba46c301a728853f29",
+  "source": "src/Flow.Analysis/AnnotationInputEvidence.cs",
+  "framework": "net9.0",
+  "sdk": "9.0.313",
+  "configuration": "Release",
+  "runs": [
+    {
+      "case": "context-before",
+      "compiled": true,
+      "sourceSha256": "BC106E1348386E605427A417970F68E7D30FE22D1079432CDC9A0CEE3A85E496",
+      "mutation": null,
+      "trxSha256": "A82819DE96DFAB9A871D349389106371596C1D63B5CCBA15B116BD79B7777D92",
+      "tests": [
+        {
+          "name": "CompilationEvidenceUsesParseOptionsReferencesAndOtherSourceTrees",
+          "outcome": "Passed"
+        },
+        {
+          "name": "AnnotationEvidenceTracksRazorHostAndFreezesConsumedImportText",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "case": "metadata-content",
+      "compiled": true,
+      "sourceSha256": "5A28AB36869F236ED62EC51A9EFD692F913DF12F2A50F5143725C9303C34DE70",
+      "mutation": [
+        "Content = content",
+        "Content = reference.Display"
+      ],
+      "trxSha256": "8E29002F02A80F3E14D2ECAC8DBDCAD7555DF151A7EC0C4AD1985F34840EF9AD",
+      "tests": [
+        {
+          "name": "CompilationEvidenceUsesParseOptionsReferencesAndOtherSourceTrees",
+          "outcome": "Failed",
+          "message": "Assertion failed. 予期される値が異なります。\r\n\r\nnotExpected: \"6537100EC1784F2B5A338B820893B512FFF7D5F1CEB9C1F44B26C7F31B299F0E\"\r\nactual:      \"6537100EC1784F2B5A338B820893B512FFF7D5F1CEB9C1F44B26C7F31B299F0E\"\r\n\r\nAssert.AreNotEqual(expected, Hash(app.WithReferences(reference, changedLib.ToMetadataReference())))"
+        }
+      ]
+    },
+    {
+      "case": "external-script-content",
+      "compiled": true,
+      "sourceSha256": "E54DD56AE635616C14CF901E30C5C3E43A4019A962B2ACF69C607842E56D364F",
+      "mutation": [
+        "Scripts = externalScripts.OrderBy(p => p.Key, StringComparer.Ordinal)\n                .Select(p => new { Path = p.Key, Text = TextHash(p.Value) }),",
+        "Scripts = externalScripts.OrderBy(p => p.Key, StringComparer.Ordinal)\n                .Select(p => new { Path = p.Key, Text = \"\" }),"
+      ],
+      "trxSha256": "63D5741C5E3B2900D2A45EF135799953B41A849B20F9DC28D38B24B4E7F1BD64",
+      "tests": [
+        {
+          "name": "AnnotationEvidenceTracksRazorHostAndFreezesConsumedImportText",
+          "outcome": "Failed",
+          "message": "Assertion failed. 予期される値が異なります。\r\n\r\nnotExpected: \"E93307E74EC2D41F0D85B0B1E58A892DCB0D7B921BD90A949ECE93F45AB840D9\"\r\nactual:      \"E93307E74EC2D41F0D85B0B1E58A892DCB0D7B921BD90A949ECE93F45AB840D9\"\r\n\r\nAssert.AreNotEqual(initial.Dependencies, current.AnnotationInput.Dependencies)"
+        }
+      ]
+    },
+    {
+      "case": "context-after",
+      "compiled": true,
+      "sourceSha256": "BC106E1348386E605427A417970F68E7D30FE22D1079432CDC9A0CEE3A85E496",
+      "mutation": null,
+      "trxSha256": "895861EB52AF8717A4D9D560B180056D2196AFD3D506DEF6E0A97887D8C3FEEC",
+      "tests": [
+        {
+          "name": "CompilationEvidenceUsesParseOptionsReferencesAndOtherSourceTrees",
+          "outcome": "Passed"
+        },
+        {
+          "name": "AnnotationEvidenceTracksRazorHostAndFreezesConsumedImportText",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

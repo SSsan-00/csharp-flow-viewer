@@ -1,0 +1,78 @@
+{
+  "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "probeSha256": "6A908A6AAFDD9792D05F04083C9FC4E899E209BADDB37AE13F87E5FD1CEF82DD",
+  "runs": [
+    {
+      "scenario": "import",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "gray",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "clear",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "clear-all",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "mark",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "caret",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "selection",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "switch",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "Canceled",
+      "complete": true
+    },
+    {
+      "scenario": "reload",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "Canceled",
+      "complete": true
+    },
+    {
+      "scenario": "settings",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "Canceled",
+      "complete": true
+    },
+    {
+      "scenario": "cancel",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "RanToCompletion",
+      "complete": true
+    },
+    {
+      "scenario": "close",
+      "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+      "producer": "Canceled",
+      "complete": true
+    }
+  ]
+}

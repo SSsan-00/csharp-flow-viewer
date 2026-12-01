@@ -10,7 +10,7 @@ internal static class Fixtures
     public const int Seed = 61;
     private const string OfflineNuGet = "<configuration><packageSources><clear /></packageSources></configuration>";
 
-    public static void Generate(string root)
+    public static void Generate(string root, bool completeRazor = false)
     {
         if (Directory.Exists(root)) throw new InvalidOperationException("Choose a fresh fixture directory.");
         Directory.CreateDirectory(Path.Combine(root,"Pages"));
@@ -110,7 +110,10 @@ internal static class Fixtures
                     }
                 """+"\n")) + "}\n";
 
-        string Razor(int count) => "@page\n@using System\n<script src=\"~/review.js\"></script>\n" +
+        // The original @page intentionally lacks a PageModel. Keep it for partial-analysis
+        // and lifetime stress. A regular Razor view exercises the same body with complete input.
+        string Razor(int count) => (completeRazor ? "@* Synthetic Razor view *@\n" : "@page\n")
+            + "@using System\n<script src=\"~/review.js\"></script>\n" +
             string.Concat(Enumerable.Range(0,count).Select(i => $$"""
                 <section id="s{{i:D3}}">
                     <input id="field{{i:D3}}" onchange="view{{i:D3}}(1)" onclick="view{{i:D3}}(2)" />

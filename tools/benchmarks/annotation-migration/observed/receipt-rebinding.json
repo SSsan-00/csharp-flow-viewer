@@ -1,0 +1,170 @@
+{
+  "description": "An exact v1 control first receives a v2 target. Only a same-length constant outside the reviewed method changes in scope B. The pre-63 process then opens its v1 alongside a copy of the committed v2 state and archive, and clears through the original WPF handler.",
+  "phases": [
+    {
+      "phase": "a",
+      "commit": "9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "os": "Microsoft Windows NT 10.0.22000.0",
+      "runtime": "9.0.15",
+      "configuration": "Release",
+      "targetFramework": "net9.0",
+      "products": [
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "A241678D941845148E3D5D21D928CFE7D91D079A1FE9BF6F98EE5FA23A6FECDB"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "3D46681D9B73CE5281B781299BE6A19A381BA1E3631A6FBF28F09E1A68A7FD1F"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "7974B9E7FC8784BA1BF2911270246A63DB5880FDE0033FB8C08EECD912D3EBF8"
+        },
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "1EDBCD3BBE6192DF077CC14F7076A4711DD80710F9F42BB1669A26A8BB40483A"
+        }
+      ],
+      "observation": {
+        "stage": "candidate-binding-a",
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "bound": "FA3C18EF3543A0B107BB028F9B6618CB853DBEDA3E0996E052B5109D8D893551",
+        "disposition": "Applied",
+        "sourceHash": "95BDEEF1DAC881A9841F9E0FEAA94C5FEABD3F118676C286F62E9B05B349E6F0",
+        "marked": true
+      },
+      "originalReportSha256": "493E010064D73A5DEFBCEFC7F576D0CF058E5BF1B78C35020DF5BE1E191400E8"
+    },
+    {
+      "phase": "b",
+      "commit": "9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "os": "Microsoft Windows NT 10.0.22000.0",
+      "runtime": "9.0.15",
+      "configuration": "Release",
+      "targetFramework": "net9.0",
+      "products": [
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "A241678D941845148E3D5D21D928CFE7D91D079A1FE9BF6F98EE5FA23A6FECDB"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "3D46681D9B73CE5281B781299BE6A19A381BA1E3631A6FBF28F09E1A68A7FD1F"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "7974B9E7FC8784BA1BF2911270246A63DB5880FDE0033FB8C08EECD912D3EBF8"
+        },
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "1EDBCD3BBE6192DF077CC14F7076A4711DD80710F9F42BB1669A26A8BB40483A"
+        }
+      ],
+      "observation": {
+        "stage": "candidate-binding-b",
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "bound": "FA3C18EF3543A0B107BB028F9B6618CB853DBEDA3E0996E052B5109D8D893551",
+        "disposition": "InputMismatch",
+        "sourceHash": "59C8E09D2B7630543E8DCCE6AF37E2E4F9C2F9541BA962C265F46B8C5DEC5A5B",
+        "marked": false
+      },
+      "originalReportSha256": "9D797EB90FA5126A0BD3D64CC6201086C2E745B0F2E4FA1A5C521D5F6487C338"
+    },
+    {
+      "phase": "return",
+      "commit": "9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+      "os": "Microsoft Windows NT 10.0.22000.0",
+      "runtime": "9.0.15",
+      "configuration": "Release",
+      "targetFramework": "net9.0",
+      "products": [
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "A241678D941845148E3D5D21D928CFE7D91D079A1FE9BF6F98EE5FA23A6FECDB"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "3D46681D9B73CE5281B781299BE6A19A381BA1E3631A6FBF28F09E1A68A7FD1F"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "7974B9E7FC8784BA1BF2911270246A63DB5880FDE0033FB8C08EECD912D3EBF8"
+        },
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+9fe094229ec1b19907c8414ec9a21c48c4e25e94",
+          "sha256": "1EDBCD3BBE6192DF077CC14F7076A4711DD80710F9F42BB1669A26A8BB40483A"
+        }
+      ],
+      "observation": {
+        "stage": "candidate-binding-return",
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "bound": "FA3C18EF3543A0B107BB028F9B6618CB853DBEDA3E0996E052B5109D8D893551",
+        "disposition": "Applied",
+        "sourceHash": "95BDEEF1DAC881A9841F9E0FEAA94C5FEABD3F118676C286F62E9B05B349E6F0",
+        "marked": true
+      },
+      "originalReportSha256": "8DA359A55D22B17E2A41DA2223A83BC224B4B03412EF733BD569E84368A7D4AA"
+    },
+    {
+      "phase": "rollback",
+      "commit": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+      "os": "Microsoft Windows NT 10.0.22000.0",
+      "runtime": "9.0.15",
+      "configuration": "Release",
+      "targetFramework": "net9.0",
+      "products": [
+        {
+          "name": "Flow.Analysis.dll",
+          "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+          "sha256": "BF36DFE34C008047E27C62949612D05C0C9DA635ABE2CD1E8553E473A928FE0E"
+        },
+        {
+          "name": "Flow.Mermaid.dll",
+          "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+          "sha256": "D0A7B1F733BF3627A7892B36DDE51737F93961F0E37628EB3373F7C1726747EB"
+        },
+        {
+          "name": "Flow.Model.dll",
+          "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+          "sha256": "A53F3F5B959B0D74F7BA3CB9714357D7D54BBF757E948F6E954AB1DF1541D1EA"
+        },
+        {
+          "name": "csharp-flow-viewer.dll",
+          "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+          "sha256": "735E211AE6DF95A7D60F8891D55C98A2EEBF149E409EB2B8D5D958E85D1D0FB3"
+        }
+      ],
+      "observation": {
+        "stage": "old-rollback",
+        "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+        "audit": "n3",
+        "originalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+        "rewrittenHash": "D7C5B0DB4233DEB6BE78526A93903CF512087656441DA7D81F2797361DAD8951",
+        "preserved": {
+          "74B9EB6DF558234AFBC916D678775DB8C18CF706DD8C02488A0DA05D89A75220.json": "06A0A78DF4C056366DCAEB85114F089646EBFAB325EA78D805AD77BF97DF7708",
+          "originals\\F0739862271AC61D0F605D9E039789819FEC1649C3EFF01BDD68C5B0CB6A03E9\\8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B.json": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B"
+        }
+      },
+      "originalReportSha256": "362956AD123FAE6561B3F37D43580E94A8B01B7C04239CBB41C97820B5D573A7"
+    }
+  ]
+}

@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(ViewerRoot)/src/Flow.Desktop/Flow.Desktop.csproj" />
+    <Compile Include="../annotation-migration/IsolatedViewer.cs" Link="IsolatedViewer.cs" />
   </ItemGroup>
 </Project>

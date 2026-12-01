@@ -34,6 +34,7 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
     IReadOnlyList<string>? webSourceFiles = null) : IDisposable
 {
     public ProjectOptions Options { get; } = options;
+    public string ProjectPath => project.FilePath!;
     public IReadOnlyList<string> Notices { get; } = notices;
     public IReadOnlyList<ProjectFile> Files { get; } = project.Documents
         .Where(doc => doc.FilePath is { } path && path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
@@ -96,7 +97,13 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
         if (workspace.Diagnostics.Any(item => item.Kind == WorkspaceDiagnosticKind.Failure)
             && !Notices.Any(item => item.StartsWith("解析は部分的", StringComparison.Ordinal)))
             diagnostics.Add("解析は部分的 · プロジェクトの参照解決に失敗しました。");
-        return new SourceFile(model, diagnostics, token, NavigableCSharpPaths);
+        var dependencies = AnnotationInputEvidence.CompilationHash(model.Compilation, NavigableCSharpPaths, token);
+        return new SourceFile(model, diagnostics, token, NavigableCSharpPaths)
+        {
+            AnnotationInput = new(file.Path, AnnotationInputEvidence.TextHash(model.SyntaxTree.GetText(token).ToString()),
+                dependencies, dependencies is not null && Notices.Count == 0 &&
+                !workspace.Diagnostics.Any(item => item.Kind == WorkspaceDiagnosticKind.Failure), false)
+        };
     }
 
     /// <summary>Reads a Razor document without executing it, then resolves its PageModel using the loaded compilation.</summary>

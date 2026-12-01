@@ -1,0 +1,155 @@
+[
+  {
+    "phase": "a",
+    "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "products": [
+      {
+        "name": "Flow.Analysis.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "48C7B6789FEB506957D0621D5817F74584AB922A554D7CA265E0EF7678ED6DB7"
+      },
+      {
+        "name": "Flow.Mermaid.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "4B766F783B08CF490A630573175F1039A3B6ED1089D9C15AF675015D648DB297"
+      },
+      {
+        "name": "Flow.Model.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "1C2488D6AE7FCC075023F65D024590EC353C86E6712F204E43BE850BBCB5DCBD"
+      },
+      {
+        "name": "csharp-flow-viewer.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B"
+      }
+    ],
+    "runtime": "9.0.15",
+    "os": "Microsoft Windows NT 10.0.22000.0",
+    "observation": {
+      "stage": "candidate-binding-a",
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "bound": "70A724C2178B2458D42A7C82C20BBE391C31C0BCB7622C53194E3B9125246279",
+      "disposition": "Applied",
+      "sourceHash": "95BDEEF1DAC881A9841F9E0FEAA94C5FEABD3F118676C286F62E9B05B349E6F0",
+      "marked": true
+    }
+  },
+  {
+    "phase": "b",
+    "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "products": [
+      {
+        "name": "Flow.Analysis.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "48C7B6789FEB506957D0621D5817F74584AB922A554D7CA265E0EF7678ED6DB7"
+      },
+      {
+        "name": "Flow.Mermaid.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "4B766F783B08CF490A630573175F1039A3B6ED1089D9C15AF675015D648DB297"
+      },
+      {
+        "name": "Flow.Model.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "1C2488D6AE7FCC075023F65D024590EC353C86E6712F204E43BE850BBCB5DCBD"
+      },
+      {
+        "name": "csharp-flow-viewer.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B"
+      }
+    ],
+    "runtime": "9.0.15",
+    "os": "Microsoft Windows NT 10.0.22000.0",
+    "observation": {
+      "stage": "candidate-binding-b",
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "bound": "70A724C2178B2458D42A7C82C20BBE391C31C0BCB7622C53194E3B9125246279",
+      "disposition": "InputMismatch",
+      "sourceHash": "59C8E09D2B7630543E8DCCE6AF37E2E4F9C2F9541BA962C265F46B8C5DEC5A5B",
+      "marked": false
+    }
+  },
+  {
+    "phase": "return",
+    "commit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+    "products": [
+      {
+        "name": "Flow.Analysis.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "48C7B6789FEB506957D0621D5817F74584AB922A554D7CA265E0EF7678ED6DB7"
+      },
+      {
+        "name": "Flow.Mermaid.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "4B766F783B08CF490A630573175F1039A3B6ED1089D9C15AF675015D648DB297"
+      },
+      {
+        "name": "Flow.Model.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "1C2488D6AE7FCC075023F65D024590EC353C86E6712F204E43BE850BBCB5DCBD"
+      },
+      {
+        "name": "csharp-flow-viewer.dll",
+        "version": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+        "sha256": "86982199524C953D8B89F92DFCF71C056A1AE6535BF075C58FAFF344C159188B"
+      }
+    ],
+    "runtime": "9.0.15",
+    "os": "Microsoft Windows NT 10.0.22000.0",
+    "observation": {
+      "stage": "candidate-binding-return",
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "originalSha": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "bound": "70A724C2178B2458D42A7C82C20BBE391C31C0BCB7622C53194E3B9125246279",
+      "disposition": "Applied",
+      "sourceHash": "95BDEEF1DAC881A9841F9E0FEAA94C5FEABD3F118676C286F62E9B05B349E6F0",
+      "marked": true
+    }
+  },
+  {
+    "phase": "rollback",
+    "commit": "77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+    "products": [
+      {
+        "name": "Flow.Analysis.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "BF36DFE34C008047E27C62949612D05C0C9DA635ABE2CD1E8553E473A928FE0E"
+      },
+      {
+        "name": "Flow.Mermaid.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "D0A7B1F733BF3627A7892B36DDE51737F93961F0E37628EB3373F7C1726747EB"
+      },
+      {
+        "name": "Flow.Model.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "A53F3F5B959B0D74F7BA3CB9714357D7D54BBF757E948F6E954AB1DF1541D1EA"
+      },
+      {
+        "name": "csharp-flow-viewer.dll",
+        "version": "1.0.0+77b1f2ce0b9e029be89a2720210f4ad8375569eb",
+        "sha256": "735E211AE6DF95A7D60F8891D55C98A2EEBF149E409EB2B8D5D958E85D1D0FB3"
+      }
+    ],
+    "runtime": "9.0.15",
+    "os": "Microsoft Windows NT 10.0.22000.0",
+    "observation": {
+      "stage": "old-rollback",
+      "key": "5710E3715DEFBC7F64ED6C53B97611D9D9240EA688FCEDBEAE7735F860C58136",
+      "audit": "n3",
+      "originalHash": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B",
+      "rewrittenHash": "D7C5B0DB4233DEB6BE78526A93903CF512087656441DA7D81F2797361DAD8951",
+      "preserved": {
+        "88A09B5964524A27FF20B656A8AEBBDABC20BCDF83169909B8CE0589B8B2744F.json": "7458C7F586AB51D2936B138D90E9290C03DFB64CBC3F95BFD8C3F6C94CD34471",
+        "originals\\F762E38FC37D09A034A02DCE9B53221F8A60B0A849CBEA3C44402EE1B99C179B\\8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B.json": "8F81EF29A9770767AB57A3B3FC1A925B052B9CF60D8AEAA5EFF737C9649BF85B"
+      }
+    }
+  }
+]

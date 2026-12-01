@@ -1,0 +1,296 @@
+{
+  "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "script": "Test-DesktopMutations.ps1",
+  "executedScriptSha256": "9FB3CD38222E083BA27C3D9A203FA2569C3552CD3CF2DE4C2A7AEBFC11264825",
+  "publishedScriptSha256": "E68AD0F7F3608FCCA133949D14B473A5C1AE132DEE49C728AA8AC85B7ACF42A9",
+  "scriptChangeAfterRun": "The published runner resolves relative output paths from the PowerShell location. The captured run used the repository task working directory.",
+  "runnerLogSha256": "3917872D0A7DCA15D378CFAA59C06699F622D4EF96B6B98E2C94A5BABDDE6BA9",
+  "mutations": [
+    {
+      "name": "publication",
+      "stage": "candidate-race-import",
+      "replace": "if (revision != annotationRevision || !ReferenceEquals(annotationFiles, files))",
+      "withText": "if (false)",
+      "expectedFailure": "stale publication lost/added an explicit mark",
+      "runs": [
+        {
+          "step": "baseline",
+          "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+          "stage": "publication-baseline",
+          "sourceSha256": "F4A7E58EC20C5782AFD3520D9F01A3EC57A077C66D7205EAD425DA380E1E9872",
+          "desktopSha256": "C47BD39AC03A88AE5853BE4696F0136723DD8C2509E838A5654DA3B4A8CE58DD",
+          "probeSha256": "1D24E5A318E5E2994F0FC28677E06F4F8F307C0B6507C48C7B72AFFBB9DF1577",
+          "buildLogSha256": "DCC9CC2B7C8FE0503FFC310B8DCEBE6C12FDFFC33AA2D6EF16C3FF2CF99EC633",
+          "testLogSha256": "3EA7FEF4DA33CE791B7B3934CF6A82E538645E7A848374F315D85B203B2A4E62",
+          "exit": 0,
+          "assertion": null,
+          "race": {
+            "scenario": "import",
+            "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+            "producer": "RanToCompletion",
+            "complete": true
+          }
+        },
+        {
+          "step": "mutant",
+          "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+          "stage": "publication-mutant",
+          "sourceSha256": "250DAAC8FAB4C2E6D7A67BE2DFE5C06F84F9B5AEE2441FE5605DC7965BF38177",
+          "desktopSha256": "8B8FABC9EDAD126E62ABD4E83F3846A1E4A72F56478AC7D3D3864D0797DC50B7",
+          "probeSha256": "24F908B905B5491E0C88CCF2E85CE19E981EE60A40B348B1A17E01677BE762F9",
+          "buildLogSha256": "1AF0F3108501B7CDFB48CC1A1E319EE29178BFA540865644EB00EB12D63BBDD0",
+          "testLogSha256": "159DAAEDCF01E2656CEFA2B82F525DA0FF37E6D8FCCC9B040B17712E6C14E875",
+          "exit": 1,
+          "assertion": "System.IO.InvalidDataException: import: stale publication lost/added an explicit mark"
+        },
+        {
+          "step": "restored",
+          "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+          "stage": "publication-restored",
+          "sourceSha256": "F4A7E58EC20C5782AFD3520D9F01A3EC57A077C66D7205EAD425DA380E1E9872",
+          "desktopSha256": "C47BD39AC03A88AE5853BE4696F0136723DD8C2509E838A5654DA3B4A8CE58DD",
+          "probeSha256": "1D24E5A318E5E2994F0FC28677E06F4F8F307C0B6507C48C7B72AFFBB9DF1577",
+          "buildLogSha256": "D336622DABBB9B18D05647CEAF02481500B31AA26C660EB312109EAB769E436B",
+          "testLogSha256": "3EA7FEF4DA33CE791B7B3934CF6A82E538645E7A848374F315D85B203B2A4E62",
+          "exit": 0,
+          "assertion": null,
+          "race": {
+            "scenario": "import",
+            "product": "1.0.0+98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+            "producer": "RanToCompletion",
+            "complete": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "viewport",
+      "stage": "candidate-native-proof",
+      "replace": "new(review.HasHistoricalProof ? review.Match.Selected : null, null)",
+      "withText": "new(review.HasHistoricalProof ? review.Match.Selected : null, files.View?.Viewport)",
+      "expectedFailure": "SVG restore",
+      "runs": [
+        {
+          "step": "baseline",
+          "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+          "stage": "viewport-baseline",
+          "sourceSha256": "F4A7E58EC20C5782AFD3520D9F01A3EC57A077C66D7205EAD425DA380E1E9872",
+          "desktopSha256": "C47BD39AC03A88AE5853BE4696F0136723DD8C2509E838A5654DA3B4A8CE58DD",
+          "probeSha256": "1D24E5A318E5E2994F0FC28677E06F4F8F307C0B6507C48C7B72AFFBB9DF1577",
+          "buildLogSha256": "DCC9CC2B7C8FE0503FFC310B8DCEBE6C12FDFFC33AA2D6EF16C3FF2CF99EC633",
+          "testLogSha256": "4B77C30456E0DC0BA822D4DEF602D0B8259425D3BFFC72D95224ED23EC808489",
+          "exit": 0,
+          "assertion": null,
+          "native": [
+            {
+              "file": "Changed.cs",
+              "dom": {
+                "dx": 0,
+                "dy": 0,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1,
+                "selected": "n3",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 174.516,
+                "y": 76.75
+              }
+            },
+            {
+              "file": "Control.cs",
+              "dom": {
+                "dx": -134.14453887939453,
+                "dy": -17.18750762939453,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1.25,
+                "selected": "n3",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 17,
+                "y": 29
+              }
+            },
+            {
+              "file": "Pages/Changed.cshtml",
+              "dom": {
+                "dx": 0,
+                "dy": 7.62939453125e-06,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 174.516,
+                "y": 85
+              }
+            },
+            {
+              "file": "Pages/Control.cshtml",
+              "dom": {
+                "dx": -134.14453887939453,
+                "dy": -27.50000762939453,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1.25,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 17,
+                "y": 29
+              }
+            },
+            {
+              "file": "wwwroot/Changed.js",
+              "dom": {
+                "dx": 0,
+                "dy": 7.62939453125e-06,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 174.516,
+                "y": 85
+              }
+            },
+            {
+              "file": "wwwroot/Control.js",
+              "dom": {
+                "dx": -134.14453887939453,
+                "dy": -27.50000762939453,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1.25,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 17,
+                "y": 29
+              }
+            }
+          ]
+        },
+        {
+          "step": "mutant",
+          "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+          "stage": "viewport-mutant",
+          "sourceSha256": "A1B32C0FA839A83FF6EB4E1685EFD2ACB58951EAB6FD0B1BFBE2E51BF26225B5",
+          "desktopSha256": "D855FC33D372FF30964AF2906F6B4CF99EED54D8497C5217127685418B223E8E",
+          "probeSha256": "1D24E5A318E5E2994F0FC28677E06F4F8F307C0B6507C48C7B72AFFBB9DF1577",
+          "buildLogSha256": "D23F8E3451B43188899BE39CDDE60C5F4F67ADA0365F9DBAA99BA4F2102DBAC4",
+          "testLogSha256": "91BCDDB32D140A5DBB4B967C4B67A0F0470595F357E393F29DD72EA1F18A11E5",
+          "exit": 1,
+          "assertion": "System.InvalidOperationException: SVG restore n3 (mark=True, layoutChanged=True): {\"dx\":-134.14453887939453,\"dy\":-17.18750762939453,\"fits\":true,\"gray\":false,\"marked\":true,\"scale\":1.25,\"selected\":\"n3\",\"stroke\":\"rgb(255, 207, 114)\",\"x\":17,\"y\":29}; 確認済み 1/1, 確認済み 1/1 ・ 100%"
+        },
+        {
+          "step": "restored",
+          "revision": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+          "stage": "viewport-restored",
+          "sourceSha256": "F4A7E58EC20C5782AFD3520D9F01A3EC57A077C66D7205EAD425DA380E1E9872",
+          "desktopSha256": "C47BD39AC03A88AE5853BE4696F0136723DD8C2509E838A5654DA3B4A8CE58DD",
+          "probeSha256": "1D24E5A318E5E2994F0FC28677E06F4F8F307C0B6507C48C7B72AFFBB9DF1577",
+          "buildLogSha256": "EDE872D85EBD8C323F85FADABE1119D234316B139207ABCAD6AFA96E113836A7",
+          "testLogSha256": "4B77C30456E0DC0BA822D4DEF602D0B8259425D3BFFC72D95224ED23EC808489",
+          "exit": 0,
+          "assertion": null,
+          "native": [
+            {
+              "file": "Changed.cs",
+              "dom": {
+                "dx": 0,
+                "dy": 0,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1,
+                "selected": "n3",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 174.516,
+                "y": 76.75
+              }
+            },
+            {
+              "file": "Control.cs",
+              "dom": {
+                "dx": -134.14453887939453,
+                "dy": -17.18750762939453,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1.25,
+                "selected": "n3",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 17,
+                "y": 29
+              }
+            },
+            {
+              "file": "Pages/Changed.cshtml",
+              "dom": {
+                "dx": 0,
+                "dy": 7.62939453125e-06,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 174.516,
+                "y": 85
+              }
+            },
+            {
+              "file": "Pages/Control.cshtml",
+              "dom": {
+                "dx": -134.14453887939453,
+                "dy": -27.50000762939453,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1.25,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 17,
+                "y": 29
+              }
+            },
+            {
+              "file": "wwwroot/Changed.js",
+              "dom": {
+                "dx": 0,
+                "dy": 7.62939453125e-06,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 174.516,
+                "y": 85
+              }
+            },
+            {
+              "file": "wwwroot/Control.js",
+              "dom": {
+                "dx": -134.14453887939453,
+                "dy": -27.50000762939453,
+                "fits": true,
+                "gray": false,
+                "marked": true,
+                "scale": 1.25,
+                "selected": "js1",
+                "stroke": "rgb(255, 207, 114)",
+                "x": 17,
+                "y": 29
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

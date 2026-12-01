@@ -1,0 +1,58 @@
+PASS no function count before selecting an entry
+PASS selected Alpha
+PASS list fallback counts only Alpha's two calls
+PASS explicit and automatic marks count once
+PASS selected Beta
+PASS Beta is unreviewed independently of file coverage
+PASS selected Alpha
+PASS Alpha's count waits without showing the old result
+PASS selected Beta
+PASS cold Beta count is independent of a blocked file aggregate
+PASS late Alpha count cannot overwrite Beta
+PASS selected Alpha
+PASS clearing the mark removes the automatic upstream mark
+PASS imported gray root and downstream gray update the function count
+PASS real toolbar button selects exact AvalonEdit span and list row
+PASS warm next reuses the complete revision snapshot
+PASS jump does not alter F12 return history
+PASS end of file has no wrap
+PASS warm previous shares the same snapshot
+PASS selected Alpha
+PASS cold jump waits for shared revision
+Cancellation (button to WPF idle, held aggregate): 5.802 ms
+PASS cancel releases the WPF operation, preserving editor
+PASS canceling one waiter does not cancel shared coverage work
+PASS retry after cancellation uses the completed work
+PASS selected Alpha
+PASS annotation invalidates in-flight snapshot and updates source paint
+PASS late pre-mark snapshot cannot move the caret
+PASS fresh jump skips the reviewed source spot
+PASS selected Alpha
+PASS changing caret while waiting cancels applying the old search
+PASS hard analysis failure may not use an incomplete index to jump
+PASS failed analysis is reported as incomplete and never cached as completed coverage
+PASS hard analysis failure invalidates the result and supports retry
+PASS selected Alpha
+PASS valid marked range captured before restore
+PASS failure leaves incomplete coverage and no invented saved range
+PASS aggregate is suspended on shared entry work
+PASS new revision completed independently of obsolete aggregate
+PASS navigation recovery publishes complete coverage
+PASS navigation recovery publishes exact paint despite unmatched saved key
+PASS waiter cancellation leaves aggregate and entry alive
+PASS obsolete revision stops before shared entry is released
+PASS recovery and lifetime invariants
+PASS file switch begins with real aggregate suspended at an entry
+PASS old badge is hidden on file switch
+PASS reset releases old aggregate without waiting for a late entry
+PASS late result and coincident offsets stay isolated across file changes
+PASS persisted snapshot restores annotations before opening a diagram
+PASS selected Alpha
+PASS reopened function count includes the persisted mark
+PASS persisted annotation key is byte-for-byte the same after reopening
+PASS review-generation reset (tracking-settings path) rebuilds without using old generation
+PASS C# failure is not a complete index
+PASS pruned C# search also restores complete file coverage on entry recovery
+PASS function with only Start/End has no eligible source positions
+PASS failed function read is not shown as zero
+PASS successful retry restores the active function count

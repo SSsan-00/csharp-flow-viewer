@@ -1,0 +1,92 @@
+{
+  "comparisonCommit": "98fed4c9d3064db436e8c23d3a5eed16e93fcb86",
+  "controls": [
+    {
+      "case": "R07",
+      "file": "src/Flow.Desktop/MainWindow.SourceReview.cs",
+      "pinSourceBlobSha256": "15B4B41A88A8A67FE60DA5CCF7AF28E152E2C41239D76E792AB2AD0AA6AADCAC",
+      "pinWorkingFileSha256": "5ACB56205FD479CBF11C8F362ECCAF0D85A47AC0C4BB1546C8781468F5FCB081",
+      "scopeOfDifference": "diagram footer reads the active entry’s Sites; the pinned file also contains the later producer revision fix",
+      "measuredPhases": [
+        {
+          "phase": "normal-preliminary",
+          "code": 0,
+          "sourceSha256": "125D2A847AF82F492BF9029ACD38525ED2C8101A13C0EF50AA96979AD5207B30",
+          "productSha256": "3D38AFF85684A375EAC491444FC699C547E7A0D9E6A55AAB381980CC772F1A1E",
+          "timestampUtc": "2026-12-01T04:15:34.675243+00:00"
+        },
+        {
+          "phase": "mutant-preliminary",
+          "code": 1,
+          "sourceSha256": "EB7C6E87066096D14B8FA5E799BCE17ADE47049F23821ECAA85222C9CB588274",
+          "productSha256": "99AA0864B89F952F32B1B72408A6573212EF362B99064C42177D0A8DAE32AAE0",
+          "timestampUtc": "2026-12-01T04:21:28.693534+00:00"
+        },
+        {
+          "phase": "reverted-preliminary",
+          "code": 0,
+          "sourceSha256": "125D2A847AF82F492BF9029ACD38525ED2C8101A13C0EF50AA96979AD5207B30",
+          "productSha256": "3D38AFF85684A375EAC491444FC699C547E7A0D9E6A55AAB381980CC772F1A1E",
+          "timestampUtc": "2026-12-01T04:22:34.361219+00:00"
+        }
+      ]
+    },
+    {
+      "case": "R13",
+      "file": "src/Flow.Desktop/MainWindow.AnnotationMigration.cs",
+      "pinSourceBlobSha256": "21D73FCBCF7C576D7301541BEEB763C5471353C6F0F9E415D15CB83856F28E11",
+      "pinWorkingFileSha256": "21D73FCBCF7C576D7301541BEEB763C5471353C6F0F9E415D15CB83856F28E11",
+      "scopeOfDifference": "the clear/conflict/explicit-edit predicate remains; the pin also checks previous binding and held evidence",
+      "measuredPhases": [
+        {
+          "phase": "normal-preliminary",
+          "code": 0,
+          "sourceSha256": "01363F089106D31729DE78115FCD26F95C1A1B7CAE0584AF0E2C8C7CB7E00F93",
+          "productSha256": "3D38AFF85684A375EAC491444FC699C547E7A0D9E6A55AAB381980CC772F1A1E",
+          "timestampUtc": "2026-12-01T04:14:54.193982+00:00"
+        },
+        {
+          "phase": "mutant-preliminary",
+          "code": 1,
+          "sourceSha256": "BBD01294C1950FEBDA49697394A1833A8E9E487BA2ED422A8A04DF540F839D66",
+          "productSha256": "F3BDF60FE0E97B0E4F9AA08DEC2B0840D51192B6D9891737BD69428CAF8FC7AF",
+          "timestampUtc": "2026-12-01T04:18:48.755744+00:00"
+        },
+        {
+          "phase": "reverted-preliminary",
+          "code": 0,
+          "sourceSha256": "01363F089106D31729DE78115FCD26F95C1A1B7CAE0584AF0E2C8C7CB7E00F93",
+          "productSha256": "3D38AFF85684A375EAC491444FC699C547E7A0D9E6A55AAB381980CC772F1A1E",
+          "timestampUtc": "2026-12-01T04:20:32.573319+00:00"
+        }
+      ]
+    },
+    {
+      "case": "R15",
+      "file": "src/Flow.Model/AnnotationStateStore.cs",
+      "pinSourceBlobSha256": "C5C4FF0E4307A3C9347EC1ADDC7707B11B590587116EDC1E9DB2E1EF1EAFC987",
+      "pinWorkingFileSha256": "C5C4FF0E4307A3C9347EC1ADDC7707B11B590587116EDC1E9DB2E1EF1EAFC987",
+      "scopeOfDifference": "the second commit still publishes with the same WriteAtomic call; the pin also records the first applied target",
+      "measuredPhases": [
+        {
+          "phase": "normal",
+          "testExit": 0,
+          "modelSha256": "18AED26FB34358929523D81C5A2A3082B91A5CF3BE926FA1162C1378E6812379",
+          "sourceSha256": "E7DC51B97963F30E26785501D5F2236A569839AFDE18CA86C02FF9E3FACCB3B9"
+        },
+        {
+          "phase": "mutant",
+          "testExit": 1,
+          "modelSha256": "98C0D7343833BCD7D7A0007B0A56C567E040F8FB46943599CBEEBF1E0A71E745",
+          "sourceSha256": "B3CEF6DEEA90CA161E10C12D560EE95FD85586F5B48BB7C37DE26C3BA118282E"
+        },
+        {
+          "phase": "reverted",
+          "testExit": 0,
+          "modelSha256": "18AED26FB34358929523D81C5A2A3082B91A5CF3BE926FA1162C1378E6812379",
+          "sourceSha256": "E7DC51B97963F30E26785501D5F2236A569839AFDE18CA86C02FF9E3FACCB3B9"
+        }
+      ]
+    }
+  ]
+}

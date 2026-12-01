@@ -931,6 +931,44 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
+    public async Task AnnotationEvidenceTracksRazorHostAndFreezesConsumedImportText()
+    {
+        using var tree = new Files();
+        var pagePath = tree.Add("Pages/Review.cshtml", "<script src=\"/app.js\"></script><script src=\"/lib.js\"></script>");
+        var appPath = tree.Add("wwwroot/app.js", "function review() { audit(); }");
+        var libPath = tree.Add("wwwroot/lib.js", "function audit() { one(); }");
+        var imports = tree.Add("Pages/_ViewImports.cshtml", "@using Alpha");
+        using var session = tree.Open(pagePath, appPath, libPath);
+        var file = session.Files.Single(f => f.Path == appPath);
+        var page = await ReadPage(session);
+        var linked = await session.ReadJavaScriptAsync(file, default, page);
+        var standalone = await session.ReadJavaScriptAsync(file, default);
+        var initial = linked.AnnotationInput!;
+        Assert.IsTrue(initial.Complete);
+        Assert.IsTrue(standalone.AnnotationInput!.Complete);
+        Assert.IsFalse(initial.Standalone);
+        Assert.IsTrue(standalone.AnnotationInput.Standalone);
+        Assert.AreEqual(initial.InputHash, standalone.AnnotationInput.InputHash);
+        Assert.AreNotEqual(initial.Dependencies, standalone.AnnotationInput.Dependencies);
+
+        await File.WriteAllTextAsync(libPath, "function audit() { two(); }");
+        var newer = await ReadPage(session);
+        var current = await session.ReadJavaScriptAsync(file, default, newer);
+        Assert.AreEqual(initial.InputHash, current.AnnotationInput!.InputHash);
+        Assert.AreNotEqual(initial.Dependencies, current.AnnotationInput.Dependencies);
+        var chained = await session.ReadJavaScriptAsync(session.Files.Single(f => f.Path == libPath), default, jsContext: linked);
+        Assert.AreEqual(initial.Dependencies, chained.AnnotationInput!.Dependencies);
+        Assert.AreEqual("function audit() { one(); }", chained.Text);
+
+        await File.WriteAllTextAsync(imports, "@using Omega");
+        var reimported = await ReadPage(session);
+        Assert.AreNotEqual(current.AnnotationInput.Dependencies, reimported.AnnotationInput!.Dependencies);
+        await File.WriteAllTextAsync(pagePath, "<script src=\"/missing.js\"></script>");
+        var incomplete = await ReadPage(session);
+        Assert.IsFalse(incomplete.AnnotationInput!.Complete);
+    }
+
+    [TestMethod]
     public async Task ClassicScriptAndInlineEventJumpToExternalDefinitionWithStableId()
     {
         using var tree = new Files();

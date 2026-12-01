@@ -126,6 +126,9 @@ public sealed class RazorSourceFile
     }
 
     public string Text { get; }
+    public AnalyzedAnnotationInput? AnnotationInput { get; internal set; }
+    public string AnnotationRole(int id) => id == -1 ? "razor-page" : requests.ContainsKey(id) ? "razor-request"
+        : IsInlineEvent(id) ? "razor-inline" : "razor-script";
     public IReadOnlyList<SourceBracket> Brackets { get; }
     public IReadOnlyList<SourceTagPair> TagPairs => markup.TagPairs;
     public IReadOnlyList<SourceBracket> MarkupBrackets => markup.CssBrackets;
@@ -146,13 +149,19 @@ public sealed class RazorSourceFile
         javaScript.CallSites(null, token).Select(site => inlineLabels.TryGetValue(site.Owner.Id, out var inline)
             ? site with { Source = inline.Source, Owner = IsRegistrationOnly(inline.Name) ? site.Owner : Entries[0] } : site);
 
-    internal JavaScriptSourceFile? OpenScript(string path) => javaScript.OpenScript(path,
-        (id, token) => ConnectJavaScriptRequests(id, javaScript.Analyze(id, token)));
+    internal JavaScriptSourceFile? OpenScript(string path)
+    {
+        var script = javaScript.OpenScript(path,
+            (id, token) => ConnectJavaScriptRequests(id, javaScript.Analyze(id, token)));
+        if (script is not null) script.AnnotationInput = AnnotationInput?.ForScript(script);
+        return script;
+    }
 
     /// <summary>Bind only declarations belonging to the page's resolved @model type.</summary>
     public void BindHandlers(IReadOnlyList<RazorHandler> pageHandlers, IReadOnlyList<string>? notices = null)
     {
         handlers = pageHandlers;
+        AnnotationInput = null;
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
     }
@@ -201,7 +210,8 @@ public sealed class RazorSourceFile
             "サーバー側の生成とブラウザー側の実行候補は同じ開始点から分けて表示します。接続は実行順序を表しません。").ToList();
         if (rendering.IsTruncated)
             notices.Add("サーバー側の描画フローは最大100件の制御構文を表示しています。");
-        return flow with { Nodes = nodes, Edges = edges, Notices = notices };
+        return flow with { Nodes = nodes, Edges = edges, Notices = notices,
+            IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence };
     }
 
     /// <summary>

@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="$(ViewerRoot)/src/Flow.Desktop/Flow.Desktop.csproj" />
     <Compile Include="../source-review/Fixtures.cs" Link="Fixtures.cs" />
+    <Compile Include="../annotation-migration/IsolatedViewer.cs" Link="IsolatedViewer.cs" />
   </ItemGroup>
 </Project>

@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private bool busy;
     private bool ready;
     private bool rendered;
+    private string? renderedLayout;
     private bool showList;
     private bool previewUnavailable;
     private bool closed;
@@ -159,15 +160,16 @@ public partial class MainWindow : Window
         var applied = await RunOperationAsync(loading, async token =>
         {
             var loaded = await ReadNavigationSourceAsync(file, null, null, token);
-            var state = await Task.Run(() => ReadFileState(statePath), token);
+            var annotations = await Task.Run(() => ReadFileAnnotations(statePath), token);
+            var state = annotations?.View;
             var entry = state is null ? null : FindSavedMethod(loaded.Entries, state);
             entry ??= file.IsRazor || file.IsJavaScript ? loaded.Entries.FirstOrDefault() : null;
             var flow = entry is null ? null : await PrepareFlowAsync(loaded, entry.Id, token);
-            return (Prepared: new PreparedNavigation(loaded, entry, flow), State: state);
+            return (Prepared: new PreparedNavigation(loaded, entry, flow), State: state, Annotations: annotations);
         }, result =>
         {
             ResetFile();
-            ApplySelectedFile(file, result.Prepared, statePath, result.State);
+            ApplySelectedFile(file, result.Prepared, statePath, result.State, result.Annotations);
             SaveProjectState();
         }, "ソースを解析できません。", "file");
         if (!applied && !closed)
@@ -183,10 +185,11 @@ public partial class MainWindow : Window
         finally { busy = wasBusy; }
     }
 
-    private void ApplySelectedFile(ProjectFile file, PreparedNavigation prepared, string statePath, FileViewState? state)
+    private void ApplySelectedFile(ProjectFile file, PreparedNavigation prepared, string statePath, FileViewState? state,
+        OpenedAnnotations? annotations)
     {
         FilesBox.SelectedItem = file;
-        ApplyLoadedFile(file, prepared.Source, statePath, state);
+        ApplyLoadedFileState(file, prepared.Source, statePath, state, annotations);
         if (prepared.Entry is { } entry && prepared.Flow is { } flow)
         {
             MethodsBox.SelectedItem = entry;
@@ -198,13 +201,17 @@ public partial class MainWindow : Window
     }
 
     private void ApplyLoadedFile(ProjectFile file, LoadedSource loaded, string statePath, FileViewState? state)
+        => ApplyLoadedFileState(file, loaded, statePath, state, ReadFileAnnotations(statePath));
+
+    private void ApplyLoadedFileState(ProjectFile file, LoadedSource loaded, string statePath, FileViewState? state,
+        OpenedAnnotations? annotations)
     {
         (source, razorSource, javaScriptSource, webSource) = loaded;
         currentFile = file;
         Editor.Text = loaded.Text;
         sourceGuides.WebBrackets = loaded.WebGuides;
         SetSourceBrackets(loaded.Brackets, loaded.TagPairs, state?.SourceFolds);
-        ApplyFileState(statePath, state);
+        ApplyFileState(statePath, state, annotations);
         SourceTitle.Text = file.Label;
         SourceTitle.ToolTip = file.Label;
         UpdateSourcePresentation();
@@ -221,6 +228,8 @@ public partial class MainWindow : Window
         var partial = loaded.Notices.Any(IsPartial);
         SetStatus(partial ? "部分解析 · 診断で解析範囲を確認できます。" : "ソースの読み込み完了", attention: partial);
         StartSourceReview(file, loaded);
+        if (annotations is null || annotations.Unreadable)
+            SetStatus("保存した注釈の一部を読み込めません。元の記録を保持しています。", true);
     }
 
     private async void MethodChanged(object sender, SelectionChangedEventArgs args)
@@ -234,6 +243,9 @@ public partial class MainWindow : Window
         if (busy) return;
         var dialog = new TraceSettingsDialog(this, excludedCalls);
         if (dialog.ShowDialog() != true) return;
+        SaveFileState();
+        annotationHistory.Clear();
+        activeAnchors = null;
         excludedCalls = dialog.ExcludedCalls;
         ResetSourceAnnotations();
         flowCache.Clear();
@@ -296,19 +308,20 @@ public partial class MainWindow : Window
 
     private void ResetProject()
     {
+        ResetFile();
         project?.Dispose();
         project = null;
         csharpSources.Clear();
         flowCache.Clear();
         FilesBox.ItemsSource = null;
         FileCount.Text = "対象ファイル";
-        ResetFile();
     }
 
     private void ResetFile(bool preserveHistory = false)
     {
         SaveFileState();
         fileStatePath = null;
+        annotationFiles = null;
         annotationHistory.Clear();
         ResetSourceAnnotations();
         source = null;
@@ -352,6 +365,9 @@ public partial class MainWindow : Window
         selectedNode = null;
         rendered = false;
         pendingNodeCenter = false;
+        fitAfterRender = false;
+        renderedLayout = null;
+        activeAnchors = null;
         grayCalculation = null;
         markCalculation = null;
         ShowDefinitionView(DefinitionView.Direct);
@@ -534,6 +550,9 @@ public partial class MainWindow : Window
             case "viewport" when value.Deserialize<PreviewViewport>() is { IsValid: true } saved:
                 viewport = saved;
                 break;
+            case "viewport-interaction":
+                ++viewportInteraction;
+                break;
             case "zoom":
                 ZoomLabel.Text = $"{value.GetDouble():0.###}%";
                 break;
@@ -561,9 +580,12 @@ public partial class MainWindow : Window
                     previewTiming = null;
                 }
                 rendered = true;
+                renderedLayout = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
                 UpdateSurface();
                 if (selectedNode is { } selected)
                     preview.Send(new { type = "select", id = selected.Id, center = pendingNodeCenter });
+                else if (fitAfterRender) preview.Send(new { type = "fit" });
+                fitAfterRender = false;
                 pendingNodeCenter = false;
                 ShowAnnotations();
                 break;
@@ -577,6 +599,7 @@ public partial class MainWindow : Window
         var light = !dark;
         var revision = diagramRevision;
         var savedViewport = viewport;
+        var restoredSelection = selectedNode?.Id;
         var requestVersion = ++version;
         var token = lifetime.Token;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -590,6 +613,7 @@ public partial class MainWindow : Window
                 type = "render", version = requestVersion,
                 text = useMermaid ? MermaidWriter.Write(graph, light: light, includeSourceLines: false, token: token) : null,
                 preserveViewport, diagramRevision = revision, viewport = savedViewport,
+                expectedLayout = useMermaid ? "mermaid" : "large", restoredSelection,
                 theme = light ? "light" : "dark",
                 nodes = graph.Nodes.Select(node => new
                 {
@@ -613,8 +637,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool UseLargeLayout(FlowDiagram graph) => graph.Nodes.Count > MaxPreviewNodes
-        || graph.Edges.Count > MaxPreviewEdges || mermaid?.Length > MaxPreviewCharacters;
+    private bool UseLargeLayout(FlowDiagram graph) => IsLargeLayout(graph, mermaid);
+    private static bool IsLargeLayout(FlowDiagram graph, string? text) => graph.Nodes.Count > MaxPreviewNodes
+        || graph.Edges.Count > MaxPreviewEdges || text?.Length > MaxPreviewCharacters;
 
     private void ToggleList(object sender, RoutedEventArgs args)
     {
@@ -638,8 +663,16 @@ public partial class MainWindow : Window
         preview.Send(new { type = "search" });
     }
 
-    private void Fit(object sender, RoutedEventArgs args) => preview.Send(new { type = "fit" });
-    private void Zoom(object sender, RoutedEventArgs args) => preview.Send(new { type = "zoom", factor = sender == ZoomIn ? 1.18 : 1 / 1.18 });
+    private void Fit(object sender, RoutedEventArgs args)
+    {
+        ++viewportInteraction;
+        preview.Send(new { type = "fit" });
+    }
+    private void Zoom(object sender, RoutedEventArgs args)
+    {
+        ++viewportInteraction;
+        preview.Send(new { type = "zoom", factor = sender == ZoomIn ? 1.18 : 1 / 1.18 });
+    }
 
     private void SetBusy(bool value)
     {
