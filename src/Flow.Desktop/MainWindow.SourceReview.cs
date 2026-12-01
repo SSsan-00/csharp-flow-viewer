@@ -252,9 +252,11 @@ public partial class MainWindow
                 ? new PreparedFlow(displayed, mermaid) : await PrepareFlowAsync(review.Loaded, entry.Id, token);
             token.ThrowIfCancellationRequested();
             var key = RuntimeAnnotationKey(review.Loaded, review.File.Label, entry, flow.Mermaid);
-            if (key is not null) await RestoreReviewAnnotationsAsync(review, entry, flow, key);
             while (true)
             {
+                var revision = annotationRevision;
+                if (key is not null) await RestoreReviewAnnotationsAsync(review, entry, flow, key);
+                token.ThrowIfCancellationRequested();
                 var stored = key is not null ? annotationHistory.GetValueOrDefault(key) : null;
                 var snapshot = stored is null ? new NodeAnnotations()
                     : new NodeAnnotations { Marked = new(stored.Marked), GrayRoots = new(stored.GrayRoots) };
@@ -266,6 +268,9 @@ public partial class MainWindow
                     return (result, visible, grayed);
                 }, token);
                 token.ThrowIfCancellationRequested();
+                // An import can add evidence while this shared producer is collecting an
+                // unmarked entry. Equal raw root sets do not establish the evidence is current.
+                if (revision != annotationRevision) continue;
                 if (key is not null)
                 {
                     if (!AnnotationRootsMatch(key, snapshot.Marked, snapshot.GrayRoots)) continue;

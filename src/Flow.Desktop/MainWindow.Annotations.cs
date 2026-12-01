@@ -205,8 +205,10 @@ public partial class MainWindow
             var revision = annotationRevision;
             var displayed = diagramRevision;
             var selection = (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction);
-            await ReadReviewEntryAsync(review, entry, review.RevisionToken);
-            if (closed || !ReferenceEquals(sourceReview, review) || displayed != diagramRevision || revision != annotationRevision) return;
+            // The imported artifact can contain several owners. Commit their prepared
+            // roots and receipts together after the current file aggregate has published.
+            var result = await ReadReviewSnapshotAsync(review, revision, review.RevisionToken);
+            if (result is null || closed || !ReferenceEquals(sourceReview, review) || displayed != diagramRevision || revision != annotationRevision) return;
             var restored = selection == (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction)
                 ? review.Restored.GetValueOrDefault(entry.Id)?.Imported.GetValueOrDefault(hash) : null;
             if (fileStatePath is not null && !CommitFileState(restored))
@@ -227,7 +229,9 @@ public partial class MainWindow
             if (restored is not null) ApplyRestoredView(restored);
             var results = (annotationFiles?.State ?? files.State).Receipts.Values.Where(item => item.OriginalHash == hash)
                 .GroupBy(item => item.Disposition).Select(group => $"{DispositionLabel(group.Key)} {group.Count()}");
-            SetStatus("注釈の読込結果　" + string.Join(" / ", results.DefaultIfEmpty("明示根・選択の記録なし")));
+            var summary = string.Join(" / ", results.DefaultIfEmpty("明示根・選択の記録なし"));
+            SetStatus("注釈の読込結果　" + summary + (result.Failure is null ? "" : "。解析できなかった図は再試行してください。"),
+                attention: result.Failure is not null);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (StorageError(error))

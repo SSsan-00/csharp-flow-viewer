@@ -68,6 +68,7 @@ public partial class MainWindow
         {
             foreach (var id in item.State.Marked ?? []) Register(item.Hash, item.Hash, id, AnnotationRootKind.Mark);
             foreach (var id in item.State.GrayRoots ?? []) Register(item.Hash, item.Hash, id, AnnotationRootKind.Gray);
+            if (item.State.Selected is { } selected) Register(item.Hash, item.Hash, selected, AnnotationRootKind.Selection);
         }
     }
 
@@ -219,14 +220,16 @@ public partial class MainWindow
         foreach (var imported in records.Imported[owner]) AddAnchored(imported.Hash, imported.Hash, imported.State);
         foreach (var old in records.Legacy.Where(item => item.Diagram == legacyKey))
         {
-            var identified = !ambiguousLegacy || old.Proof?.Verifies(old.OriginalHash, legacyKey, scope, owner) == true;
+            var witness = old.Proof?.Verifies(old.OriginalHash, legacyKey, scope, owner);
+            var identified = witness != false && (!ambiguousLegacy || witness == true);
+            var hold = witness == false ? AnnotationDisposition.InputMismatch : AnnotationDisposition.Ambiguous;
             decisions.AddRange(ExactLegacyDecisions(old, flow.Graph).Select(item => new CandidateDecision(old.OriginalHash, legacyKey,
-                identified ? item : item with { Disposition = AnnotationDisposition.Ambiguous, NewId = null }, false)));
+                identified ? item : item with { Disposition = hold, NewId = null }, false)));
             if (identified && old.OriginalHash == files.LegacyViewHash && files.LegacyView?.Diagram == legacyKey)
                 view = new(old.Selected, files.LegacyView.Viewport is { IsValid: true } viewport ? viewport : null);
             if (old.Selected is { } selected)
                 decisions.Add(new(old.OriginalHash, legacyKey, !identified
-                    ? new(selected, AnnotationRootKind.Selection, AnnotationDisposition.Ambiguous, null)
+                    ? new(selected, AnnotationRootKind.Selection, hold, null)
                     : flow.Graph.Nodes.Any(node => node.Id == selected)
                     ? new(selected, AnnotationRootKind.Selection, AnnotationDisposition.Applied, selected)
                     : new(selected, AnnotationRootKind.Selection, AnnotationDisposition.Invalid, null), false));
