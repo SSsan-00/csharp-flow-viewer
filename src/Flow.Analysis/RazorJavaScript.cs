@@ -411,10 +411,11 @@ public sealed class RazorJavaScript
         var rawDirectTests = rawValueCandidate ? Descendants(root).OfType<IfStatement>()
             .Select(conditional => conditional.Test).Where(rawValues.Contains).ToHashSet() : [];
 
-        // Opaque generated code can change the outer bindings even when the surrounding JS parses.
-        var blocked = !rawValueCandidate && nestedSlot is null && !splitPrefix && unresolvedTail is null && scope is { HasDynamicBinding: false }
+        var visibleBindings = nestedSlot is null && !splitPrefix && unresolvedTail is null && scope is { HasDynamicBinding: false }
             && (!unfoldMixedLoop || OnlyQuotedValues(root))
             ? RazorGeneratedBindings.Changes(root, token) : null;
+        // Raw output leaves candidate filtering useful, but cannot establish any runtime link.
+        var blocked = rawValueCandidate ? null : visibleBindings;
         var changeHandlers = new Dictionary<SourceRange, (Expression Handler, bool DynamicSelector)>();
         var graph = new RazorJavaScriptProjector(this, entry, token, omitBrowserDetails: true, Describe, IsHiddenHandler,
             unfoldMixedLoop || continuedCallEnd >= 0 || rawDirectTests.Count > 0 ? OpaqueExpression : null, unresolvedTail).Build();
@@ -557,6 +558,8 @@ public sealed class RazorJavaScript
 
         CallProjection Describe(CallExpression call)
         {
+            if (rawValueCandidate && scope is not null && visibleBindings is not null)
+                return new(null, RazorBrowserCalls.IsJQueryRoutine(call, scope, visibleBindings));
             if (scope is null || blocked is null) return default;
             if (GeneratedChangeHandler(call, scope, blocked) is { } handler)
                 changeHandlers.TryAdd(Range(unit, call), handler);

@@ -9,16 +9,13 @@ internal static class RazorBrowserCalls
         bool isStandaloneFocus = false)
     {
         if (scope.HasDynamicBinding) return false;
-        if (call.Callee is Identifier { Name: "$" or "jQuery" } && call.Arguments.Count > 0
-            && call.Arguments[0] is StringLiteral literal && !literal.Value.TrimStart().StartsWith('<'))
-            return RazorJavaScript.IsJQuery(call, scope, generated);
+        if (IsJQueryRoutine(call, scope, generated)) return true;
         if (call.Callee is not MemberExpression member || RazorJavaScript.PropertyName(member) is not { } name) return false;
 
         var receiver = member.Object;
         if (IsXhrMethod(name) || name == "addEventListener" && call.Arguments.Count > 0
             && call.Arguments[0] is StringLiteral { Value: "readystatechange" })
             return IsXhr(receiver, scope, generated);
-        if (IsJQueryRoutineMember(name)) return RazorJavaScript.IsJQuery(receiver, scope, generated);
         if (IsDocument(receiver, scope, generated))
             return IsDocumentLookup(name);
         if (receiver is MemberExpression classes && RazorJavaScript.PropertyName(classes) == "classList")
@@ -83,6 +80,17 @@ internal static class RazorBrowserCalls
         return expression is NewExpression { Callee: Identifier constructor }
             && generated?.IsUnchanged(constructor.Name) != false && RazorJavaScript.IsXhrConstructor(expression, scope, out _);
     }
+
+    public static bool IsJQueryRoutine(CallExpression call, Scope scope, RazorGeneratedBindings? generated = null) =>
+        !scope.HasDynamicBinding && call.Callee switch
+        {
+            Identifier { Name: "$" or "jQuery" } when call.Arguments.Count > 0
+                && call.Arguments[0] is StringLiteral literal && !literal.Value.TrimStart().StartsWith('<')
+                => RazorJavaScript.IsJQuery(call, scope, generated),
+            MemberExpression member when RazorJavaScript.PropertyName(member) is { } name && IsJQueryRoutineMember(name)
+                => RazorJavaScript.IsJQuery(member.Object, scope, generated),
+            _ => false
+        };
 
     public static bool IsJQueryRoutineMember(string name) => name is "off" or "removeAttr" or "attr" || IsJQueryClassChange(name);
 
