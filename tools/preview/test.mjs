@@ -237,8 +237,78 @@ try {
     text: "deliberately invalid Mermaid", ...data }), payload);
   await page.waitForFunction(() => window.previewMessages.some(m => m.type === "rendered" && m.version === 9));
   assert.equal(await graph.locator(".large-diagram .node").count(), payload.nodes.length);
-  console.log("Preview passed: Mermaid labels, zoom preservation, annotations, and in-place theme changes in the 8,002-node SVG.");
+  await testRenderRecovery(page);
+  console.log("Preview passed: Mermaid render recovery, labels, zoom preservation, annotations, and in-place theme changes in the 8,002-node SVG.");
 } finally {
   await browser?.close();
   server.close();
+}
+
+async function testRenderRecovery(page) {
+  await page.reload();
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  await page.evaluate(() => {
+    const mermaid = window.flowMermaid;
+    window.realRender = mermaid.render;
+    window.renderCalls = [];
+    window.lateRejections = [];
+    window.addEventListener("unhandledrejection", event => window.lateRejections.push(String(event.reason)));
+    mermaid.render = (id, text) => {
+      window.renderCalls.push(text);
+      if (window.renderCalls.length === 1) return Promise.reject(new Error("rejected input"));
+      return new Promise((resolve, reject) => { window.pendingRender = { resolve, reject }; });
+    };
+  });
+  const sourceFor = version => `flowchart TD\n  n${version}["Node ${version}"]`;
+  const render = version => page.evaluate(({ version, text }) => window.receiveFromHost({
+    type: "render", version, diagramRevision: version, theme: version % 2 ? "light" : "dark", text,
+    nodes: [{ id: "n" + version, label: "Node " + version, kind: "call", reachable: true }], edges: []
+  }), { version, text: sourceFor(version) });
+  const acknowledgments = [];
+  async function assertRendered(version, layout) {
+    acknowledgments.push({ type: "rendered", version, value: layout });
+    assert.deepEqual(await page.evaluate(() => ({
+      messages: window.previewMessages.filter(m => m.type === "rendered" || m.type === "error"),
+      ids: Array.from(document.querySelectorAll("#graph .node"), node => node.dataset.flowId),
+      feedback: document.querySelector("#feedback").textContent
+    })), { messages: acknowledgments, ids: ["n" + version], feedback: "" });
+  }
+
+  await render(1);
+  await assertRendered(1, "large"); // Prompt rejection needs no clock advance.
+  await render(2);
+  assert.equal(await page.locator("#graph svg").count(), 0);
+  await page.clock.fastForward(5000);
+  await assertRendered(2, "large");
+  await render(3);
+  await assertRendered(3, "large"); // The timed-out call is still in Mermaid's queue.
+  assert.deepEqual(await page.evaluate(() => window.renderCalls), [sourceFor(1), sourceFor(2)]);
+  await page.evaluate(() => window.pendingRender.reject(new Error("late rejection")));
+
+  await render(4);
+  await render(5); // Supersede a pending render even before its timer fires.
+  await assertRendered(5, "large");
+  assert.deepEqual(await page.evaluate(() => window.renderCalls), [1, 2, 4].map(sourceFor));
+  await page.evaluate(() => {
+    window.receiveFromHost({ type: "select", id: "n5", center: true });
+    window.receiveFromHost({ type: "annotations", marked: ["n5"], gray: [] });
+    window.receiveFromHost({ type: "zoom", factor: 1.2 });
+    window.currentSvg = document.querySelector("#graph svg");
+    window.currentTransform = document.querySelector("#graph").style.transform;
+    window.messageCount = window.previewMessages.length;
+    window.pendingRender.resolve({ svg: '<svg viewBox="0 0 40 40"><g class="node" data-flow-id="stale"/></svg>' });
+  });
+  await page.clock.fastForward(5000);
+  assert.ok(await page.evaluate(() => document.querySelector("#graph svg") === window.currentSvg
+    && document.querySelector("#graph .selected.marked")?.dataset.flowId === "n5"
+    && document.querySelector("#graph").style.transform === window.currentTransform
+    && document.body.dataset.theme === "light" && window.previewMessages.length === window.messageCount));
+  assert.deepEqual(await page.evaluate(() => window.lateRejections), []);
+
+  await page.evaluate(() => { window.flowMermaid.render = window.realRender; });
+  await page.clock.resume();
+  await render(6);
+  await page.waitForFunction(() => window.previewMessages.some(m => m.type === "rendered" && m.version === 6));
+  await assertRendered(6, "mermaid");
 }
