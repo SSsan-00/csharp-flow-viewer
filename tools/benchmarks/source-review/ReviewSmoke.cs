@@ -135,7 +135,19 @@ internal static class ReviewSmoke
             var a = Field<FlowDiagram>("diagram").Nodes.First(node => node.Kind == NodeKind.Call && node.Label.Contains("traceA"));
             Check(diagramLabel.Visibility == Visibility.Visible && diagramLabel.Text == "確認済み 0/2", "list fallback counts only Alpha's two calls");
             var lastAlpha = Field<FlowDiagram>("diagram").Nodes.Single(node => node.Label.Contains("traceB"));
+            // Let the review producer finish first, with the file aggregate still waiting on Beta.
+            var (betaGate, releaseBeta) = HoldEntry(original.Entries.Single(entry => entry.Name == "Beta").Id);
+            var graph = Field<FlowDiagram>("diagram");
+            var roots = new NodeAnnotations { Marked = [lastAlpha.Id] };
+            var markWork = new TaskCompletionSource<HashSet<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Set("markCalculation", (graph, roots.Marked, markWork.Task));
             Annotate(lastAlpha, "mark");
+            Wait(() => diagramLabel.Text == "確認済み 2/2", "Alpha review producer published the edit");
+            markWork.SetResult(roots.VisibleMarks(graph));
+            Pump();
+            Check(!betaGate.IsCompleted && !PendingTask(Work()).IsCompleted && Paint().Length > 0,
+                "active source mark is painted before file coverage completes");
+            releaseBeta();
             Reviewed();
             Check(diagramLabel.Text == "確認済み 2/2", "explicit and automatic marks count once");
             Switch("Beta");
