@@ -102,7 +102,19 @@ try {
   await page.getByRole("menuitem", { name: "解除", exact: true }).click();
   const cleared = await page.evaluate(() => window.previewMessages.findLast(message => message.type === "annotate"));
   assert.deepEqual(cleared.value, { id: picked.value, action: "clear" });
-  await page.evaluate(id => window.receiveFromHost({ type: "annotations", marked: [], gray: [id] }), picked.value);
+  await condition.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "グレーアウト", exact: true }).click();
+  const grayAction = await page.evaluate(() => window.previewMessages.findLast(message => message.type === "annotate"));
+  assert.deepEqual(grayAction, { type: "annotate", version: 2, value: { id: picked.value, action: "gray" } });
+  await page.evaluate(id => window.receiveFromHost({ type: "annotations", marked: [], gray: [id] }), grayAction.value.id);
+  const effectiveOpacity = shape => {
+    let opacity = 1;
+    for (let element = shape; element; element = element.parentElement)
+      opacity *= Number(getComputedStyle(element).opacity);
+    return opacity;
+  };
+  assert.equal(await markedShape.evaluate(effectiveOpacity), .52, "Selected node dims as soon as gray arrives");
+  assert.equal(await condition.locator(".selection-ring").evaluate(effectiveOpacity), 1);
   assert.notEqual(await markedShape.evaluate(shape => getComputedStyle(shape).fill), "rgb(255, 229, 161)");
   assert.notEqual(await upstreamShape.evaluate(shape => getComputedStyle(shape).fill), "rgb(255, 229, 161)");
   assert.equal(await graph.locator(".marked").count(), 0);

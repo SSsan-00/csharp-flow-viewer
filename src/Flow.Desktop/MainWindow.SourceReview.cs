@@ -282,7 +282,11 @@ public partial class MainWindow
                 var result = review.Entries[entry.Id] = new(key, sites);
                 if (!closed && ReferenceEquals(sourceReview, review) && method?.Id == entry.Id
                     && annotationDiagramSourceVersion == sourceAnnotationVersion)
+                {
+                    // If this producer set the ranges first, ShowAnnotations sees identical roots and skips its redraw.
+                    PaintReviewedSource(review);
                     PublishDiagramReviewCount(result);
+                }
                 // C# navigation can recover an entry without requesting the file-wide index.
                 if (review.Loaded.CSharp is not null && review.IncompleteCoverage && review.Snapshot is null)
                     UpdateReviewCoverage(review);
