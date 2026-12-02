@@ -216,6 +216,49 @@ public sealed class RazorGeneratedIfTests
         Assert.IsTrue(graph.IsPartial);
     }
 
+    [TestMethod]
+    [DataRow("$", false)]
+    [DataRow("jQuery", false)]
+    [DataRow("$", true)]
+    [DataRow("jQuery", true)]
+    public void RawValueCandidatesKeepTheJQueryFilterWithoutHidingCustomReceivers(string jquery, bool shadowed)
+    {
+        var source = $$"""
+            <script>
+            function audit() {}
+            function run({{(shadowed ? jquery : "")}}) {
+                @if (Model.Enabled) {
+            @:if (status === "@Html.Raw(Model.Value)") {
+            @:    {{jquery}}("#target").addClass("active").removeClass("hidden").removeAttr("title").attr("role", "alert").off("change");
+            @:    widget.addClass("custom");
+            @:    audit();
+            @:}
+                }
+            }
+            </script>
+            """;
+        var page = new RazorSourceFile(source, Path.GetFullPath("RawJQuery.cshtml"));
+        var graph = page.Analyze(page.Entries.Single(entry => entry.Name == "run").Id);
+        var server = Assert.ContainsSingle(graph.Nodes.Where(node => node.Label == "Model.Enabled"));
+        var condition = Next(graph, Next(graph, server, "True"), "生成JS（候補）");
+        Assert.AreEqual(NodeKind.Condition, condition.Kind);
+        var first = Next(graph, condition, "True");
+        if (!shadowed)
+        {
+            Assert.AreEqual("widget.addClass(\"custom\")", first.Label);
+            Assert.DoesNotContain(node => node.Kind == NodeKind.Call && node.Label.Contains("#target"), graph.Nodes);
+        }
+        else
+        {
+            Assert.IsTrue(first.Label.StartsWith(jquery + "(\"#target\")", StringComparison.Ordinal));
+            first = Assert.ContainsSingle(graph.Nodes.Where(node => node.Label == "widget.addClass(\"custom\")"));
+        }
+        var audit = Next(graph, first, null);
+        Assert.AreEqual("audit()", audit.Label);
+        Assert.IsNull(audit.TargetMethod);
+        Assert.IsTrue(graph.IncompleteAnnotationEvidence);
+    }
+
     private static FlowNode Next(FlowDiagram graph, FlowNode from, string? outcome)
     {
         var edge = Assert.ContainsSingle(graph.Edges.Where(edge => edge.From == from.Id && edge.Label == outcome));
