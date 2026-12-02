@@ -18,7 +18,8 @@
   let width = 0, height = 0, x = 0, y = 0, scale = 1;
   let generation = 0, version = 0, drag, suppressClick;
   let menuNode, fittedRevision;
-  let queue = Promise.resolve();
+  const mermaidTimeoutMs = 5000;
+  let mermaidPending = false;
   const originalStyles = new WeakMap();
   const annotationNodes = new Map();
   let appliedMarks = new Set(), appliedGray = new Set();
@@ -67,6 +68,19 @@
     sendZoom();
   }
 
+  async function waitForMermaid(renderPromise) {
+    // Mermaid queues calls internally. Only settlement frees its slot, even if our wait has expired.
+    mermaidPending = true;
+    const result = renderPromise.finally(() => { mermaidPending = false; });
+    let timer;
+    try {
+      const deadline = new Promise(resolve => { timer = setTimeout(() => resolve(null), mermaidTimeoutMs); });
+      return await Promise.race([result, deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function render(message, request) {
     if (request !== generation) return;
     version = message.version;
@@ -82,7 +96,7 @@
       const { nodes, edges } = message;
       if (!Array.isArray(nodes) || !Array.isArray(edges)) throw new TypeError("Invalid preview graph.");
       let fromMermaid = false;
-      if (message.text) {
+      if (message.text && !mermaidPending) {
         try {
           window.flowMermaid.initialize({
             startOnLoad: false, securityLevel: "strict", theme: "base",
@@ -90,10 +104,12 @@
             themeVariables: { ...palettes[message.theme], fontFamily: "Segoe UI, sans-serif", fontSize: "15px" },
             flowchart: { htmlLabels: false, useMaxWidth: false, curve: "basis", nodeSpacing: 35, rankSpacing: 38 }
           });
-          const { svg } = await window.flowMermaid.render("diagram" + request, message.text);
+          const result = await waitForMermaid(window.flowMermaid.render("diagram" + request, message.text));
           if (request !== generation) return;
-          graph.innerHTML = svg;
-          fromMermaid = graph.querySelector(".node") !== null;
+          if (result) {
+            graph.innerHTML = result.svg;
+            fromMermaid = graph.querySelector(".node") !== null;
+          }
         } catch {
           if (request !== generation) return;
         }
@@ -199,7 +215,7 @@
   function receive(message) {
     if (message.type === "render") {
       const request = ++generation;
-      queue = queue.then(() => render(message, request));
+      queueMicrotask(() => render(message, request));
     } else if (message.type === "theme" && message.version === version
       && graph.firstElementChild?.classList.contains("large-diagram")) {
       closeMenu();
