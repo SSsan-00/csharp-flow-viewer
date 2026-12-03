@@ -51,9 +51,9 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
-        if (stage == "razor-file-switch")
+        if (stage is "razor-file-switch" or "razor-overview-switch")
         {
-            await RazorSwitch.RunAsync(input, output);
+            await RazorSwitch.RunAsync(input, output, overview: stage == "razor-overview-switch");
             return;
         }
         if (stage == "candidate-projection-order")

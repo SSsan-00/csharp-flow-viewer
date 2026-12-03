@@ -33,6 +33,42 @@ public class AnnotationMatcherTests
         AnnotationMatcher.Capture(Prepare(graph, projection), roots ?? new() { Marked = [Audit.Id] }, selection, View);
 
     [TestMethod]
+    public void IncompleteRazorRestoresOnlyAnExactLocalEditFromTheActiveSession()
+    {
+        var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+        var graph = Line(Start, First, Audit, End) with { IsPartial = true };
+        var current = Prepare(graph, scope: scope);
+        var saved = AnnotationMatcher.Capture(current, new() { Marked = [First.Id], GrayRoots = [Audit.Id] }, null, null);
+        Assert.IsEmpty(AnnotationMatcher.Match(saved, current).Roots.Marked);
+        Assert.IsEmpty(AnnotationMatcher.RestoreExactLocalRazor(saved, current).Roots.Marked);
+        var same = AnnotationMatcher.RestoreExactLocalRazor(saved, current, editedInSession: true);
+        CollectionAssert.AreEqual(new[] { First.Id }, same.Roots.Marked.ToArray());
+        CollectionAssert.AreEqual(new[] { Audit.Id }, same.Roots.GrayRoots.ToArray());
+
+        foreach (var other in new[]
+        {
+            Prepare(graph with { IsPartial = false }, scope: scope),
+            Prepare(graph, scope: scope with { File = "other.cshtml" }),
+            Prepare(graph, scope: scope with { Dependencies = "" }),
+            Prepare(graph, scope: scope with { Dependencies = Layout }),
+            Prepare(graph, owner: Owner with { Origin = "" }, scope: scope),
+            Prepare(graph, scope: scope with { InputHash = Layout }),
+            Prepare(Line(Start, Audit, First, End) with { IsPartial = true }, scope: scope),
+            Prepare(Line(Start, First, First with { Id = "duplicate" }, Audit, End) with { IsPartial = true }, scope: scope)
+        })
+        {
+            var held = AnnotationMatcher.RestoreExactLocalRazor(saved, other, editedInSession: true);
+            Assert.IsEmpty(held.Roots.Marked);
+            Assert.IsEmpty(held.Roots.GrayRoots);
+        }
+
+        var ambiguous = Prepare(Line(Start, First, First with { Id = "duplicate" }, End) with { IsPartial = true }, scope: scope);
+        var ambiguousSave = AnnotationMatcher.Capture(ambiguous, new() { Marked = [First.Id] }, null, null);
+        Assert.AreEqual(AnnotationDisposition.Ambiguous,
+            AnnotationMatcher.RestoreExactLocalRazor(ambiguousSave, ambiguous, editedInSession: true).Decisions.Single().Disposition);
+    }
+
+    [TestMethod]
     public void ExactLocalRazorRequiresSameGraphAndDoesNotRelaxMigration()
     {
         var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };

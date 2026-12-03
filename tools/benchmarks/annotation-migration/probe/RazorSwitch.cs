@@ -9,11 +9,13 @@ using Flow.Model;
 
 internal static class RazorSwitch
 {
-    internal static async Task RunAsync(string input, string output)
+    internal static async Task RunAsync(string input, string output, bool overview)
     {
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const string source = """
             @page
+            <button onclick="firstCheck()">First</button>
+            <button onclick="secondCheck()">Second</button>
             <script>
             function firstCheck() {}
             function secondCheck() {}
@@ -42,10 +44,10 @@ internal static class RazorSwitch
 
             await Open("A.cshtml");
             var graph = Field<FlowDiagram>("diagram");
-            Check(!graph.IsPartial && !graph.IncompleteAnnotationEvidence &&
-                graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected only a PageModel diagnostic");
-            var first = graph.Nodes.Single(n => n.Label == "firstCheck()");
-            var second = graph.Nodes.Single(n => n.Label == "secondCheck()");
+            Check(graph.IsPartial == overview && !graph.IncompleteAnnotationEvidence &&
+                graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
+            var first = graph.Nodes.Single(n => n.Label == (overview ? "onclick → firstCheck()" : "firstCheck()"));
+            var second = graph.Nodes.Single(n => n.Label == (overview ? "onclick → secondCheck()" : "secondCheck()"));
             Edit(first.Id, "mark");
             Edit(second.Id, "gray");
             Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]),
@@ -74,7 +76,17 @@ internal static class RazorSwitch
             Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id])
                 && !HasColor(first.Source!, true),
                 "a cleared mark stays cleared after a second file switch");
-            Console.WriteLine("PASS Razor A→B→A: isolated roots, source paint, counts, and durable clear.");
+            if (overview)
+            {
+                // A project reload ends the editing session. The incomplete record is still
+                // stored, but the exact-session permission must not leak into the new project.
+                await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
+                    new ProjectOptions("Release", "net9.0"), null, false, false)!;
+                await Open("A.cshtml");
+                Check(Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0 && Paint().Length == 0,
+                    "a new project session does not auto-restore incomplete roots");
+            }
+            Console.WriteLine($"PASS Razor {(overview ? "page overview" : "browser function")} A→B→A: isolated roots, source paint, counts, and durable clear.");
         }
         finally { window.Close(); }
 
@@ -111,7 +123,7 @@ internal static class RazorSwitch
             Field<ListBox>("FilesBox").SelectedItem = file;
             await Program.Wait(() => !Field<bool>("busy") && Field<ProjectFile?>("currentFile") == file, $"open {name}");
             var methods = Field<ListBox>("MethodsBox");
-            var entry = methods.Items.Cast<MethodEntry>().Single(m => m.Name == "review");
+            var entry = methods.Items.Cast<MethodEntry>().Single(m => overview ? m.Id == -1 : m.Name == "review");
             methods.SelectedItem = entry;
             await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method") == entry, $"open {name}:review");
             var review = Field<object>("sourceReview");

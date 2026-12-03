@@ -41,6 +41,30 @@ public partial class MainWindow
             : raw;
     }
 
+    // Keep only bounded proofs of explicit local edits, not diagrams or source text. The project
+    // session owns the proofs: reopening a project cannot lift a hold on an incomplete diagram.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProjectSession,
+        BoundedCache<string, string>> razorEditProofs = new();
+
+    private static string RazorRootProof(AnchoredDiagramState record) =>
+        FileViewState.Key(JsonSerializer.Serialize(record.Marked), JsonSerializer.Serialize(record.GrayRoots));
+
+    private void SaveEditedAnnotations()
+    {
+        if (!SaveFileState() || project is not { } session || annotationFiles?.State is not { ActiveDiagram: { } id } state
+            || ActiveAnchors() is not { } edited || id != LocalRecordId(edited)
+            || !state.Diagrams.TryGetValue(id, out var saved) || saved.Scope.Language != "Razor"
+            || (saved.Scope.Complete && !saved.Partial)) return;
+        var proofs = razorEditProofs.GetValue(session, _ => new(1024, 1024));
+        lock (proofs) proofs.Add(id, RazorRootProof(saved), 1);
+    }
+
+    private static bool WasEditedInSession(ProjectSession? session, string id, AnchoredDiagramState saved)
+    {
+        if (session is null || !razorEditProofs.TryGetValue(session, out var proofs)) return false;
+        lock (proofs) return proofs.TryGetValue(id, out var proof) && proof == RazorRootProof(saved);
+    }
+
     private OpenedAnnotations? annotationFiles;
     private PreparedAnnotationDiagram? activeAnchors;
     private bool fitAfterRender;
@@ -199,7 +223,7 @@ public partial class MainWindow
 
     private static Projection PrepareProjection(OpenedAnnotations files, AnnotationScope scope, AnnotationOwner owner,
         LoadedSource loaded, MethodEntry entry, PreparedFlow flow, string key, string title, CallExclusions exclusions,
-        SavedRecords records, bool projectHasNoNotices, CancellationToken token)
+        SavedRecords records, ProjectSession? session, CancellationToken token)
     {
         var current = PrepareAnchors(scope, owner, loaded, flow, key);
         var decisions = new List<CandidateDecision>();
@@ -214,9 +238,12 @@ public partial class MainWindow
         {
             if (saved.Owner != owner) return;
             using var measure = FlowTiming.Log.Measure("annotation-migration-match");
-            var match = hash is null && recordId == localKey && projectHasNoNotices &&
-                loaded.Razor?.CanRestoreExactLocalAnnotation(entry.Id) == true
-                ? AnnotationMatcher.RestoreExactLocalRazor(saved, current, token)
+            var exactLocalRazor = hash is null && recordId == localKey && loaded.Razor is not null;
+            var editedHere = exactLocalRazor && WasEditedInSession(session, recordId, saved);
+            var pageModelIndependent = exactLocalRazor && session?.Notices.Count == 0 &&
+                loaded.Razor!.CanRestoreExactLocalAnnotation(entry.Id);
+            var match = editedHere || pageModelIndependent
+                ? AnnotationMatcher.RestoreExactLocalRazor(saved, current, token, editedInSession: editedHere)
                 : AnnotationMatcher.Match(saved, current, token);
             if (hash is null && recordId == localKey)
             {
@@ -303,7 +330,7 @@ public partial class MainWindow
         // then let the edit invalidate the producer's revision before publication.
         var projection = PrepareProjection(files, BuildAnnotationScope(review.File, review.Loaded),
             BuildAnnotationOwner(review.Loaded, entry), review.Loaded, entry, new(graph, mermaid), key,
-            review.File.Label, excludedCalls, Records(review, files), project?.Notices.Count == 0, review.Token);
+            review.File.Label, excludedCalls, Records(review, files), project, review.Token);
         PublishProjection(files, review, entry, key, projection);
     }
 
@@ -470,7 +497,7 @@ public partial class MainWindow
             {
                 var prepared = PrepareProjection(files, scope ?? BuildAnnotationScope(projectPath!, session!, review.File, loaded, options),
                     owner, loaded, entry, flow, key, review.File.Label, options, sources,
-                    session?.Notices.Count == 0, review.Token);
+                    session, review.Token);
                 FlowTiming.Log.Count("annotation-migration-before-publish", entry.Id);
                 return prepared;
             }, review.Token);
