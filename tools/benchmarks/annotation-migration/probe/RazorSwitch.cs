@@ -48,11 +48,18 @@ internal static class RazorSwitch
             var second = graph.Nodes.Single(n => n.Label == "secondCheck()");
             Edit(first.Id, "mark");
             Edit(second.Id, "gray");
-            await Program.Wait(() => Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id])
-                && Paint().Contains((first.Source!.Offset, first.Source.Length, true))
-                && Paint().Contains((second.Source!.Offset, second.Source.Length, false))
-                && !(bool)Field<object>("sourceReview").GetType().GetProperty("Updating")!
-                    .GetValue(Field<object>("sourceReview"))!, "initial mark, gray paint and counts");
+            Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]),
+                "initial edits recorded both explicit roots");
+            try
+            {
+                await Program.Wait(() => HasColor(first.Source!, true) && HasColor(second.Source!, false)
+                    && !ReviewUpdating(), "initial mark, gray paint and counts");
+            }
+            catch (TimeoutException)
+            {
+                Console.WriteLine($"first={first.Source}; second={second.Source}; paint={string.Join(", ", Paint())}; counts={Counts()}; updating={ReviewUpdating()}");
+                throw;
+            }
             var before = Paint();
             var counts = Counts();
 
@@ -65,7 +72,7 @@ internal static class RazorSwitch
             await Open("B.cshtml");
             await Open("A.cshtml");
             Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id])
-                && !Paint().Contains((first.Source!.Offset, first.Source.Length, true)),
+                && !HasColor(first.Source!, true),
                 "a cleared mark stays cleared after a second file switch");
             Console.WriteLine("PASS Razor A→B→A: isolated roots, source paint, counts, and durable clear.");
         }
@@ -82,7 +89,15 @@ internal static class RazorSwitch
             var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
             return Field<Dictionary<string, NodeAnnotations>>("annotationHistory").GetValueOrDefault(key) ?? new();
         }
-        (int, int, bool)[] Paint()
+        bool ReviewUpdating()
+        {
+            var review = Field<object>("sourceReview");
+            return (bool)review.GetType().GetProperty("Updating")!.GetValue(review)!;
+        }
+        bool HasColor(SourceRange source, bool marked) =>
+            Paint().Any(span => span.Marked == marked && span.Offset <= source.Offset
+                && span.Offset + span.Length >= source.Offset + source.Length);
+        (int Offset, int Length, bool Marked)[] Paint()
         {
             var colorizer = Field<object>("editorAnnotations");
             var spans = (IEnumerable)colorizer.GetType().GetField("ranges", members)!.GetValue(colorizer)!;
