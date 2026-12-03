@@ -199,7 +199,7 @@ public partial class MainWindow
 
     private static Projection PrepareProjection(OpenedAnnotations files, AnnotationScope scope, AnnotationOwner owner,
         LoadedSource loaded, MethodEntry entry, PreparedFlow flow, string key, string title, CallExclusions exclusions,
-        SavedRecords records, CancellationToken token)
+        SavedRecords records, bool projectHasNoNotices, CancellationToken token)
     {
         var current = PrepareAnchors(scope, owner, loaded, flow, key);
         var decisions = new List<CandidateDecision>();
@@ -214,7 +214,10 @@ public partial class MainWindow
         {
             if (saved.Owner != owner) return;
             using var measure = FlowTiming.Log.Measure("annotation-migration-match");
-            var match = AnnotationMatcher.Match(saved, current, token);
+            var match = hash is null && recordId == localKey && projectHasNoNotices &&
+                loaded.Razor?.CanRestoreExactLocalAnnotation(entry.Id) == true
+                ? AnnotationMatcher.RestoreExactLocalRazor(saved, current, token)
+                : AnnotationMatcher.Match(saved, current, token);
             if (hash is null && recordId == localKey)
             {
                 localView = new(match.Selected, match.Viewport);
@@ -300,7 +303,7 @@ public partial class MainWindow
         // then let the edit invalidate the producer's revision before publication.
         var projection = PrepareProjection(files, BuildAnnotationScope(review.File, review.Loaded),
             BuildAnnotationOwner(review.Loaded, entry), review.Loaded, entry, new(graph, mermaid), key,
-            review.File.Label, excludedCalls, Records(review, files), review.Token);
+            review.File.Label, excludedCalls, Records(review, files), project?.Notices.Count == 0, review.Token);
         PublishProjection(files, review, entry, key, projection);
     }
 
@@ -466,7 +469,8 @@ public partial class MainWindow
             var result = await Task.Run(() =>
             {
                 var prepared = PrepareProjection(files, scope ?? BuildAnnotationScope(projectPath!, session!, review.File, loaded, options),
-                    owner, loaded, entry, flow, key, review.File.Label, options, sources, review.Token);
+                    owner, loaded, entry, flow, key, review.File.Label, options, sources,
+                    session?.Notices.Count == 0, review.Token);
                 FlowTiming.Log.Count("annotation-migration-before-publish", entry.Id);
                 return prepared;
             }, review.Token);

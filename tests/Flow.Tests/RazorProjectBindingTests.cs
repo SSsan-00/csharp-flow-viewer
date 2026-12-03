@@ -1,4 +1,6 @@
 using Flow.Analysis;
+using Flow.Model;
+using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.MSBuild;
@@ -11,6 +13,86 @@ namespace Flow.Tests;
 [TestClass]
 public sealed class RazorProjectBindingTests
 {
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("@model MissingPageModel")]
+    public async Task UnresolvedPageModelAllowsExactLocalBrowserRestoreButNotMigration(string modelDirective)
+    {
+        var root = Directory.CreateTempSubdirectory("cfv-local-razor-").FullName;
+        try
+        {
+            var source = $$"""
+                @page
+                {{modelDirective}}
+                <script>
+                function first() {}
+                function second() {}
+                function review() { first(); second(); }
+                function submit() {
+                    var xhr = new XMLHttpRequest();
+                    xhr.open("POST", "?handler=Save", true);
+                    xhr.send();
+                }
+                </script>
+                """;
+            var pagePath = Path.Combine(root, "A.cshtml");
+            var otherPath = Path.Combine(root, "B.cshtml");
+            await File.WriteAllTextAsync(pagePath, source);
+            await File.WriteAllTextAsync(otherPath, source);
+            using var workspace = new AdhocWorkspace();
+            var projectPath = Path.Combine(root, "Synthetic.csproj");
+            var project = workspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Create(),
+                "Synthetic", "Synthetic", LanguageNames.CSharp, filePath: projectPath,
+                compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)));
+            using var session = new ProjectSession(MSBuildWorkspace.Create(), project, [], null,
+                new ProjectOptions("Debug", "net9.0"), [pagePath, otherPath]);
+            Task<RazorSourceFile> Load(string file) =>
+                session.ReadRazorAsync(session.Files.Single(item => item.Path == file), CancellationToken.None);
+
+            var (first, firstGraph) = Prepare(await Load(pagePath));
+            var mark = firstGraph.Nodes.Single(node => node.TargetMethod is not null && node.Label.Contains("first")).Id;
+            var gray = firstGraph.Nodes.Single(node => node.TargetMethod is not null && node.Label.Contains("second")).Id;
+            var saved = AnnotationMatcher.Capture(first, new() { Marked = [mark], GrayRoots = [gray] }, null, null);
+            saved = JsonSerializer.Deserialize<AnchoredDiagramState>(JsonSerializer.Serialize(saved))!;
+            var (other, _) = Prepare(await Load(otherPath));
+            Assert.IsEmpty(AnnotationMatcher.RestoreExactLocalRazor(saved, other).Roots.Marked);
+            var reopened = await Load(pagePath);
+            var (same, _) = Prepare(reopened);
+            Assert.IsEmpty(AnnotationMatcher.Match(saved, same).Roots.Marked, "import/migration stays conservative");
+            var restored = AnnotationMatcher.RestoreExactLocalRazor(saved, same);
+            CollectionAssert.AreEqual(new[] { mark }, restored.Roots.Marked.ToArray());
+            CollectionAssert.AreEqual(new[] { gray }, restored.Roots.GrayRoots.ToArray());
+            Assert.IsFalse(reopened.CanRestoreExactLocalAnnotation(-1));
+            Assert.IsFalse(reopened.CanRestoreExactLocalAnnotation(reopened.Entries.Single(e => e.Name == "submit").Id));
+
+            await File.WriteAllTextAsync(pagePath, source.Replace("first();", "FIRST();"));
+            Assert.IsEmpty(AnnotationMatcher.RestoreExactLocalRazor(saved, Prepare(await Load(pagePath)).Prepared).Roots.Marked);
+            await File.WriteAllTextAsync(pagePath, source + "\n<script src=\"/missing.js\"></script>");
+            var incomplete = await Load(pagePath);
+            Assert.IsFalse(incomplete.CanRestoreExactLocalAnnotation(incomplete.Entries.Single(e => e.Name == "review").Id));
+
+            (PreparedAnnotationDiagram Prepared, FlowDiagram Graph) Prepare(RazorSourceFile page)
+            {
+                var input = page.AnnotationInput!;
+                Assert.IsFalse(input.Complete, "the project still has an unresolved PageModel");
+                Assert.IsNotNull(input.Dependencies);
+                var entry = page.Entries.Single(e => e.Name == "review");
+                Assert.IsTrue(page.CanRestoreExactLocalAnnotation(entry.Id));
+                var graph = page.Analyze(entry.Id);
+                Assert.IsFalse(graph.IsPartial || graph.IncompleteAnnotationEvidence);
+                var scope = new AnnotationScope(projectPath, page.FilePath, "Razor", "Debug", "net9.0", "",
+                    input.Dependencies, input.InputHash, input.Complete);
+                var owner = new AnnotationOwner(entry.Signature, entry.Source.Offset, entry.Source.Length, "razor-script");
+                return (AnnotationMatcher.Prepare(scope, owner, AnnotationMatcher.Projection, new string('A', 64),
+                    page.Text, graph), graph);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [TestMethod]
     [DataRow("Example.Pages", "OrderModel")]
     [DataRow("Example", "Pages.OrderModel")]

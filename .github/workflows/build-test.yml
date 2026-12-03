@@ -31,6 +31,14 @@ jobs:
         run: dotnet build csharp-flow-viewer.sln --configuration Release
       - name: Run all tests, including MSBuild integration
         run: dotnet test tests/Flow.Tests/Flow.Tests.csproj --configuration Release --no-build --no-restore --logger "trx;LogFileName=tests.trx" --logger "console;verbosity=normal" --results-directory TestResults
+      - name: Verify Razor annotations across file switches in WPF
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $output = Join-Path $env:RUNNER_TEMP ('flow-razor-switch-' + [guid]::NewGuid())
+          dotnet run --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-file-switch $input $output - $env:GITHUB_SHA
+          exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
       - name: Save test results

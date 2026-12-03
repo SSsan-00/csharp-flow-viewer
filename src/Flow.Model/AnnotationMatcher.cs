@@ -3,7 +3,15 @@ namespace Flow.Model;
 public static partial class AnnotationMatcher
 {
     public static AnnotationMatch Match(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
-        CancellationToken token = default)
+        CancellationToken token = default) => MatchCore(saved, current, exactLocal: false, token);
+
+    /// <summary>Same local record only. The caller must establish that the sole missing input is
+    /// PageModel resolution, and that this browser diagram does not use it. Never used for imports.</summary>
+    public static AnnotationMatch RestoreExactLocalRazor(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
+        CancellationToken token = default) => MatchCore(saved, current, exactLocal: true, token);
+
+    private static AnnotationMatch MatchCore(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
+        bool exactLocal, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var roots = new NodeAnnotations();
@@ -15,13 +23,14 @@ public static partial class AnnotationMatcher
         var conflicting = records.Where(r => r.Kind != AnnotationRootKind.Selection && r.Id != null)
             .GroupBy(r => r.Id, StringComparer.Ordinal).Where(g => g.Count() > 1)
             .Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
-        var reason = CheckContract(saved, current);
+        var reason = CheckContract(saved, current, exactLocal);
         AnnotationVertexIndex? previous = null;
         if (reason is null)
         {
             previous = new(saved.Vertices);
             if (!ValidGraph(saved, previous, current.Text) ||
                 !ValidGraph(current.State, current.Index, current.Text)) reason = AnnotationDisposition.Invalid;
+            else if (exactLocal && !SameDiagram(saved, current)) reason = AnnotationDisposition.InputMismatch;
         }
         FlowDiagram? oldGraph = null;
         bool? controlCompatible = null;
@@ -70,15 +79,23 @@ public static partial class AnnotationMatcher
         }
     }
 
-    private static AnnotationDisposition? CheckContract(AnchoredDiagramState saved, PreparedAnnotationDiagram current)
+    private static AnnotationDisposition? CheckContract(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
+        bool exactLocal)
     {
         if (saved.AnchorVersion != 1 || saved.Fingerprint != Fingerprint ||
             saved.Projection is not (Projection or Pre63Projection) || current.State.Projection != Projection)
             return AnnotationDisposition.Incompatible;
         if (saved.Scope is null || saved.Owner is null || saved.Vertices is null || saved.Edges is null ||
             saved.Marked is null || saved.GrayRoots is null) return AnnotationDisposition.Invalid;
-        if (saved.Partial || current.State.Partial || !Complete(saved.Scope) || !Complete(current.Scope))
+        if (saved.Partial || current.State.Partial ||
+            !HasInputEvidence(saved.Scope) || !HasInputEvidence(current.Scope))
             return AnnotationDisposition.Insufficient;
+        if (exactLocal)
+        {
+            if (current.Scope.Language != "Razor" || saved.Projection != current.State.Projection ||
+                saved.LayoutHash != current.LayoutHash) return AnnotationDisposition.InputMismatch;
+        }
+        else if (!saved.Scope.Complete || !current.Scope.Complete) return AnnotationDisposition.Insufficient;
         if (saved.Scope != current.Scope) return AnnotationDisposition.InputMismatch;
         if (!OwnerKnown(saved.Owner, current.TextLength) || !OwnerKnown(current.Owner, current.TextLength))
             return AnnotationDisposition.Insufficient;
@@ -86,7 +103,7 @@ public static partial class AnnotationMatcher
         return null;
     }
 
-    private static bool Complete(AnnotationScope scope) => scope.Complete && IsHash(scope.Dependencies)
+    private static bool HasInputEvidence(AnnotationScope scope) => IsHash(scope.Dependencies)
         && IsHash(scope.InputHash) && !string.IsNullOrEmpty(scope.File) && !string.IsNullOrEmpty(scope.Project)
         && !string.IsNullOrEmpty(scope.Language) && !string.IsNullOrEmpty(scope.Configuration) && scope.Tracking != null;
 
@@ -154,10 +171,7 @@ public static partial class AnnotationMatcher
     {
         // For the identical projection, a duplicate elsewhere in the graph need not block an independently
         // unique root. Compare the complete vertex and edge witnesses before taking this shortcut.
-        if (saved.Projection == current.State.Projection && saved.LayoutHash == current.LayoutHash
-            && saved.Vertices.Length == current.State.Vertices.Length && saved.Edges.Length == current.State.Edges.Length
-            && saved.Vertices.All(v => current.Index.ById.GetValueOrDefault(v.Id) == v)
-            && SameEdges(saved.Edges, current.State.Edges)) return true;
+        if (SameDiagram(saved, current)) return true;
         var mapped = new Dictionary<string, string>(StringComparer.Ordinal);
         var omitted = new HashSet<string>(StringComparer.Ordinal);
         foreach (var vertex in saved.Vertices)
@@ -221,6 +235,12 @@ public static partial class AnnotationMatcher
         if (statement.EndsWith(";")) statement = statement[..^1].TrimEnd();
         return statement is "break" or "return" or "return false" or "return true" or "return null";
     }
+
+    private static bool SameDiagram(AnchoredDiagramState saved, PreparedAnnotationDiagram current) =>
+        saved.Projection == current.State.Projection && saved.LayoutHash == current.LayoutHash
+        && saved.Vertices.Length == current.State.Vertices.Length && saved.Edges.Length == current.State.Edges.Length
+        && saved.Vertices.All(v => current.Index.ById.GetValueOrDefault(v.Id) == v)
+        && SameEdges(saved.Edges, current.State.Edges);
 
     private static bool SameEdges(FlowEdge[] first, FlowEdge[] second)
     {

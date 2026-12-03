@@ -1,0 +1,108 @@
+using System.Collections;
+using System.Reflection;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Flow.Analysis;
+using Flow.Desktop;
+using Flow.Model;
+
+internal static class RazorSwitch
+{
+    internal static async Task RunAsync(string input, string output)
+    {
+        const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        const string source = """
+            @page
+            <script>
+            function firstCheck() {}
+            function secondCheck() {}
+            function review() {
+                firstCheck();
+                secondCheck();
+            }
+            </script>
+            """;
+        var fixture = Directory.CreateDirectory(Path.Combine(output, "fixture")).FullName;
+        File.Copy(Path.Combine(input, "Synthetic.csproj"), Path.Combine(fixture, "Synthetic.csproj"));
+        File.Copy(Path.Combine(input, "NuGet.Config"), Path.Combine(fixture, "NuGet.Config"));
+        File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
+        File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
+        File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+        var type = typeof(MainWindow);
+        var window = new MainWindow();
+        foreach (var startup in new[] { "StartPreview", "RestoreProject" })
+            window.Loaded -= (RoutedEventHandler)type.GetMethod(startup, members)!.CreateDelegate(typeof(RoutedEventHandler), window);
+        type.GetField("previewUnavailable", members)!.SetValue(window, true);
+        window.Show();
+        try
+        {
+            await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
+                new ProjectOptions("Release", "net9.0"), null, false, false)!;
+
+            await Open("A.cshtml");
+            var graph = Field<FlowDiagram>("diagram");
+            Check(!graph.IsPartial && !graph.IncompleteAnnotationEvidence &&
+                graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected only a PageModel diagnostic");
+            var first = graph.Nodes.Single(n => n.Label == "firstCheck()");
+            var second = graph.Nodes.Single(n => n.Label == "secondCheck()");
+            Edit(first.Id, "mark");
+            Edit(second.Id, "gray");
+            await Program.Wait(() => Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id])
+                && Paint().Contains((first.Source!.Offset, first.Source.Length, true))
+                && Paint().Contains((second.Source!.Offset, second.Source.Length, false))
+                && !(bool)Field<object>("sourceReview").GetType().GetProperty("Updating")!
+                    .GetValue(Field<object>("sourceReview"))!, "initial mark, gray paint and counts");
+            var before = Paint();
+            var counts = Counts();
+
+            await Open("B.cshtml");
+            Check(Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0 && Paint().Length == 0, "identical offsets in B are untouched");
+            await Open("A.cshtml");
+            Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]), "both explicit roots restore on A→B→A");
+            Check(before.SequenceEqual(Paint()) && Counts() == counts, "exact source ranges, colors and both counts restore");
+            Edit(first.Id, "clear");
+            await Open("B.cshtml");
+            await Open("A.cshtml");
+            Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id])
+                && !Paint().Contains((first.Source!.Offset, first.Source.Length, true)),
+                "a cleared mark stays cleared after a second file switch");
+            Console.WriteLine("PASS Razor A→B→A: isolated roots, source paint, counts, and durable clear.");
+        }
+        finally { window.Close(); }
+
+        T Field<T>(string name) => (T)type.GetField(name, members)!.GetValue(window)!;
+        object? Call(string name, params object?[] args) => type.GetMethod(name, members)!.Invoke(window, args);
+        void Edit(string id, string action) => Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id, action }));
+        void Check(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
+        (string Source, string Diagram) Counts() =>
+            (Field<TextBlock>("SourceReviewLabel").Text, Field<TextBlock>("DiagramReviewLabel").Text);
+        NodeAnnotations Roots()
+        {
+            var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+            return Field<Dictionary<string, NodeAnnotations>>("annotationHistory").GetValueOrDefault(key) ?? new();
+        }
+        (int, int, bool)[] Paint()
+        {
+            var colorizer = Field<object>("editorAnnotations");
+            var spans = (IEnumerable)colorizer.GetType().GetField("ranges", members)!.GetValue(colorizer)!;
+            return spans.Cast<object>().Select(span => ((int)span.GetType().GetProperty("StartOffset")!.GetValue(span)!,
+                (int)span.GetType().GetProperty("Length")!.GetValue(span)!,
+                (bool)span.GetType().GetProperty("Marked")!.GetValue(span)!)).ToArray();
+        }
+        async Task Open(string name)
+        {
+            var file = Field<ProjectSession>("project").Files.Single(f => Path.GetFileName(f.Path) == name);
+            Field<ListBox>("FilesBox").SelectedItem = file;
+            await Program.Wait(() => !Field<bool>("busy") && Field<ProjectFile?>("currentFile") == file, $"open {name}");
+            var methods = Field<ListBox>("MethodsBox");
+            var entry = methods.Items.Cast<MethodEntry>().Single(m => m.Name == "review");
+            methods.SelectedItem = entry;
+            await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method") == entry, $"open {name}:review");
+            var review = Field<object>("sourceReview");
+            await Program.Wait(() => review.GetType().GetProperty("Snapshot")!.GetValue(review) is { } work
+                && ((Task)work.GetType().GetProperty("Task")!.GetValue(work)!).IsCompletedSuccessfully
+                && !(bool)review.GetType().GetProperty("Updating")!.GetValue(review)!, $"publish {name} review");
+        }
+    }
+}
