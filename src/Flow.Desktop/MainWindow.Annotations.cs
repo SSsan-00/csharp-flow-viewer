@@ -69,7 +69,7 @@ public partial class MainWindow
         }
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
-        SaveFileState();
+        SaveEditedAnnotations();
     }
 
     private void ClearMarks(object sender, RoutedEventArgs args) => ClearAnnotations(gray: false);
@@ -105,7 +105,7 @@ public partial class MainWindow
         targets.Clear();
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
-        SaveFileState();
+        SaveEditedAnnotations();
     }
 
     private async void ShowAnnotations()

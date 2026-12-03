@@ -3,15 +3,16 @@ namespace Flow.Model;
 public static partial class AnnotationMatcher
 {
     public static AnnotationMatch Match(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
-        CancellationToken token = default) => MatchCore(saved, current, exactLocal: false, token);
+        CancellationToken token = default) => MatchCore(saved, current, exactLocal: false, editedInSession: false, token);
 
-    /// <summary>Same local record only. The caller must establish that the sole missing input is
-    /// PageModel resolution, and that this browser diagram does not use it. Never used for imports.</summary>
+    /// <summary>Same local record only. Unless explicitly edited in the active project session,
+    /// the sole missing input must be PageModel resolution not used by this browser diagram.</summary>
     public static AnnotationMatch RestoreExactLocalRazor(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
-        CancellationToken token = default) => MatchCore(saved, current, exactLocal: true, token);
+        CancellationToken token = default, bool editedInSession = false) =>
+        MatchCore(saved, current, exactLocal: true, editedInSession, token);
 
     private static AnnotationMatch MatchCore(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
-        bool exactLocal, CancellationToken token)
+        bool exactLocal, bool editedInSession, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var roots = new NodeAnnotations();
@@ -23,7 +24,7 @@ public static partial class AnnotationMatcher
         var conflicting = records.Where(r => r.Kind != AnnotationRootKind.Selection && r.Id != null)
             .GroupBy(r => r.Id, StringComparer.Ordinal).Where(g => g.Count() > 1)
             .Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
-        var reason = CheckContract(saved, current, exactLocal);
+        var reason = CheckContract(saved, current, exactLocal, editedInSession);
         AnnotationVertexIndex? previous = null;
         if (reason is null)
         {
@@ -80,14 +81,14 @@ public static partial class AnnotationMatcher
     }
 
     private static AnnotationDisposition? CheckContract(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
-        bool exactLocal)
+        bool exactLocal, bool editedInSession)
     {
         if (saved.AnchorVersion != 1 || saved.Fingerprint != Fingerprint ||
             saved.Projection is not (Projection or Pre63Projection) || current.State.Projection != Projection)
             return AnnotationDisposition.Incompatible;
         if (saved.Scope is null || saved.Owner is null || saved.Vertices is null || saved.Edges is null ||
             saved.Marked is null || saved.GrayRoots is null) return AnnotationDisposition.Invalid;
-        if (saved.Partial || current.State.Partial ||
+        if (saved.Partial != current.State.Partial || saved.Partial && !editedInSession ||
             !HasInputEvidence(saved.Scope) || !HasInputEvidence(current.Scope))
             return AnnotationDisposition.Insufficient;
         if (exactLocal)

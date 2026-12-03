@@ -38,6 +38,8 @@ jobs:
           $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
           $output = Join-Path $env:RUNNER_TEMP ('flow-razor-switch-' + [guid]::NewGuid())
           dotnet run --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-file-switch $input $output - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
