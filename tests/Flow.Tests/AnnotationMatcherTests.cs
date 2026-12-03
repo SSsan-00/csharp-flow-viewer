@@ -33,6 +33,49 @@ public class AnnotationMatcherTests
         AnnotationMatcher.Capture(Prepare(graph, projection), roots ?? new() { Marked = [Audit.Id] }, selection, View);
 
     [TestMethod]
+    public void ExactLocalRazorRequiresSameGraphAndDoesNotRelaxMigration()
+    {
+        var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+        var graph = Line(Start, First, Audit, End);
+        var current = Prepare(graph, scope: scope);
+        var saved = AnnotationMatcher.Capture(current,
+            new() { Marked = [First.Id], GrayRoots = [Audit.Id] }, First.Id, View);
+        var restored = AnnotationMatcher.RestoreExactLocalRazor(saved, current);
+        CollectionAssert.AreEqual(new[] { First.Id }, restored.Roots.Marked.ToArray());
+        CollectionAssert.AreEqual(new[] { Audit.Id }, restored.Roots.GrayRoots.ToArray());
+        Assert.AreEqual(First.Id, restored.Selected);
+        Assert.AreEqual(View, restored.Viewport);
+        Assert.IsTrue(AnnotationMatcher.Match(saved, current).Decisions
+            .All(d => d.Disposition == AnnotationDisposition.Insufficient));
+
+        var mismatches = new[]
+        {
+            Prepare(graph, scope: scope with { File = "other.cshtml" }),
+            Prepare(graph, scope: scope with { Dependencies = Layout }),
+            Prepare(graph, scope: scope with { Dependencies = "" }),
+            Prepare(graph, scope: scope with { InputHash = Layout }),
+            Prepare(graph, scope: scope with { Tracking = "different" }),
+            Prepare(graph, scope: scope, owner: Owner with { Origin = "other" }),
+            Prepare(graph, scope: scope, layout: new string('C', 64)),
+            Prepare(graph with { IsPartial = true }, scope: scope),
+            Prepare(graph with { IncompleteAnnotationEvidence = true }, scope: scope),
+            Prepare(Line(Start, Audit, First, End), scope: scope),
+            Prepare(Line(Start, First with { Id = Audit.Id }, Audit with { Id = First.Id }, End), scope: scope),
+            Prepare(Line(Start, First, Audit with { TargetMethod = 19 }, End), scope: scope)
+        };
+        foreach (var mismatch in mismatches)
+        {
+            var held = AnnotationMatcher.RestoreExactLocalRazor(saved, mismatch);
+            Assert.IsEmpty(held.Roots.Marked);
+            Assert.IsEmpty(held.Roots.GrayRoots);
+            Assert.IsNull(held.Selected);
+            Assert.IsNull(held.Viewport);
+        }
+        var cleared = AnnotationMatcher.Capture(current, new(), null, null);
+        Assert.IsEmpty(AnnotationMatcher.RestoreExactLocalRazor(cleared, current).Roots.Marked);
+    }
+
+    [TestMethod]
     public void ReusedDisplayIds_SuppressedTransfer_AndSelection_AreIndependent()
     {
         var saved = Save(Line(Start, First, Audit, Return, End), Legacy,

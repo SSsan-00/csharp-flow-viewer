@@ -127,6 +127,11 @@ public sealed class RazorSourceFile
 
     public string Text { get; }
     public AnalyzedAnnotationInput? AnnotationInput { get; internal set; }
+    internal bool MissingPageModelOnly { get; set; }
+
+    public bool CanRestoreExactLocalAnnotation(int entryId) =>
+        MissingPageModelOnly && entryId != -1 && !requests.ContainsKey(entryId) &&
+        !javaScript.Requests.Any(request => request.OwnerEntryId == entryId);
     public string AnnotationRole(int id) => id == -1 ? "razor-page" : requests.ContainsKey(id) ? "razor-request"
         : IsInlineEvent(id) ? "razor-inline" : "razor-script";
     public IReadOnlyList<SourceBracket> Brackets { get; }
@@ -162,6 +167,7 @@ public sealed class RazorSourceFile
     {
         handlers = pageHandlers;
         AnnotationInput = null;
+        MissingPageModelOnly = false;
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
     }

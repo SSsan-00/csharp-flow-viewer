@@ -38,11 +38,16 @@ internal static class PageModelResolver
             return page;
         }
 
+        var canIsolateModelFailure = notices.Count == 0 && page.Notices.Count == 0;
         var model = ResolveModel(compilation, page, file, notices, token);
         var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
         page.BindHandlers(handlers, notices);
-        CaptureInput(AnnotationInputEvidence.CompilationHash(compilation,
-            files.Where(item => item.Id is not null).Select(item => item.Path), token));
+        var compilationHash = AnnotationInputEvidence.CompilationHash(compilation,
+            files.Where(item => item.Id is not null).Select(item => item.Path), token);
+        CaptureInput(compilationHash);
+        // Only a PageModel resolution diagnostic may be ignored, and only for restoring the
+        // identical local browser diagram. Leave the page-wide migration evidence incomplete.
+        page.MissingPageModelOnly = canIsolateModelFailure && model is null && compilationHash is not null;
         return page;
 
         void CaptureInput(string? compilationHash)
