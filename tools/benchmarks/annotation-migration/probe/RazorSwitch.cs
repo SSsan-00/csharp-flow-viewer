@@ -41,10 +41,12 @@ internal static class RazorSwitch
         var conflict = stage == "razor-durable-write-conflict";
         var tombstone = stage == "razor-durable-clear-tombstone";
         var importProof = stage == "razor-durable-import-proof";
+        var publicationRace = stage == "razor-durable-publication-race";
+        var raceReopen = stage == "razor-durable-race-reopen";
         var rebuilt = stage == "razor-durable-rebuild-hold";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || benchHeld || benchRestored;
-        var fixture = reupgrade || cleared || tombstone ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || benchHeld || benchRestored;
+        var fixture = reupgrade || cleared || tombstone || raceReopen ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
@@ -219,6 +221,14 @@ internal static class RazorSwitch
             if (reopen)
             {
                 var roots = Roots();
+                if (raceReopen)
+                {
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.SetEquals([first.Id, second.Id])
+                        && !HasColor(first.Source!, true) && HasColor(first.Source!, false),
+                        "independent restart preserves the newer mark-to-gray edit");
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
                 if (rebuilt)
                 {
                     var store = new AnnotationStateStore(Field<string>("fileStatePath"));
@@ -261,6 +271,46 @@ internal static class RazorSwitch
                     var after = store.Read()!;
                     Check(after.Revision == priorSave.Revision + 1, "normal save revision was committed");
                     Check(!HasSavedProof(store.StatePath), "normal save must not certify held legacy roots");
+                }
+                if (publicationRace)
+                {
+                    var active = Field<MethodEntry>("method");
+                    var review = Field<object>("sourceReview");
+                    var restored = (IDictionary)review.GetType().GetProperty("Restored")!.GetValue(review)!;
+                    var restore = type.GetMethod("RestoreReviewAnnotationsAsync", members)!;
+                    var preparedType = restore.GetParameters()[2].ParameterType;
+                    var prepared = Activator.CreateInstance(preparedType, members, null, [graph, Field<string>("mermaid")], null);
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var prior = store.Read()!.Revision;
+                    await Program.Wait(() => ((IDictionary)review.GetType().GetProperty("Pending")!.GetValue(review)!).Count == 0,
+                        "initial review workers are idle");
+                    // Drop only the UI projection, not the authentic proof or the saved input.
+                    // Explicitly start the real producer to test the publication path in isolation.
+                    restored.Remove(active.Id);
+                    using var gate = new MigrationRace.PublicationBarrier { EntryId = active.Id };
+                    var restoring = (Task)restore.Invoke(window, [review, active, prepared, key])!;
+                    try
+                    {
+                        await gate.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                        Check(!restoring.IsCompleted, "old Razor proof projection is held before publication");
+                        Edit(first.Id, "gray");
+                        var edited = store.Read()!;
+                        Check(edited.Revision > prior && edited.Diagrams.Values.Any(row =>
+                            row.Marked.Length == 0 && row.GrayRoots.ToHashSet().SetEquals([first.Id, second.Id])),
+                            "new mark-to-gray edit committed while old proof was held");
+                        // A cached projection could satisfy the early-out before the revision guard.
+                        // Force just this cache miss to exercise that independent guard.
+                        restored.Remove(active.Id);
+                        gate.Release.TrySetResult();
+                        await restoring.WaitAsync(TimeSpan.FromSeconds(30));
+                        Check(gate.Attempts >= 2, "stale Razor proof projection must be recomputed against the new revision");
+                        Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([first.Id, second.Id])
+                            && store.Read()!.Revision == edited.Revision,
+                            "released stale projection cannot change the live roots or committed revision");
+                        File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    }
+                    finally { gate.Release.TrySetResult(); }
                 }
                 if (importProof)
                 {

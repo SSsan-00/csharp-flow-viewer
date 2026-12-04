@@ -64,7 +64,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $previous = Join-Path $root 'pre-durable'
           $oldProbe = Join-Path $previous $probe
-          foreach ($file in 'Program.cs', 'RazorSwitch.cs') {
+          foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs') {
             Copy-Item "tools/benchmarks/annotation-migration/probe/$file" (Join-Path (Split-Path $oldProbe) $file)
           }
           dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6

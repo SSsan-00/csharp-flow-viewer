@@ -89,3 +89,19 @@ try {
 }
 Build 'import-clean-after'
 Probe 'razor-durable-import-proof' 'import-clean-after'
+
+# The real Razor producer holds an old projection while a new edit commits.
+Probe 'razor-durable-publication-race' 'publication-clean-before'
+Probe 'razor-durable-race-reopen' 'publication-restart-before' '' (Join-Path $Output 'publication-clean-before')
+$guard = 'if (revision != annotationRevision || !ReferenceEquals(annotationFiles, files))'
+if ([regex]::Matches($migrationText, [regex]::Escape($guard)).Count -ne 1) { throw 'Ambiguous publication mutation site.' }
+try {
+    [IO.File]::WriteAllText($migration, $migrationText.Replace($guard, 'if (false)'))
+    Build 'publish-obsolete-razor-proof'
+    Probe 'razor-durable-publication-race' 'publish-obsolete-razor-proof' 'stale Razor proof projection must be recomputed'
+} finally {
+    [IO.File]::WriteAllBytes($migration, $migrationBytes)
+}
+Build 'publication-clean-after'
+Probe 'razor-durable-publication-race' 'publication-clean-after'
+Probe 'razor-durable-race-reopen' 'publication-restart-after' '' (Join-Path $Output 'publication-clean-after')
