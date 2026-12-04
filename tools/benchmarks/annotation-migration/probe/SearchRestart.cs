@@ -116,7 +116,10 @@ internal static class SearchRestart
                           return {
                             open: !panel.hidden,
                             query: panel.querySelector("input").value,
-                            matches: [...document.querySelectorAll("#graph .search-match")].map(n => n.getAttribute("aria-label"))
+                            matches: [...document.querySelectorAll("#graph [data-flow-id].search-match")]
+                              .map(n => (n.querySelector("text")?.textContent
+                                ?? n.querySelector(".nodeLabel")?.textContent
+                                ?? n.getAttribute("aria-label"))?.trim())
                           };
                         })()
                         """).WaitAsync(TimeSpan.FromSeconds(5));
@@ -124,7 +127,10 @@ internal static class SearchRestart
                     var value = result.RootElement;
                     if (value.GetProperty("open").GetBoolean() && value.GetProperty("query").GetString() == "checkTwo"
                         && value.GetProperty("matches").EnumerateArray().Select(m => m.GetString()).SequenceEqual(["checkTwo()"]))
+                    {
+                        Console.WriteLine("Restored WebView2 SVG search: " + snapshot);
                         break;
+                    }
                     if (DateTime.UtcNow >= deadline)
                         throw new InvalidDataException("WebView2 did not rebuild the expected search result: " + snapshot);
                     await Task.Delay(25);
