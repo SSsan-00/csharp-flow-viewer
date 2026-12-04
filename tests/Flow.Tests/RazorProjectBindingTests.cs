@@ -96,6 +96,23 @@ public sealed class RazorProjectBindingTests
             var truncatedGraph = truncated.Analyze(-1);
             Assert.IsTrue(truncatedGraph.IsPartial && truncatedGraph.IncompleteAnnotationEvidence);
             Assert.IsNull(truncated.ExactLocalAnnotationReason(-1, truncatedGraph));
+            foreach (var (registration, allowed) in new[]
+            {
+                ("$('#target').on('click', first);", true),
+                ("$('#target').on(String(window.name), first);", false),
+                ("$('#target').bind(String(window.name), first);", false),
+                ("$('#target').delegate('.child', String(window.name), first);", false),
+                ("document.getElementById('target').addEventListener(String(window.name), first);", false)
+            })
+            {
+                // There is always a separate fixed event that could otherwise get proof.
+                var candidate = simple.Replace("<button ", "<button id=\"target\" ")
+                    .Replace("</script>", registration + "</script>");
+                await File.WriteAllTextAsync(pagePath, candidate);
+                var parsed = await Load(pagePath);
+                Assert.AreEqual(allowed, parsed.ExactLocalAnnotationReason(-1, parsed.Analyze(-1)) is not null,
+                    registration);
+            }
 
             (PreparedAnnotationDiagram Prepared, FlowDiagram Graph) Prepare(RazorSourceFile page)
             {
