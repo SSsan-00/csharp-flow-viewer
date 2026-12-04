@@ -8,9 +8,9 @@
 
 [Windows CI、修正版 `aaaf9a1`](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47270815185/job/144832673579)（Windows Server 2025、.NET SDK 9.0.321）：Release、MSTest 471/471、既存WPFのファイル往復2件、新規WPFの8プロセスが成功。明示マークとグレーを保存して開き直し、AvalonEdit の背景色まで照合した。証跡なしは保留。旧版 `c3efcbf` の実アプリで保存世代が進み、追加フィールドが失われても旧注釈の根は残った。再更新後は保留。単一・一括解除後の再インポート、別プロセスでの再インポートで非復活を確認。別書き込みの後に古い世代で解除しようとしても、永続ファイルのバイト列が変わらず成功表示も出なかった。
 
-[実 Razor と Edge の照合、`d4a5f61`](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47271328811/job/144834369503) は22/22。WPF注釈プローブはAvalonEditの内部色範囲を照合しており、実 WebView2 上の注釈色と同一の試験ではない。
+[実 Razor と Edge の照合、`d4a5f61`](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47271328811/job/144834369503) は22/22。WPF注釈プローブのAvalonEdit内部色範囲とは別に、[実WebView2試験 `0260622`](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47275153850/job/144847001924) で、別プロセス（PID 6776）の描画済みSVGに対して期待した2ノードの表示領域とマーク・グレーのクラスを確認した（WebView2 157.0.4341.60、`mark: true, gray: true, crossed: false`）。画像のピクセル比較ではない。
 
-**未完了**：実機での実 WebView2 の注釈色、構築途中の競合と強制終了、全指定の製品変異、C#・Razor・JavaScript 5,000行の前後比較と各条件20回の性能・保存サイズ・ヒープ測定。改善倍率は未計測。既存保存処理を再利用し、後付けの別ファイル保存、LRUの上限拡大、追加のランタイム依存は採用していない。
+**未完了**：利用者のWindows実機での操作・実 WebView2 の注釈色、構築途中の競合と強制終了、全指定の製品変異、C#・Razor・JavaScript 5,000行の前後比較と各条件20回の性能・保存サイズ・ヒープ測定。改善倍率は未計測。既存保存処理を再利用し、後付けの別ファイル保存、LRUの上限拡大、追加のランタイム依存は採用していない。
 
 [Windows CI `53e3184`](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47271897665) では、1,023、1,024、1,025、2,048件時点で最初のマークとグレーを復元し、2,048件後に別 PID 4372 でも復元した。同じコミットの独立した製品変異は、証跡のハッシュ検証、部分解析理由、版、現在の依存関係の4件。すべて変異前後の正常対照が成功し、変異ではビルド成功後に該当するアサーションで失敗した。残りの製品変異と総合実機性能は未検証。
 

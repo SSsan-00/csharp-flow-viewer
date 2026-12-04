@@ -4,28 +4,36 @@ $project = 'tests/Flow.Tests/Flow.Tests.csproj'
 $root = (Get-Location).Path
 $results = Join-Path $env:RUNNER_TEMP ('flow-razor-mutations-' + [guid]::NewGuid())
 $null = New-Item -ItemType Directory $results
-$filter = 'FullyQualifiedName~DurableRazorEvidenceAppliesOnlyExplicitRootsOnTheSameGraphAndContract'
+$defaultTest = 'DurableRazorEvidenceAppliesOnlyExplicitRootsOnTheSameGraphAndContract'
 $proof = 'src/Flow.Model/RazorEditEvidence.cs'
 $matcher = 'src/Flow.Model/AnnotationMatcher.cs'
 $cases = @(
     @{ Name = 'digest'; File = $proof; Original = 'Digest == Hash(recordId, saved)'; Mutated = 'true'; Expected = 'mismatched-proof-digest' },
     @{ Name = 'reason'; File = $proof; Original = 'Reason == reason && Analyzer == analyzer'; Mutated = 'Analyzer == analyzer'; Expected = 'different-partial-reason' },
     @{ Name = 'version'; File = $proof; Original = 'Version == CurrentVersion && SavedRevision'; Mutated = 'SavedRevision'; Expected = 'unknown-proof-version' },
-    @{ Name = 'scope'; File = $matcher; Original = 'if (saved.Scope != current.Scope)'; Mutated = 'if (!exactLocal && saved.Scope != current.Scope)'; Expected = 'different-current-dependency' }
+    @{ Name = 'scope'; File = $matcher; Original = 'if (saved.Scope != current.Scope)'; Mutated = 'if (!exactLocal && saved.Scope != current.Scope)'; Expected = 'different-current-dependency' },
+    @{ Name = 'edges'; File = $matcher; Original = 'saved.Vertices.All(v => current.Index.ById.GetValueOrDefault(v.Id) == v)'; Mutated = 'true'; Expected = 'different-current-control-edges'; Graph = $true },
+    @{ Name = 'unverified-root'; File = $matcher; Original = 'provenGray?.Contains(id) == false'; Mutated = 'provenGray is null && false'; Expected = 'unrelated root is not certified' },
+    @{ Name = 'stale-writer'; File = 'src/Flow.Model/AnnotationStateStore.cs'; Original = 'previous != state.CommittedHash || '; Mutated = ''; Expected = 'Commit(stale)'; Test = 'StaleWriterCannotUndoACommittedClearOrResumeWithAChangedFile' },
+    @{ Name = 'dynamic-binding'; File = 'src/Flow.Analysis/RazorSourceFile.cs'; Original = ' || javaScript.HasUnresolvedRegistration'; Mutated = ''; Expected = 'String(window.name)'; Test = 'UnresolvedPageModelAllowsExactLocalBrowserRestoreButNotMigration'; Count = 2 }
 )
-function Run-Probe([string]$name, [string]$expected) {
+function Run-Probe([string]$name, [string]$expected, [string]$test = $defaultTest, [int]$count = 1) {
+    $filter = "FullyQualifiedName~$test"
     dotnet build $project --configuration Release --no-restore
     if ($LASTEXITCODE -ne 0) { throw "Build failed for $name" }
     dotnet test $project --configuration Release --no-build --no-restore --filter $filter --logger "trx;LogFileName=$name.trx" --results-directory $results
     $exitCode = $LASTEXITCODE
     [xml]$trx = Get-Content -LiteralPath (Join-Path $results "$name.trx") -Raw
     $rows = @($trx.TestRun.Results.UnitTestResult)
-    if ($rows.Count -ne 1 -or $rows[0].testName -notlike '*DurableRazorEvidence*') { throw "Wrong test selected for $name" }
-    if (!$expected) {
-        if ($exitCode -ne 0 -or $rows[0].outcome -ne 'Passed') { throw "Clean control failed for $name" }
-    } elseif ($exitCode -ne 1 -or $rows[0].outcome -ne 'Failed' -or
-         $rows[0].Output.ErrorInfo.Message -notmatch [regex]::Escape($expected)) {
-        throw "Mutation $name did not fail at expected assertion: $expected"
+    if ($rows.Count -ne $count) { throw "Wrong number of tests selected for $name" }
+    foreach ($row in $rows) {
+        if ($row.testName -notlike "*$test*") { throw "Wrong test selected for $name" }
+        if (!$expected) {
+            if ($exitCode -ne 0 -or $row.outcome -ne 'Passed') { throw "Clean control failed for $name" }
+        } elseif ($exitCode -ne 1 -or $row.outcome -ne 'Failed' -or
+            $row.Output.ErrorInfo.Message -notmatch [regex]::Escape($expected)) {
+            throw "Mutation $name did not fail at expected assertion: $expected"
+        }
     }
     Write-Host "PASS mutation check $name : $expected"
 }
@@ -40,8 +48,15 @@ foreach ($case in $cases) {
         throw "Mutation site for $($case.Name) is not unique"
     }
     try {
-        [IO.File]::WriteAllText($file, $original.Replace($case.Original, $case.Mutated))
-        Run-Probe $case.Name $case.Expected
+        $mutated = $original.Replace($case.Original, $case.Mutated)
+        if ($case.Graph) {
+            # Remove the redundant exact graph checks as one invariant, not as cosmetic test mutations.
+            $mutated = $mutated.Replace(' && SameEdges(saved.Edges, current.State.Edges)', '').Replace(' && saved.Edges.Length == current.State.Edges.Length', '')
+        }
+        [IO.File]::WriteAllText($file, $mutated)
+        $test = if ($case.Test) { $case.Test } else { $defaultTest }
+        $count = if ($case.Count) { $case.Count } else { 1 }
+        Run-Probe $case.Name $case.Expected $test $count
     } finally {
         [IO.File]::WriteAllBytes($file, $originalBytes)
     }
