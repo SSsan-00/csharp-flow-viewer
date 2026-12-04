@@ -177,6 +177,23 @@ try {
   assert.equal(await page.locator("body").getAttribute("data-theme"), "light");
   await page.keyboard.press("Escape");
 
+  const searchPanel = page.locator("#preview-search");
+  assert.deepEqual(await page.evaluate(() => window.previewMessages.filter(m => m.type === "search-query").slice(-2)),
+    [{ type: "search-query", value: "Call(800", version: 3 }, { type: "search-query", value: "", version: 3 }]);
+  const selectionBeforeRestore = await graph.locator(".selected").getAttribute("data-flow-id");
+  await page.evaluate(() => window.receiveFromHost({ type: "restore-search", version: 2, query: "Call(800" }));
+  assert.equal(await searchPanel.isVisible(), false, "A stale restore must not open search");
+  await page.evaluate(() => window.receiveFromHost({ type: "restore-search", version: 3, query: "Call(800" }));
+  assert.equal(await searchPanel.locator("input").inputValue(), "Call(800");
+  assert.deepEqual(await graph.locator(".search-match").evaluateAll(nodes => nodes.map(n => n.dataset.flowId)),
+    ["n800", "n8000", "n8001"]);
+  assert.equal(await graph.locator(".selected").getAttribute("data-flow-id"), selectionBeforeRestore,
+    "Restoring a query must not select the first match or move source navigation");
+  await page.evaluate(() => window.receiveFromHost({ type: "restore-search", version: 3, query: "removed-result" }));
+  assert.equal(await searchPanel.locator("output").textContent(), "0 件");
+  assert.equal(await graph.locator(".search-match").count(), 0);
+  await searchPanel.locator("[data-close]").click();
+
   const scroll = page.locator("#vertical-scroll");
   assert.ok(await scroll.isVisible());
   await scroll.evaluate(element => element.scrollTop = 0);

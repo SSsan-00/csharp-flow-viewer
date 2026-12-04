@@ -11,7 +11,7 @@ namespace Flow.Desktop;
 
 internal static class SourceSearch
 {
-    public static void Install(TextEditor editor)
+    public static SearchPanel Install(TextEditor editor)
     {
         var panel = SearchPanel.Install(editor);
         panel.Loaded += (_, _) =>
@@ -35,6 +35,7 @@ internal static class SourceSearch
             StyleButtons(panel);
         };
         editor.TextArea.SizeChanged += (_, args) => FitSearchField(panel, args.NewSize.Width);
+        return panel;
     }
 
     private static TextBox? SearchField(SearchPanel panel) =>

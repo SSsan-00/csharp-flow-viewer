@@ -9,6 +9,7 @@ using System.Windows.Input;
 using Flow.Analysis;
 using Flow.Mermaid;
 using Flow.Model;
+using ICSharpCode.AvalonEdit.Search;
 using Microsoft.Win32;
 
 namespace Flow.Desktop;
@@ -45,6 +46,9 @@ public partial class MainWindow : Window
     private bool showList;
     private bool previewUnavailable;
     private bool closed;
+    private readonly SearchPanel sourceSearch;
+    private string? diagramSearch;
+    private bool restoreDiagramSearch;
     private int version;
     private int diagramRevision;
     private (int Version, long Started)? previewTiming;
@@ -58,7 +62,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         PreviousUnannotatedButton.Content = NavigationArrow.Create(PreviousUnannotatedButton, next: false);
         NextUnannotatedButton.Content = NavigationArrow.Create(NextUnannotatedButton, next: true);
-        SourceSearch.Install(Editor);
+        sourceSearch = SourceSearch.Install(Editor);
         Editor.TextArea.SelectionChanged += (_, _) => SetOccurrenceSelection(null);
         Editor.TextChanged += (_, _) => SetOccurrenceSelection(null);
         InstallSourceFolding();
@@ -349,6 +353,8 @@ public partial class MainWindow : Window
     {
         ++version;
         ++diagramRevision;
+        diagramSearch = null;
+        restoreDiagramSearch = false;
         if (navigationMenu is { } menu) menu.IsOpen = false;
         navigationMenu = null;
         callerSearch = null;
@@ -565,6 +571,10 @@ public partial class MainWindow : Window
             case "annotate" when rendered:
                 ChangeAnnotation(value);
                 break;
+            case "search-query" when rendered && value.ValueKind == JsonValueKind.String:
+                diagramSearch = SearchText(value.GetString());
+                restoreDiagramSearch = false;
+                break;
             case "error":
                 showList = true;
                 rendered = false;
@@ -588,6 +598,7 @@ public partial class MainWindow : Window
                 fitAfterRender = false;
                 pendingNodeCenter = false;
                 ShowAnnotations();
+                RestorePreviewSearch();
                 break;
         }
     }

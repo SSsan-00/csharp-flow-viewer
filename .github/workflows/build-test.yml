@@ -41,6 +41,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
           exit $LASTEXITCODE
+      - name: Verify search restoration in separate WPF and WebView2 processes
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-search-' + [guid]::NewGuid())
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-save $input $saved - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-invalid-regex $input "$saved-invalid-regex" $saved $env:GITHUB_SHA
+          exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
       - name: Save test results
