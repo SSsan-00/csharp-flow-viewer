@@ -79,15 +79,19 @@ public sealed class RazorProjectBindingTests
                 "a script read failure is not complete dependency evidence");
             var simple = """
                 @page
-                <button onclick="first()">Check</button>
+                <button type="button" onclick="first()">Check</button>
                 <script>function first() {}</script>
                 """;
             await File.WriteAllTextAsync(pagePath, simple);
             var overview = await Load(pagePath);
             Assert.AreEqual("razor-static-overview-no-model-v1",
                 overview.ExactLocalAnnotationReason(-1, overview.Analyze(-1)));
+            await File.WriteAllTextAsync(pagePath, simple.Replace("type=\"button\" ", ""));
+            var unresolvedForm = await Load(pagePath);
+            Assert.IsNull(unresolvedForm.ExactLocalAnnotationReason(-1, unresolvedForm.Analyze(-1)),
+                "a default-submit button without a known form stays ineligible");
             await File.WriteAllTextAsync(pagePath, simple + string.Concat(Enumerable.Repeat(
-                "\n<button onclick=\"first()\">Check</button>", 200)));
+                "\n<button type=\"button\" onclick=\"first()\">Check</button>", 200)));
             var truncated = await Load(pagePath);
             var truncatedGraph = truncated.Analyze(-1);
             Assert.IsTrue(truncatedGraph.IsPartial && truncatedGraph.IncompleteAnnotationEvidence);

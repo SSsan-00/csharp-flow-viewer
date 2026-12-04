@@ -14,8 +14,8 @@ internal static class RazorSwitch
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const string source = """
             @page
-            <button onclick="firstCheck()">First</button>
-            <button onclick="secondCheck()">Second</button>
+            <button type="button" onclick="firstCheck()">First</button>
+            <button type="button" onclick="secondCheck()">Second</button>
             <script>
             function firstCheck() {}
             function secondCheck() {}
