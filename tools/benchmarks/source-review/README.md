@@ -149,3 +149,39 @@ for ($i = 0; $i -lt $cases.Count; $i++) {
     }
 }
 ```
+
+## Paired restore, mark and clear comparison
+
+Use isolated clean Git checkouts on Windows with the pinned SDK, separate build
+outputs, the same synthetic fixtures, and no concurrent heavy work. Run the
+commands from the candidate checkout with PowerShell 7. Replace the baseline
+directory with a checkout of the pre-change Git revision. The output and
+fixture locations must be new.
+
+```powershell
+$root = (Get-Location).Path
+$base = 'C:\work\viewer-baseline'
+$before = 'C:\Temp\cfv-restore-baseline'
+$after = 'C:\Temp\cfv-restore-candidate'
+$fixtures = 'C:\Temp\cfv-restore-fixture'
+$driver = 'tools/benchmarks/source-review'
+$probe = "$driver/SourceReviewBench.csproj"
+dotnet build $probe -c Release "-p:ViewerRoot=$base" -o $before
+if ($LASTEXITCODE) { throw 'Baseline build failed' }
+dotnet build $probe -t:Rebuild -c Release "-p:ViewerRoot=$root" -o $after
+if ($LASTEXITCODE) { throw 'Candidate build failed' }
+dotnet "$after/SourceReviewBench.dll" generate-restore $fixtures
+if ($LASTEXITCODE) { throw 'Fixture generation failed' }
+dotnet restore "$fixtures/Synthetic.csproj"
+if ($LASTEXITCODE) { throw 'Fixture restore failed' }
+& "$driver/Run-RestoreCostPaired.ps1" -BaselineProbe "$before/SourceReviewBench.dll" -CandidateProbe "$after/SourceReviewBench.dll" -BaselineSha (git -C $base rev-parse HEAD) -CandidateSha (git rev-parse HEAD) -Fixtures $fixtures -Output 'C:\Temp\cfv-restore-paired' -Rounds 20
+```
+
+This compares ordinary annotation restoration, not partial-page restoration.
+A round builds no software; it rotates the four fixture cases and starts fresh
+save/reopen processes in alternating AB/BA order. The script checks the embedded
+commit and equivalent source witness, coverage and navigation. Save the raw
+samples and environment alongside the summary. Collection of detailed timing
+events is enabled for both arms; elapsed times include its overhead. The
+observed managed heap and JSON bytes are not estimates of the retained index
+or the bytes attributable exclusively to proof records.
