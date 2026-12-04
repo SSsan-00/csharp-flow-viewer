@@ -270,7 +270,7 @@ internal static class RazorSwitch
                     var export = Path.Combine(output, "import-existing-roots.json");
                     Call("ExportAnnotationsToFile", key, export);
                     var store = new AnnotationStateStore(Field<string>("fileStatePath"));
-                    var before = store.Read()!;
+                    var beforeImport = store.Read()!;
                     var proof = ReadProof();
                     Check(proof is not null, "the fixture has committed edit evidence before import");
                     string? ReadProof()
@@ -285,8 +285,8 @@ internal static class RazorSwitch
                     await Program.Wait(() => status.Text.StartsWith("注釈の読込結果", StringComparison.Ordinal),
                         "import completed while original certified roots were present");
                     var after = store.Read()!;
-                    var importedHash = after.Originals.Except(before.Originals).Single();
-                    Check(after.Revision > before.Revision && store.ReadOriginal(importedHash).SequenceEqual(File.ReadAllBytes(export))
+                    var importedHash = after.Originals.Except(beforeImport.Originals).Single();
+                    Check(after.Revision > beforeImport.Revision && store.ReadOriginal(importedHash).SequenceEqual(File.ReadAllBytes(export))
                         && after.Receipts.Values.Any(r => r.OriginalHash == importedHash),
                         "import must be archived and the receipt actually committed");
                     Check(ReadProof() == proof,
