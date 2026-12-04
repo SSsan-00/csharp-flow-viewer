@@ -41,6 +41,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
           exit $LASTEXITCODE
+      - name: Check out the old Razor annotation writer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
+          path: pre-durable
+          persist-credentials: false
       - name: Verify durable Razor annotations across WPF processes
         shell: pwsh
         run: |
@@ -53,6 +59,15 @@ jobs:
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-no-proof $input "$saved-no-proof" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $previous = Join-Path $root 'pre-durable'
+          $oldProbe = Join-Path $previous $probe
+          foreach ($file in 'Program.cs', 'RazorSwitch.cs') {
+            Copy-Item "tools/benchmarks/annotation-migration/probe/$file" (Join-Path (Split-Path $oldProbe) $file)
+          }
+          dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reupgrade $input "$saved-reupgraded" "$saved-downgraded" $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release

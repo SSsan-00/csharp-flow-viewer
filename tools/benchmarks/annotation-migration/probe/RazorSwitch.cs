@@ -25,8 +25,11 @@ internal static class RazorSwitch
             }
             </script>
             """;
-        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof";
-        var fixture = Path.Combine(reopen ? seeds! : output, "fixture");
+        var downgrade = stage == "razor-durable-downgrade";
+        var reupgrade = stage == "razor-durable-reupgrade";
+        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade;
+        var fixture = reupgrade ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+            : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
             var origin = Path.Combine(seeds!, "profile", "file-states", "v2");
@@ -71,13 +74,24 @@ internal static class RazorSwitch
             if (reopen)
             {
                 var roots = Roots();
-                if (stage == "razor-durable-no-proof")
+                if (downgrade || reupgrade || stage == "razor-durable-no-proof")
                     Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
                         "a file without explicit proof still holds its partial roots");
                 else
                     Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
                         && HasColor(first.Source!, true) && HasColor(second.Source!, false),
                         "independent process restores exact roots and source ranges");
+                if (downgrade)
+                {
+                    var stateFile = Path.Combine(output, "profile", "file-states", "v2");
+                    var previousRevision = SavedRevision(stateFile, expectProof: true);
+                    Check((bool)Call("SaveFileState")!, "old application actually saved the project state");
+                    Check(SavedRevision(stateFile, expectProof: false) == previousRevision + 1,
+                        "old save commits a new revision without unknown proof fields");
+                    File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                }
+                else if (reupgrade)
+                    SavedRevision(Path.Combine(output, "profile", "file-states", "v2"), expectProof: false);
                 Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
                 return;
             }
@@ -128,6 +142,17 @@ internal static class RazorSwitch
         }
         finally { window.Close(); }
 
+        long SavedRevision(string directory, bool expectProof)
+        {
+            using var json = JsonDocument.Parse(File.ReadAllText(Directory.GetFiles(directory, "*.json").Single()));
+            var state = json.RootElement;
+            var hasProof = state.TryGetProperty("RazorEdits", out var proof) && proof.EnumerateObject().Any();
+            Check(hasProof == expectProof, "saved proof state matches the expected version");
+            Check(state.GetProperty("Diagrams").EnumerateObject().Any(item =>
+                item.Value.GetProperty("Marked").GetArrayLength() == 1
+                && item.Value.GetProperty("GrayRoots").GetArrayLength() == 1), "old writer preserves unverified roots on disk");
+            return state.GetProperty("Revision").GetInt64();
+        }
         T Field<T>(string name) => (T)type.GetField(name, members)!.GetValue(window)!;
         object? Call(string name, params object?[] args) => type.GetMethod(name, members)!.Invoke(window, args);
         void Edit(string id, string action) => Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id, action }));

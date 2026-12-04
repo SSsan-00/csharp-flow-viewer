@@ -51,7 +51,8 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
-        if (stage is "razor-durable-save" or "razor-durable-reopen" or "razor-durable-no-proof")
+        if (stage is "razor-durable-save" or "razor-durable-reopen" or "razor-durable-no-proof"
+            or "razor-durable-downgrade" or "razor-durable-reupgrade")
         {
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;
