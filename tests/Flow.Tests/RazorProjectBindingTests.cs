@@ -86,6 +86,11 @@ public sealed class RazorProjectBindingTests
             var overview = await Load(pagePath);
             Assert.AreEqual("razor-static-overview-no-model-v1",
                 overview.ExactLocalAnnotationReason(-1, overview.Analyze(-1)));
+            await File.WriteAllTextAsync(pagePath, simple + "\n<script src=\"/missing.js\"></script>");
+            var unavailable = await Load(pagePath);
+            Assert.IsFalse(unavailable.AnnotationInput!.Complete);
+            Assert.IsNull(unavailable.ExactLocalAnnotationReason(-1, unavailable.Analyze(-1)),
+                "a missing script without HTTP must not be treated as a verified absence of PageModel");
             await File.WriteAllTextAsync(pagePath, simple.Replace("type=\"button\" ", ""));
             var unresolvedForm = await Load(pagePath);
             Assert.IsNull(unresolvedForm.ExactLocalAnnotationReason(-1, unresolvedForm.Analyze(-1)),
