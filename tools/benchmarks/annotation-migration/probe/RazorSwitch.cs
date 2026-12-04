@@ -212,12 +212,12 @@ internal static class RazorSwitch
                 {
                     var store = new AnnotationStateStore(Field<string>("fileStatePath"));
                     var priorSave = store.Read()!;
-                    Check(priorSave.RazorEdits.Count == 0 && priorSave.Diagrams.Values.Any(item => item.Marked.Length != 0),
+                    Check(!HasSavedProof(store.StatePath) && priorSave.Diagrams.Values.Any(item => item.Marked.Length != 0),
                         "the fixture retained a proofless old mark before normal save");
                     Check((bool)Call("SaveFileState")!, "the normal save must actually commit");
                     var after = store.Read()!;
                     Check(after.Revision == priorSave.Revision + 1, "normal save revision was committed");
-                    Check(after.RazorEdits.Count == 0, "normal save must not certify held legacy roots");
+                    Check(!HasSavedProof(store.StatePath), "normal save must not certify held legacy roots");
                 }
                 if (native)
                 {
@@ -385,6 +385,12 @@ internal static class RazorSwitch
             Console.WriteLine($"PASS Razor {(overview ? "page overview" : "browser function")} A→B→A: isolated roots, source paint, counts, and durable clear.");
         }
         finally { window.Close(); }
+
+        static bool HasSavedProof(string statePath)
+        {
+            using var json = JsonDocument.Parse(File.ReadAllBytes(statePath));
+            return json.RootElement.TryGetProperty("RazorEdits", out var proof) && proof.EnumerateObject().Any();
+        }
 
         long SavedRevision(string directory, bool expectProof)
         {

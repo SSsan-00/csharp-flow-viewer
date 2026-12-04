@@ -494,3 +494,5 @@ dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Rele
 [Windows CI 47289365038](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47289365038/job/144893755863) の `69d3f66` で、未取得の外部スクリプトを許す変異を2ケースとも意図したアサーションで検出。既存8変異も再実行成功。対象は欠落依存の一例であり、すべての失敗形を検証したわけではない。
 
 [Windows CI 47290585250](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47290585250/job/144897753437) の `5ccc538` では、注釈だけを先に保存して証跡の書き込み前に中断する製品変異をビルドし、証跡なしの根が公開されたとのアサーションで検出。無変異の前後対照および既存9製品変異も成功。実機の強制終了ではなく、隔離した保存処理への障害注入。
+
+[Windows mutation job 144907963736](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47293690228/job/144907963736) の `38d136e`：通常保存で証跡がない旧マークを誤って認証するWPF製品変異を指定アサーションで検出。同じ試験は無変異の前後で成功。同ランの別ジョブでは旧ライター向けに共有する検証コードが新型への静的参照を持っていたため旧版ビルドが失敗。検証コードをJSON照合に変更し、改めて全ランで検証する。
