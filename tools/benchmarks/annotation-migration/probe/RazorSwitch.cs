@@ -27,8 +27,12 @@ internal static class RazorSwitch
             """;
         var downgrade = stage == "razor-durable-downgrade";
         var reupgrade = stage == "razor-durable-reupgrade";
-        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade;
-        var fixture = reupgrade ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+        var clear = stage == "razor-durable-clear";
+        var cleared = stage == "razor-durable-cleared-reopen";
+        var conflict = stage == "razor-durable-write-conflict";
+        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
+            || clear || cleared || conflict;
+        var fixture = reupgrade || cleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
@@ -74,14 +78,52 @@ internal static class RazorSwitch
             if (reopen)
             {
                 var roots = Roots();
-                if (downgrade || reupgrade || stage == "razor-durable-no-proof")
+                if (downgrade || reupgrade || cleared || stage == "razor-durable-no-proof")
                     Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
                         "a file without explicit proof still holds its partial roots");
                 else
                     Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
                         && HasColor(first.Source!, true) && HasColor(second.Source!, false),
                         "independent process restores exact roots and source ranges");
-                if (downgrade)
+                if (clear || cleared)
+                {
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var export = Path.Combine(clear ? output : seeds!, "before-clear.json");
+                    if (clear)
+                    {
+                        Call("ExportAnnotationsToFile", key, export);
+                        Edit(first.Id, "clear");
+                        Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id]),
+                            "single clear does not clear the other root");
+                        Check((bool)Call("ClearConfirmedAnnotations", key, true)!, "bulk clear actually commits");
+                        File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    }
+                    var status = Field<TextBlock>("StatusText");
+                    status.Text = "";
+                    Call("ImportAnnotationsFromFile", key, export);
+                    await Program.Wait(() => status.Text.StartsWith("注釈の読込結果", StringComparison.Ordinal),
+                        "reimport older Razor export");
+                    Check(Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0,
+                        "reimport cannot resurrect the single or bulk cleared root");
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    using var json = JsonDocument.Parse(File.ReadAllText(store.StatePath));
+                    var root = json.RootElement;
+                    Check(!root.GetProperty("RazorEdits").EnumerateObject().Any(),
+                        "reimport and ordinary save did not create proof for cleared roots");
+                }
+                else if (conflict)
+                {
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var committed = store.Read()!;
+                    store.Commit(committed.CopyForEdit());
+                    var disk = File.ReadAllBytes(store.StatePath);
+                    Check(!(bool)Call("ClearConfirmedAnnotations", key, true)!, "stale writer cannot commit bulk clear");
+                    Check(disk.SequenceEqual(File.ReadAllBytes(store.StatePath)), "failed clear leaves roots and proof together on disk");
+                    Check(Field<TextBlock>("StatusText").Text.Contains("保存できません", StringComparison.Ordinal),
+                        "failed clear does not display committed success");
+                }
+                else if (downgrade)
                 {
                     var stateFile = Path.Combine(output, "profile", "file-states", "v2");
                     var previousRevision = SavedRevision(stateFile, expectProof: true);

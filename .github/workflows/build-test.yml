@@ -68,6 +68,12 @@ jobs:
           dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reupgrade $input "$saved-reupgraded" "$saved-downgraded" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-clear $input "$saved-cleared" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-cleared-reopen $input "$saved-cleared-reopen" "$saved-cleared" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-write-conflict $input "$saved-write-conflict" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
