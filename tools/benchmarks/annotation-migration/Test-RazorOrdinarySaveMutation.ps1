@@ -70,3 +70,22 @@ try {
 }
 Build 'tombstone-clean-after'
 Probe 'razor-durable-clear-tombstone' 'tombstone-clean-after' '' $clearedSeed
+
+# Treating already-present imported roots as explicit user edits must be detected
+# after the import archive and its receipt have actually committed.
+Probe 'razor-durable-import-proof' 'import-clean-before'
+$imports = Join-Path $root 'src/Flow.Desktop/MainWindow.Annotations.cs'
+$importsBytes = [IO.File]::ReadAllBytes($imports)
+$importsText = [IO.File]::ReadAllText($imports)
+$importNeedle = 'if (fileStatePath is not null && !CommitFileState(restored))'
+$importMutant = 'if (fileStatePath is not null && !CommitFileState(restored, before[key].Marked.Concat(before[key].GrayRoots).ToArray()))'
+if ([regex]::Matches($importsText, [regex]::Escape($importNeedle)).Count -ne 1) { throw 'Ambiguous import mutation site.' }
+try {
+    [IO.File]::WriteAllText($imports, $importsText.Replace($importNeedle, $importMutant))
+    Build 'certify-on-import'
+    Probe 'razor-durable-import-proof' 'certify-on-import' 'import must not mint or renew Razor edit evidence'
+} finally {
+    [IO.File]::WriteAllBytes($imports, $importsBytes)
+}
+Build 'import-clean-after'
+Probe 'razor-durable-import-proof' 'import-clean-after'

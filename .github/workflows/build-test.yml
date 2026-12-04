@@ -115,7 +115,7 @@ jobs:
         shell: pwsh
         run: ./tools/benchmarks/annotation-migration/Test-RazorEvidenceMutations.ps1
 
-      - name: Verify regular save cannot certify held Razor roots
+      - name: Verify desktop annotation mutations are detected
         shell: pwsh
         run: ./tools/benchmarks/annotation-migration/Test-RazorOrdinarySaveMutation.ps1 -Output (Join-Path $env:RUNNER_TEMP 'razor-save-mutation')
       - name: Save desktop mutation logs

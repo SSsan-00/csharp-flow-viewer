@@ -40,9 +40,10 @@ internal static class RazorSwitch
         var cleared = stage == "razor-durable-cleared-reopen";
         var conflict = stage == "razor-durable-write-conflict";
         var tombstone = stage == "razor-durable-clear-tombstone";
+        var importProof = stage == "razor-durable-import-proof";
         var rebuilt = stage == "razor-durable-rebuild-hold";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native || tombstone || rebuilt || benchHeld || benchRestored;
+            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || benchHeld || benchRestored;
         var fixture = reupgrade || cleared || tombstone ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
@@ -260,6 +261,38 @@ internal static class RazorSwitch
                     var after = store.Read()!;
                     Check(after.Revision == priorSave.Revision + 1, "normal save revision was committed");
                     Check(!HasSavedProof(store.StatePath), "normal save must not certify held legacy roots");
+                }
+                if (importProof)
+                {
+                    // A locally proved mark survives, but importing the export of that
+                    // diagram must not renew the proof as if it were an explicit edit.
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var export = Path.Combine(output, "import-existing-roots.json");
+                    Call("ExportAnnotationsToFile", key, export);
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var before = store.Read()!;
+                    var proof = ReadProof();
+                    Check(proof is not null, "the fixture has committed edit evidence before import");
+                    string? ReadProof()
+                    {
+                        using var json = JsonDocument.Parse(File.ReadAllBytes(store.StatePath));
+                        return json.RootElement.TryGetProperty("RazorEdits", out var proofs)
+                            && proofs.EnumerateObject().Count() == 1 ? proofs.GetRawText() : null;
+                    }
+                    var status = Field<TextBlock>("StatusText");
+                    status.Text = "";
+                    Call("ImportAnnotationsFromFile", key, export);
+                    await Program.Wait(() => status.Text.StartsWith("注釈の読込結果", StringComparison.Ordinal),
+                        "import completed while original certified roots were present");
+                    var after = store.Read()!;
+                    var importedHash = after.Originals.Except(before.Originals).Single();
+                    Check(after.Revision > before.Revision && store.ReadOriginal(importedHash).SequenceEqual(File.ReadAllBytes(export))
+                        && after.Receipts.Values.Any(r => r.OriginalHash == importedHash),
+                        "import must be archived and the receipt actually committed");
+                    Check(ReadProof() == proof,
+                        "import must not mint or renew Razor edit evidence");
+                    Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]),
+                        "import preserves the independently proved local roots");
                 }
                 if (native)
                 {
