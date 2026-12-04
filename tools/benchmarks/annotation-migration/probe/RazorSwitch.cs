@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
@@ -10,7 +12,8 @@ using Microsoft.Web.WebView2.Wpf;
 
 internal static class RazorSwitch
 {
-    internal static async Task RunAsync(string input, string output, bool overview, string? stage = null, string? seeds = null)
+    internal static async Task RunAsync(string input, string output, bool overview, string? stage = null, string? seeds = null,
+        int benchmarkLines = 0, string? commit = null)
     {
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const string source = """
@@ -26,6 +29,9 @@ internal static class RazorSwitch
             }
             </script>
             """;
+        var bench = benchmarkLines != 0;
+        var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
+        var benchRestored = bench && stage!.Contains("-restored-", StringComparison.Ordinal);
         var native = stage == "razor-durable-native";
         var boundary = stage == "razor-durable-many-records";
         var downgrade = stage == "razor-durable-downgrade";
@@ -34,12 +40,12 @@ internal static class RazorSwitch
         var cleared = stage == "razor-durable-cleared-reopen";
         var conflict = stage == "razor-durable-write-conflict";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native;
+            || clear || cleared || conflict || native || benchHeld || benchRestored;
         var fixture = reupgrade || cleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
-            var origin = Path.Combine(seeds!, "profile", "file-states", "v2");
+            var origin = bench ? Path.Combine(seeds!, "observed-v2") : Path.Combine(seeds!, "profile", "file-states", "v2");
             var target = Path.Combine(output, "profile", "file-states", "v2");
             ClearRestart.CopyV2(origin, target);
             if (stage == "razor-durable-no-proof")
@@ -58,8 +64,21 @@ internal static class RazorSwitch
             File.Copy(Path.Combine(input, "Synthetic.csproj"), Path.Combine(fixture, "Synthetic.csproj"));
             File.Copy(Path.Combine(input, "NuGet.Config"), Path.Combine(fixture, "NuGet.Config"));
             File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
-            File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
-            File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+            if (bench)
+            {
+                // Scale HTML input without adding registrations or Razor render constructs.
+                var start = source.TrimEnd().Replace("\r\n", "\n") + "\n";
+                var count = start.Count(c => c == '\n');
+                var authored = start + string.Concat(Enumerable.Range(1, benchmarkLines - count)
+                    .Select(i => $"<p>Review fixture row {i:D5}</p>\n"));
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), authored);
+                File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+            }
+            else
+            {
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
+                File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+            }
             if (boundary)
             {
                 var declarations = Enumerable.Range(1, 2047).Select(i =>
@@ -79,12 +98,103 @@ internal static class RazorSwitch
             await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
                 new ProjectOptions("Release", "net9.0"), null, false, false)!;
 
+            var start = bench ? Stopwatch.GetTimestamp() : 0;
+            var openAllocated = bench ? GC.GetTotalAllocatedBytes(true) : 0;
             await Open("A.cshtml");
             var graph = Field<FlowDiagram>("diagram");
             Check(graph.IsPartial == overview && !graph.IncompleteAnnotationEvidence &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (overview ? "onclick → firstCheck()" : "firstCheck()"));
             var second = graph.Nodes.Single(n => n.Label == (overview ? "onclick → secondCheck()" : "secondCheck()"));
+            if (bench)
+            {
+                var file = Path.Combine(fixture, "A.cshtml");
+                var fileHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
+                Check(File.ReadLines(file).Count() == benchmarkLines, "exact fixture line count");
+                var product = type.Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+                Check(product.EndsWith(commit!, StringComparison.OrdinalIgnoreCase), "probe loaded the expected product commit");
+                var stateFile = new AnnotationStateStore(Field<string>("fileStatePath")).StatePath;
+                var proofBytes = 0L;
+                var writtenBytes = 0L;
+                var clearedBytes = 0L;
+                double? markMs = null;
+                double? clearMs = null;
+                long? markAllocated = null;
+                long? clearAllocated = null;
+
+                bool Active() => Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id])
+                    && HasColor(first.Source!, true) && HasColor(second.Source!, false);
+                bool Held() => Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0 && Paint().Length == 0;
+                if (reopen) Check(benchHeld ? Held() : Active(), "same persisted input has the expected held or restored outcome");
+                var reviewCounts = Counts();
+                var openMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                openAllocated = GC.GetTotalAllocatedBytes(true) - openAllocated;
+
+                if (!reopen)
+                {
+                    var markStart = Stopwatch.GetTimestamp();
+                    var allocated = GC.GetTotalAllocatedBytes(true);
+                    Edit(first.Id, "mark");
+                    Edit(second.Id, "gray");
+                    await Program.Wait(() => Active() && !ReviewUpdating(), "partial overview mark and gray painted");
+                    markMs = Stopwatch.GetElapsedTime(markStart).TotalMilliseconds;
+                    markAllocated = GC.GetTotalAllocatedBytes(true) - allocated;
+                }
+                Check(File.Exists(stateFile), "committed partial annotation exists on disk");
+                writtenBytes = new FileInfo(stateFile).Length;
+                using (var observed = JsonDocument.Parse(File.ReadAllBytes(stateFile)))
+                {
+                    var state = observed.RootElement;
+                    Check(state.GetProperty("Diagrams").EnumerateObject().Count(row =>
+                        row.Value.GetProperty("Partial").GetBoolean() &&
+                        row.Value.GetProperty("Marked").EnumerateArray().Select(x => x.GetString()).SequenceEqual([first.Id]) &&
+                        row.Value.GetProperty("GrayRoots").EnumerateArray().Select(x => x.GetString()).SequenceEqual([second.Id])) == 1,
+                        "stored roots belong to the measured partial diagram");
+                    if (state.TryGetProperty("RazorEdits", out var receipts))
+                        proofBytes = System.Text.Encoding.UTF8.GetByteCount(receipts.GetRawText());
+                    if (reopen)
+                        Check(benchRestored == (proofBytes > 2), "reopened from the expected proof-bearing or legacy writer");
+                }
+                if (!reopen)
+                    ClearRestart.CopyV2(Path.GetDirectoryName(stateFile)!, Path.Combine(output, "observed-v2"));
+
+                var warm = new List<double>();
+                var warmAllocated = new List<long>();
+                for (var i = 0; i < 3; i++)
+                {
+                    var warmStart = Stopwatch.GetTimestamp();
+                    var allocated = GC.GetTotalAllocatedBytes(true);
+                    await Open("B.cshtml");
+                    Check(Held(), "warm navigation must not color the other file");
+                    await Open("A.cshtml");
+                    Check(benchHeld ? Held() : Active(), "warm navigation retains expected state");
+                    warm.Add(Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds);
+                    warmAllocated.Add(GC.GetTotalAllocatedBytes(true) - allocated);
+                }
+                if (!reopen)
+                {
+                    var clearStart = Stopwatch.GetTimestamp();
+                    var allocated = GC.GetTotalAllocatedBytes(true);
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    Check((bool)Call("ClearConfirmedAnnotations", key, true)!, "partial overview clear actually commits");
+                    await Program.Wait(() => Held() && !ReviewUpdating(), "partial overview clear painted");
+                    clearMs = Stopwatch.GetElapsedTime(clearStart).TotalMilliseconds;
+                    clearAllocated = GC.GetTotalAllocatedBytes(true) - allocated;
+                    clearedBytes = new FileInfo(stateFile).Length;
+                }
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    stage, lines = benchmarkLines, fileHash, product, pid = Environment.ProcessId,
+                    fileCoverage = reviewCounts.Source, diagramCoverage = reviewCounts.Diagram,
+                    rootWitness = new[] { first, second }.Select(n => new {
+                        n.Id, n.Label, n.Source!.Offset, n.Source.Length, n.Source.Line,
+                        file = n.Source.FilePath is { } sourcePath ? Path.GetRelativePath(fixture, sourcePath) : null
+                    }).ToArray(),
+                    openMs, openAllocated, markAndGrayMs = markMs, markAllocated, clearMs, clearAllocated,
+                    warmMs = warm, warmAllocated, writtenBytes, clearedBytes, proofBytes,
+                    managedHeap = GC.GetTotalMemory(forceFullCollection: true)
+                }));
+                return;
+            }
             if (reopen)
             {
                 var roots = Roots();
