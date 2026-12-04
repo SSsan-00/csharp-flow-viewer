@@ -114,3 +114,49 @@ jobs:
       - name: Verify product mutations are detected
         shell: pwsh
         run: ./tools/benchmarks/annotation-migration/Test-RazorEvidenceMutations.ps1
+
+  restore-cost-smoke:
+    # Temporary draft-PR validation. Not the physical Windows performance run.
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 80
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
+          path: pre-durable
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '9.0.321'
+      - name: Smoke-test the paired restore-cost harness
+        shell: pwsh
+        run: |
+          $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+          $root = (Get-Location).Path
+          $base = Join-Path $root 'pre-durable'
+          $driver = 'tools/benchmarks/source-review'
+          $probe = "$driver/SourceReviewBench.csproj"
+          $before = Join-Path $env:RUNNER_TEMP 'cfv-cost-before'
+          $after = Join-Path $env:RUNNER_TEMP 'cfv-cost-after'
+          $fixtures = Join-Path $env:RUNNER_TEMP 'cfv-cost-input'
+          dotnet build $probe -c Release "-p:ViewerRoot=$base" -o $before
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build $probe -t:Rebuild -c Release "-p:ViewerRoot=$root" -o $after
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet "$after/SourceReviewBench.dll" generate-restore $fixtures
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet restore "$fixtures/Synthetic.csproj"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$driver/Run-RestoreCostPaired.ps1" -BaselineProbe "$before/SourceReviewBench.dll" -CandidateProbe "$after/SourceReviewBench.dll" -BaselineSha (git -C $base rev-parse HEAD) -CandidateSha (git rev-parse HEAD) -Fixtures $fixtures -Output "$env:RUNNER_TEMP/cfv-cost-results" -Rounds 1
+      - name: Upload smoke-test measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: restore-cost-smoke
+          path: ${{ runner.temp }}/cfv-cost-results/*.json
+          if-no-files-found: warn
