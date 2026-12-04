@@ -9,15 +9,25 @@ namespace Flow.Desktop;
 
 public partial class MainWindow
 {
-    private sealed record ProjectViewState(string Project, string? Configuration, string? TargetFramework, string? File);
+    private sealed record ProjectViewState(string Project, string? Configuration, string? TargetFramework, string? File,
+        SearchViewState? Search = null);
+    private sealed record SearchViewState(string? Files, string? Methods, SourceSearchViewState? Source,
+        string? Diagram, string? DiagramSignature);
+    private sealed record SourceSearchViewState(string Query, bool Open, bool MatchCase, bool WholeWords, bool UseRegex);
+    private const int MaxSavedSearchLength = 4096;
+    private bool restoringProjectSearch;
     private static readonly string ProjectStatePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "csharp-flow-viewer", "last-project.json");
 
     private void SaveProjectState()
     {
-        if (project is null || path is null) return;
+        if (restoringProjectSearch || project is null || path is null) return;
         var state = new ProjectViewState(path, project.Options.Configuration, project.Options.TargetFramework,
-            currentFile?.Path);
+            currentFile?.Path, new SearchViewState(SearchText(FileFilter.Text), SearchText(Filter.Text),
+                SearchText(sourceSearch.SearchPattern) is { } query
+                    ? new(query, !sourceSearch.IsClosed, sourceSearch.MatchCase, sourceSearch.WholeWords, sourceSearch.UseRegex)
+                    : null,
+                SearchText(diagramSearch), diagramSearch is not null ? method?.Signature : null));
         var temporary = ProjectStatePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -51,7 +61,54 @@ public partial class MainWindow
             SetStatus("前回のプロジェクト情報を読み込めません。プロジェクトを選択してください。", attention: true);
             return;
         }
-        await OpenProjectAsync(state.Project, state);
+        // The initial load saves intermediate project/file state. Do not overwrite the
+        // previous search until the saved file and method have had a chance to load.
+        restoringProjectSearch = true;
+        try
+        {
+            await OpenProjectAsync(state.Project, state);
+            if (closed || !string.Equals(path, state.Project, StringComparison.OrdinalIgnoreCase)
+                || state.Search is not { } search) return;
+
+            var sameFile = currentFile is not null && string.Equals(currentFile.Path, state.File, StringComparison.OrdinalIgnoreCase);
+            // Apply after restoring the file/method so a saved filter can hide a row
+            // without blocking restoration of the document or selecting a different row.
+            RestoreSelection(() =>
+            {
+                FileFilter.Text = SearchText(search.Files) ?? "";
+                if (sameFile) Filter.Text = SearchText(search.Methods) ?? "";
+            });
+            if (!sameFile) return;
+
+            if (search.Source is { } editor && SearchText(editor.Query) is { } query)
+            {
+                sourceSearch.Close();
+                sourceSearch.MatchCase = editor.MatchCase;
+                sourceSearch.WholeWords = editor.WholeWords;
+                sourceSearch.UseRegex = editor.UseRegex;
+                sourceSearch.SearchPattern = query;
+                if (editor.Open) sourceSearch.Open();
+            }
+
+            if (method is { } entry && string.Equals(entry.Signature, search.DiagramSignature, StringComparison.Ordinal)
+                && SearchText(search.Diagram) is { } diagramQuery)
+            {
+                diagramSearch = diagramQuery;
+                restoreDiagramSearch = true;
+                RestorePreviewSearch();
+            }
+        }
+        finally { restoringProjectSearch = false; }
+    }
+
+    private static string? SearchText(string? value) =>
+        value is { Length: > 0 and <= MaxSavedSearchLength } ? value : null;
+
+    private void RestorePreviewSearch()
+    {
+        if (!restoreDiagramSearch || !rendered) return;
+        restoreDiagramSearch = false;
+        preview.Send(new { type = "restore-search", version, query = diagramSearch });
     }
 
     private Task OpenProjectAsync(string projectPath, ProjectViewState? state = null) =>
@@ -85,7 +142,12 @@ public partial class MainWindow
             }, result =>
             {
                 ResetProject();
-                if (path != projectPath) FileFilter.Clear();
+                if (path != projectPath)
+                {
+                    FileFilter.Clear();
+                    sourceSearch.Close();
+                    sourceSearch.SearchPattern = "";
+                }
                 path = projectPath;
                 ProjectLabel.Text = Path.GetFileName(projectPath);
                 ProjectLabel.ToolTip = projectPath;

@@ -160,3 +160,23 @@ dotnet $probe candidate-projection-order "$h/inputs" "$boundWork/order-$sha" "$b
 ```
 
 On `699abdd`, all four cases suppressed the eligible root and the probe exited 1. On `67c2e0e`, all four cases applied the eligible root and retained the stale receipt as InputMismatch. The normal import and restart tests exercise these decisions through the user interface. [Before](observed/bound-order/699abdd.json) · [After](observed/bound-order/67c2e0e.json)
+
+### Search restoration in two Windows processes
+
+This independent probe saves the file filter, method filter, AvalonEdit query and
+diagram search, and then opens the same synthetic project in a fresh process.
+The left filters intentionally hide the previous selection. The new process
+checks that the saved file and diagram still open and that the live WebView2
+SVG highlights the expected result. It uses fresh isolated profiles.
+
+```powershell
+$root = (Get-Location).Path
+$input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+$probe = Join-Path $root 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+$saved = Join-Path $env:TEMP ('flow-search-' + [guid]::NewGuid())
+$sha = git rev-parse HEAD
+dotnet run --project $probe -c Release "-p:ViewerRoot=$root" -- search-save $input $saved - $sha
+if ($LASTEXITCODE -ne 0) { throw 'Search save failed' }
+dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- search-reopen $input "$saved-reopened" $saved $sha
+if ($LASTEXITCODE -ne 0) { throw 'Search reopen failed' }
+```

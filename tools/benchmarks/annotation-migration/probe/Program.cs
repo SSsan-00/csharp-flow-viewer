@@ -51,6 +51,11 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
+        if (stage is "search-save" or "search-reopen")
+        {
+            await SearchRestart.RunAsync(stage == "search-save", input, output, seeds);
+            return;
+        }
         if (stage is "razor-file-switch" or "razor-overview-switch")
         {
             await RazorSwitch.RunAsync(input, output, overview: stage == "razor-overview-switch");
