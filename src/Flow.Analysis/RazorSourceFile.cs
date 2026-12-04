@@ -138,7 +138,7 @@ public sealed class RazorSourceFile
         var complete = AnnotationInput?.Complete == true;
         if (entryId == -1)
         {
-            if (!graph.IsPartial) return null;
+            if (!graph.IsPartial || javaScript.HasUnresolvedRegistration) return null;
             if (complete) return "razor-static-overview-v1";
             if (VerifiedModelAbsence && requests.Count == 0 && javaScript.Requests.Count == 0)
                 return "razor-static-overview-no-model-v1";
