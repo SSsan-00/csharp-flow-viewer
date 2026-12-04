@@ -185,3 +185,45 @@ if ($LASTEXITCODE -ne 0) { throw 'Large-profile reopen failed' }
 ```
 
 The native probe inspects the live WebView2 SVG separately from the AvalonEdit and WPF model checks. For downgrade/re-upgrade replay, see the exact pinned old-writer checkout and the two program invocations in [Windows CI](../../../.github/workflows/build-test.yml). That control makes the old executable save once; merely opening an old copy does not exercise serialization. The mutation script in this directory is for a disposable Windows checkout, not a working tree with local edits; set `RUNNER_TEMP` to an isolated temporary directory when running outside Actions.
+
+## Partial Razor page: paired old/new cost
+
+`Run-RazorPartialCostPaired.ps1` is separate from the ordinary source-review
+benchmark. It uses real WPF with isolated profiles (list fallback, not
+WebView2). Each product saves two explicit roots on the same synthetic 150- or
+5,000-line page. A separate process opens the saved v2 state. The old product
+must hold both roots; the candidate must restore both at the exact source
+locations. The ordinary-mark coverage comparator must **not** be used here:
+equating intentionally different results would erase the feature under test.
+
+Use PowerShell 7 on Windows and the pinned .NET SDK. Build the historical and
+candidate probes in separate output directories from isolated checkouts. Copy
+only the current probe's `Program.cs` and `RazorSwitch.cs` into the
+disposable historical checkout before building (do not replace any historical
+product source). Set the product commit after checking both trees:
+```powershell
+$root = (Get-Location).Path
+$base = 'C:\work\viewer-before-durable'
+$before = 'C:\Temp\cfv-partial-before'
+$after = 'C:\Temp\cfv-partial-after'
+$driver = 'tools/benchmarks/annotation-migration'
+$probe = "$driver/probe/MigrationProbe.csproj"
+$oldProbe = Join-Path $base $probe
+foreach ($file in 'Program.cs','RazorSwitch.cs') {
+    Copy-Item "$driver/probe/$file" (Split-Path $oldProbe)
+}
+dotnet build $oldProbe -c Release "-p:ViewerRoot=$base" -o $before
+if ($LASTEXITCODE) { throw 'Historical build failed' }
+dotnet build $probe -c Release "-p:ViewerRoot=$root" -o $after
+if ($LASTEXITCODE) { throw 'Candidate build failed' }
+& "$driver/Run-RazorPartialCostPaired.ps1" -BaselineProbe "$before/MigrationProbe.dll" -CandidateProbe "$after/MigrationProbe.dll" -BaselineSha (git -C $base rev-parse HEAD) -CandidateSha (git rev-parse HEAD) -Inputs "$driver/held-input" -Output 'C:\Temp\cfv-partial-results' -Rounds 20
+```
+
+Mark and gray are timed together. The two clears are timed together and
+require +2 on the persisted revision. The original v2 snapshot is copied
+before any clear for the separate-process trial. Warm timings are A→B→A
+switches, not just cache lookup. Receipt JSON bytes are the UTF-8 size of
+the `RazorEdits` JSON value; whole-file size is separately reported. Absolute
+file paths differ between isolated arms, so the source witness uses a
+fixture-relative file path and retains exact offset, length, line and node ID.
+The runner aborts on a lost sample or evidence mismatch.

@@ -152,7 +152,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build $probe -c Release "-p:ViewerRoot=$root" -o $after
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "$driver/Run-RazorPartialCostPaired.ps1" -BaselineProbe "$before/MigrationProbe.dll" -CandidateProbe "$after/MigrationProbe.dll" -BaselineSha (git -C $base rev-parse HEAD) -CandidateSha (git rev-parse HEAD) -Inputs "$driver/held-input" -Output $output -Rounds 1
+          & "$driver/Run-RazorPartialCostPaired.ps1" -BaselineProbe "$before/MigrationProbe.dll" -CandidateProbe "$after/MigrationProbe.dll" -BaselineSha (git -C $base rev-parse HEAD) -CandidateSha (git rev-parse HEAD) -Inputs "$driver/held-input" -Output $output -Rounds 20
           Get-Content -LiteralPath "$output/environment.json"
           Get-Content -LiteralPath "$output/summary.json"
       - name: Upload partial Razor measurements
