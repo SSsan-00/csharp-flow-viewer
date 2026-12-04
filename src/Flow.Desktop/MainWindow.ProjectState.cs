@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Data;
 using Flow.Analysis;
 using Flow.Model;
+using ICSharpCode.AvalonEdit.Search;
 
 namespace Flow.Desktop;
 
@@ -83,11 +84,20 @@ public partial class MainWindow
             if (search.Source is { } editor && SearchText(editor.Query) is { } query)
             {
                 sourceSearch.Close();
-                sourceSearch.MatchCase = editor.MatchCase;
-                sourceSearch.WholeWords = editor.WholeWords;
-                sourceSearch.UseRegex = editor.UseRegex;
-                sourceSearch.SearchPattern = query;
-                if (editor.Open) sourceSearch.Open();
+                try
+                {
+                    sourceSearch.MatchCase = editor.MatchCase;
+                    sourceSearch.WholeWords = editor.WholeWords;
+                    sourceSearch.UseRegex = editor.UseRegex;
+                    sourceSearch.SearchPattern = query;
+                    if (editor.Open) sourceSearch.Open();
+                }
+                catch (SearchPatternException)
+                {
+                    // A corrupt or no longer valid regex must not abort startup or disable other searches.
+                    sourceSearch.SearchPattern = "";
+                    sourceSearch.UseRegex = false;
+                }
             }
 
             if (method is { } entry && string.Equals(entry.Signature, search.DiagramSignature, StringComparison.Ordinal)

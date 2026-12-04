@@ -51,9 +51,9 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
-        if (stage is "search-save" or "search-reopen")
+        if (stage is "search-save" or "search-reopen" or "search-invalid-regex")
         {
-            await SearchRestart.RunAsync(stage == "search-save", input, output, seeds);
+            await SearchRestart.RunAsync(stage, input, output, seeds);
             return;
         }
         if (stage is "razor-file-switch" or "razor-overview-switch")

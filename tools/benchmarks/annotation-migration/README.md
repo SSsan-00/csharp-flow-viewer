@@ -179,4 +179,6 @@ dotnet run --project $probe -c Release "-p:ViewerRoot=$root" -- search-save $inp
 if ($LASTEXITCODE -ne 0) { throw 'Search save failed' }
 dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- search-reopen $input "$saved-reopened" $saved $sha
 if ($LASTEXITCODE -ne 0) { throw 'Search reopen failed' }
+dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- search-invalid-regex $input "$saved-invalid-regex" $saved $sha
+if ($LASTEXITCODE -ne 0) { throw 'Malformed search settings test failed' }
 ```

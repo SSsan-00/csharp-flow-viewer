@@ -1,26 +1,36 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using Flow.Analysis;
 using Flow.Desktop;
+using Flow.Model;
+using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Search;
 using Microsoft.Web.WebView2.Wpf;
 
 internal static class SearchRestart
 {
-    internal static async Task RunAsync(bool save, string input, string output, string seeds)
+    internal static async Task RunAsync(string stage, string input, string output, string seeds)
     {
+        var save = stage == "search-save";
+        var invalidRegex = stage == "search-invalid-regex";
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var profile = Path.Combine(output, "profile");
         var state = Path.Combine(profile, "last-project.json");
         if (!save)
         {
             File.Copy(Path.Combine(seeds, "profile", "last-project.json"), state);
-            var original = Path.Combine(seeds, "profile", "file-states");
-            var destination = Directory.CreateDirectory(Path.Combine(profile, "file-states")).FullName;
-            foreach (var file in Directory.GetFiles(original))
-                File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
+            ClearRestart.CopyV2(Path.Combine(seeds, "profile", "file-states", "v2"), Path.Combine(profile, "file-states", "v2"));
+            if (invalidRegex)
+            {
+                var settings = JsonNode.Parse(File.ReadAllText(state))!;
+                var savedSourceSearch = settings["Search"]!["Source"]!;
+                savedSourceSearch["UseRegex"] = true;
+                savedSourceSearch["Query"] = "[";
+                File.WriteAllText(state, settings.ToJsonString());
+            }
         }
         var fixture = Path.Combine(save ? output : seeds, "search-fixture");
         var project = Path.Combine(fixture, "Synthetic.csproj");
@@ -44,6 +54,7 @@ internal static class SearchRestart
         }
 
         var window = new MainWindow { Width = 1200, Height = 850, ShowActivated = false, ShowInTaskbar = false };
+        string? methodKey = null;
         window.Show();
         try
         {
@@ -64,6 +75,7 @@ internal static class SearchRestart
             Console.WriteLine($"WebView2 {web.Environment.BrowserVersionString}, .NET {Environment.Version}, OS {Environment.OSVersion.VersionString}");
             if (save)
             {
+                methodKey = FileViewState.Key(Field<MethodEntry>("method").Signature);
                 // These filter terms deliberately hide the active file and method.
                 Field<TextBox>("FileFilter").Text = "B.cshtml";
                 Field<TextBox>("Filter").Text = "checkOne";
@@ -85,22 +97,38 @@ internal static class SearchRestart
                     Field<ListBox>("FilesBox").Items.Cast<ProjectFile>().Single().Path.EndsWith("B.cshtml"), "file filter restored");
                 Check(Field<TextBox>("Filter").Text == "checkOne" &&
                     Field<ListBox>("MethodsBox").Items.Cast<MethodEntry>().Single().Name == "checkOne", "method filter restored");
-                Check(!search.IsClosed && search.MatchCase && search.SearchPattern == "checkTwo", "AvalonEdit search restored");
-                var snapshot = await web.ExecuteScriptAsync("""
-                    (() => {
-                      const panel = document.querySelector("#preview-search");
-                      return {
-                        open: !panel.hidden,
-                        query: panel.querySelector("input").value,
-                        matches: [...document.querySelectorAll("#graph .search-match")].map(n => n.getAttribute("aria-label"))
-                      };
-                    })()
-                    """).WaitAsync(TimeSpan.FromSeconds(10));
-                using var result = JsonDocument.Parse(snapshot);
-                var value = result.RootElement;
-                Check(value.GetProperty("open").GetBoolean() && value.GetProperty("query").GetString() == "checkTwo"
-                    && value.GetProperty("matches").EnumerateArray().Select(m => m.GetString()).SequenceEqual(["checkTwo()"]),
-                    "WebView2 rebuilt the saved search with exactly one matching node: " + snapshot);
+                if (invalidRegex)
+                    Check(search.IsClosed && !search.UseRegex && search.SearchPattern.Length == 0, "invalid regex is discarded");
+                else
+                {
+                    Check(!search.IsClosed && search.MatchCase && search.SearchPattern == "checkTwo", "AvalonEdit search restored");
+                    var editor = Field<TextEditor>("Editor");
+                    editor.TextArea.Caret.Offset = 0;
+                    search.FindNext();
+                    Check(editor.SelectedText == "checkTwo", "AvalonEdit selects a fresh source match");
+                }
+                var deadline = DateTime.UtcNow.AddSeconds(15);
+                while (true)
+                {
+                    var snapshot = await web.ExecuteScriptAsync("""
+                        (() => {
+                          const panel = document.querySelector("#preview-search");
+                          return {
+                            open: !panel.hidden,
+                            query: panel.querySelector("input").value,
+                            matches: [...document.querySelectorAll("#graph .search-match")].map(n => n.getAttribute("aria-label"))
+                          };
+                        })()
+                        """).WaitAsync(TimeSpan.FromSeconds(5));
+                    using var result = JsonDocument.Parse(snapshot);
+                    var value = result.RootElement;
+                    if (value.GetProperty("open").GetBoolean() && value.GetProperty("query").GetString() == "checkTwo"
+                        && value.GetProperty("matches").EnumerateArray().Select(m => m.GetString()).SequenceEqual(["checkTwo()"]))
+                        break;
+                    if (DateTime.UtcNow >= deadline)
+                        throw new InvalidDataException("WebView2 did not rebuild the expected search result: " + snapshot);
+                    await Task.Delay(25);
+                }
             }
         }
         finally { window.Close(); }
@@ -110,8 +138,11 @@ internal static class SearchRestart
             using var json = JsonDocument.Parse(File.ReadAllText(state));
             Check(json.RootElement.GetProperty("Search").GetProperty("Diagram").GetString() == "checkTwo",
                 "close committed the actual query to disk");
+            var committed = Directory.GetFiles(Path.Combine(profile, "file-states", "v2"), "*.json").Single();
+            var fileState = JsonSerializer.Deserialize<PersistedAnnotationState>(File.ReadAllText(committed));
+            Check(methodKey is not null && fileState?.View?.Method == methodKey, "close committed the selected method to v2");
         }
-        Console.WriteLine($"PASS process {Environment.ProcessId}: search restart {(save ? "save" : "reopen")}.");
+        Console.WriteLine($"PASS process {Environment.ProcessId}: search restart {stage}.");
 
         T Field<T>(string name) => (T)typeof(MainWindow).GetField(name, members)!.GetValue(window)!;
         static void Check(bool condition, string name) { if (!condition) throw new InvalidDataException(name); }
