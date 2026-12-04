@@ -211,12 +211,12 @@ internal static class RazorSwitch
                 if (stage == "razor-durable-no-proof")
                 {
                     var store = new AnnotationStateStore(Field<string>("fileStatePath"));
-                    var before = store.Read()!;
-                    Check(before.RazorEdits.Count == 0 && before.Diagrams.Values.Any(item => item.Marked.Length != 0),
+                    var priorSave = store.Read()!;
+                    Check(priorSave.RazorEdits.Count == 0 && priorSave.Diagrams.Values.Any(item => item.Marked.Length != 0),
                         "the fixture retained a proofless old mark before normal save");
                     Check((bool)Call("SaveFileState")!, "the normal save must actually commit");
                     var after = store.Read()!;
-                    Check(after.Revision == before.Revision + 1, "normal save revision was committed");
+                    Check(after.Revision == priorSave.Revision + 1, "normal save revision was committed");
                     Check(after.RazorEdits.Count == 0, "normal save must not certify held legacy roots");
                 }
                 if (native)
