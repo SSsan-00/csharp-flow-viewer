@@ -129,6 +129,45 @@ public class AnnotationMatcherTests
     }
 
     [TestMethod]
+    public void ACommitNeverPublishesRazorRootsWithoutTheirProof()
+    {
+        var dir = Directory.CreateTempSubdirectory("razor-proof-commit-");
+        try
+        {
+            var store = new AnnotationStateStore(Path.Combine(dir.FullName, "legacy.json"));
+            var committed = store.Commit(store.Empty());
+            var state = committed.CopyForEdit() with { ActiveDiagram = "local" };
+            var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+            var graph = Line(Start, First, Audit, End) with { IsPartial = true };
+            var record = AnnotationMatcher.Capture(Prepare(graph, scope: scope),
+                new() { Marked = [First.Id] }, null, null);
+            const string reason = "razor-static-overview-no-model-v1";
+            const string analyzer = "test-analyzer";
+            state.Diagrams.Add("local", record);
+            state.RazorEdits.Add("local", RazorEditEvidence.Capture("local", record, committed.Revision + 1,
+                reason, analyzer, [First.Id], [])!);
+            state.EditedTargets.Add("clear-witness");
+            try { store.Commit(state); }
+            catch (IOException)
+            {
+                var failed = store.Read()!;
+                Assert.IsFalse(failed.Diagrams.ContainsKey("local"),
+                    "split commit exposed new roots without a matching proof");
+                Assert.IsFalse(failed.EditedTargets.Contains("clear-witness"));
+                Assert.AreEqual(committed.Revision, failed.Revision);
+                throw;
+            }
+            var reopened = store.Read()!;
+            Assert.AreEqual(committed.Revision + 1, reopened.Revision);
+            Assert.IsTrue(reopened.EditedTargets.Contains("clear-witness"));
+            var saved = reopened.Diagrams["local"];
+            CollectionAssert.AreEqual(new[] { First.Id }, saved.Marked);
+            Assert.IsTrue(reopened.RazorEdits["local"].Verifies("local", saved, reopened.Revision, reason, analyzer));
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    [TestMethod]
     public void ExactLocalRazorRequiresSameGraphAndDoesNotRelaxMigration()
     {
         var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
