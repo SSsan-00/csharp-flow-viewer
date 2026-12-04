@@ -244,3 +244,15 @@ output and ending in `0002` for the second. Use separate `-o` directories and
 With the second probe, run `razor-durable-rebuild-hold` with the same saved
 fixture and a fresh output. It asserts different analyzer IDs, no applied
 marks and exact old roots on disk. See the two-build CI log in VERIFICATION.md.
+
+### Import and publication controls for durable Razor proof
+
+On Windows run `Test-RazorOrdinarySaveMutation.ps1 -Output <fresh-directory>`
+with PowerShell 7 from an isolated checkout. It builds the real product and
+runs native WPF processes. The import control checks the archived bytes and
+committed import receipt before comparing local proof. The publication control
+pauses the real producer with a task completion barrier, commits a mark-to-gray
+edit, and drops only the cached projection to exercise the revision and
+snapshot guard. Separate processes verify the saved mark-to-gray result.
+A successful product build and the expected failing assertion, followed by
+clean passes after restoring the source, are required for mutation detection.
