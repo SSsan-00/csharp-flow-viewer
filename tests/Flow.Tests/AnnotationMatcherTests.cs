@@ -84,26 +84,41 @@ public class AnnotationMatcherTests
         Assert.AreEqual(AnnotationDisposition.Insufficient,
             restored.Decisions.Single(d => d.Kind == AnnotationRootKind.Gray).Disposition);
 
-        foreach (var held in new[]
+        foreach (var (name, held) in new[]
         {
-            Apply(receipt: proof with { Version = 99 }),
-            Apply(receipt: proof with { Digest = Layout }),
-            Apply(receipt: proof with { SavedRevision = 4 }),
-            Apply(receipt: proof with { Marked = [], Gray = [Audit.Id] }),
-            Apply(revision: 4),
-            Apply(recordId: "other"),
-            Apply(partialReason: "other"),
-            Apply(analyzerVersion: "other"),
-            Apply(saved: record with { Marked = [] }),
-            Apply(saved: record with { Owner = Owner with { Signature = "other" } }),
-            Apply(saved: record with { Edges = [] }),
-            Apply(saved: record with { Scope = scope with { Dependencies = Layout } }),
-            Apply(target: Prepare(graph, scope: scope with { Dependencies = Layout })),
-            Apply(target: Prepare(graph with { Edges = [] }, scope: scope))
+            ("unknown-proof-version", Apply(receipt: WithFutureVersion())),
+            ("mismatched-proof-digest", Apply(receipt: proof with { Digest = Layout })),
+            ("changed-proof-revision", Apply(receipt: proof with { SavedRevision = 4 })),
+            ("unverified-root-substitution", Apply(receipt: proof with { Marked = [], Gray = [Audit.Id] })),
+            ("future-proof-revision", Apply(revision: 4)),
+            ("other-local-record", Apply(recordId: "other")),
+            ("different-partial-reason", Apply(partialReason: "other")),
+            ("different-analyzer-contract", Apply(analyzerVersion: "other")),
+            ("removed-root", Apply(saved: record with { Marked = [] })),
+            ("different-saved-owner", Apply(saved: record with { Owner = Owner with { Signature = "other" } })),
+            ("different-saved-control-edges", Apply(saved: record with { Edges = [] })),
+            ("different-saved-dependency", Apply(saved: record with { Scope = scope with { Dependencies = Layout } })),
+            ("different-current-dependency", Apply(target: Prepare(graph, scope: scope with { Dependencies = Layout }))),
+            ("different-current-control-edges", Apply(target: Prepare(graph with { Edges = [] }, scope: scope)))
         })
         {
-            Assert.IsEmpty(held.Roots.Marked);
-            Assert.IsEmpty(held.Roots.GrayRoots);
+            Assert.IsEmpty(held.Roots.Marked, name);
+            Assert.IsEmpty(held.Roots.GrayRoots, name);
+        }
+
+        RazorEditEvidence WithFutureVersion()
+        {
+            var future = proof with { Version = 99 };
+            // A newer writer could have produced a self-consistent receipt. The version
+            // gate must reject it even when a digest mismatch would not catch it.
+            var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                Contract = "local-razor-edit/v1", future.Version, future.SavedRevision, future.Reason, future.Analyzer,
+                Record = "local", record.Scope, record.Owner, record.AnchorVersion, record.Fingerprint,
+                record.Projection, record.LayoutHash, record.Partial, record.Vertices, record.Edges,
+                future.Marked, future.Gray
+            });
+            return future with { Digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)) };
         }
 
         AnnotationMatch Apply(RazorEditEvidence? receipt = null, AnchoredDiagramState? saved = null,
