@@ -9,7 +9,7 @@ using Flow.Model;
 
 internal static class RazorSwitch
 {
-    internal static async Task RunAsync(string input, string output, bool overview)
+    internal static async Task RunAsync(string input, string output, bool overview, string? stage = null, string? seeds = null)
     {
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const string source = """
@@ -25,12 +25,32 @@ internal static class RazorSwitch
             }
             </script>
             """;
-        var fixture = Directory.CreateDirectory(Path.Combine(output, "fixture")).FullName;
-        File.Copy(Path.Combine(input, "Synthetic.csproj"), Path.Combine(fixture, "Synthetic.csproj"));
-        File.Copy(Path.Combine(input, "NuGet.Config"), Path.Combine(fixture, "NuGet.Config"));
-        File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
-        File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
-        File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof";
+        var fixture = Path.Combine(reopen ? seeds! : output, "fixture");
+        if (reopen)
+        {
+            var origin = Path.Combine(seeds!, "profile", "file-states", "v2");
+            var target = Path.Combine(output, "profile", "file-states", "v2");
+            ClearRestart.CopyV2(origin, target);
+            if (stage == "razor-durable-no-proof")
+            {
+                foreach (var path in Directory.GetFiles(target, "*.json"))
+                {
+                    var state = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+                    state.Remove("RazorEdits");
+                    File.WriteAllText(path, state.ToJsonString());
+                }
+            }
+        }
+        else
+        {
+            Directory.CreateDirectory(fixture);
+            File.Copy(Path.Combine(input, "Synthetic.csproj"), Path.Combine(fixture, "Synthetic.csproj"));
+            File.Copy(Path.Combine(input, "NuGet.Config"), Path.Combine(fixture, "NuGet.Config"));
+            File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
+            File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
+            File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+        }
         var type = typeof(MainWindow);
         var window = new MainWindow();
         foreach (var startup in new[] { "StartPreview", "RestoreProject" })
@@ -48,6 +68,19 @@ internal static class RazorSwitch
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (overview ? "onclick → firstCheck()" : "firstCheck()"));
             var second = graph.Nodes.Single(n => n.Label == (overview ? "onclick → secondCheck()" : "secondCheck()"));
+            if (reopen)
+            {
+                var roots = Roots();
+                if (stage == "razor-durable-no-proof")
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
+                        "a file without explicit proof still holds its partial roots");
+                else
+                    Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
+                        && HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                        "independent process restores exact roots and source ranges");
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
+            }
             Edit(first.Id, "mark");
             Edit(second.Id, "gray");
             Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]),
@@ -61,6 +94,11 @@ internal static class RazorSwitch
             {
                 Console.WriteLine($"first={first.Source}; second={second.Source}; paint={string.Join(", ", Paint())}; counts={Counts()}; updating={ReviewUpdating()}");
                 throw;
+            }
+            if (stage == "razor-durable-save")
+            {
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
             }
             var before = Paint();
             var counts = Counts();
@@ -78,13 +116,13 @@ internal static class RazorSwitch
                 "a cleared mark stays cleared after a second file switch");
             if (overview)
             {
-                // A project reload ends the editing session. The incomplete record is still
-                // stored, but the exact-session permission must not leak into the new project.
+                // A new session has no transient permission, and must use the committed proof.
                 await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
                     new ProjectOptions("Release", "net9.0"), null, false, false)!;
                 await Open("A.cshtml");
-                Check(Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0 && Paint().Length == 0,
-                    "a new project session does not auto-restore incomplete roots");
+                Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id])
+                    && !HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                    "a reloaded project restores the remaining gray root without resurrecting a cleared mark");
             }
             Console.WriteLine($"PASS Razor {(overview ? "page overview" : "browser function")} A→B→A: isolated roots, source paint, counts, and durable clear.");
         }

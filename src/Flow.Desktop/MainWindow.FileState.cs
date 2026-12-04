@@ -47,7 +47,7 @@ public partial class MainWindow
 
     private bool SaveFileState() => CommitFileState(null);
 
-    private bool CommitFileState(RestoredView? importedView)
+    private bool CommitFileState(RestoredView? importedView, IReadOnlyCollection<string>? explicitTargets = null)
     {
         if (fileStatePath is null || !HasSource || annotationFiles is not { } files) return false;
         try
@@ -69,16 +69,22 @@ public partial class MainWindow
                     importedView is null ? selectedNode?.Id : importedView.Node,
                     importedView is null ? CompatibleViewport() : importedView.Viewport);
                 ReplaceLocalDiagram(next, active, capture, review.Restored.GetValueOrDefault(entry.Id)?.LocalHold);
+                if (explicitTargets is not null)
+                    UpdateRazorEditEvidence(next, active, current, capture, explicitTargets);
                 savedViewport = current.Scope.Complete && !capture.Partial && capture.Viewport is not null;
             }
             if (method is null) (active, legacyView) = (null, null);
             if (next.ActiveDiagram is { } previous && previous != active && next.Diagrams[previous] is
                 { Marked.Length: 0, GrayRoots.Length: 0, Selected: null } old
                 && (old.Viewport is null || previous == sourceReview?.CompatibleViewportRecord))
+            {
                 next.Diagrams.Remove(previous);
+                next.RazorEdits.Remove(previous);
+            }
             using var timing = FlowTiming.Log.Measure("annotation-migration-save");
             var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view, LegacyViewHash = legacyView });
             annotationFiles = files with { State = committed, LegacyViewHash = legacyView };
+            if (explicitTargets is not null && sourceReview is { } updated) updated.SavedRecords = null;
             if (savedViewport && sourceReview is { } showing) showing.CompatibleViewportRecord = active;
             return true;
         }
@@ -87,6 +93,32 @@ public partial class MainWindow
             SetStatus("ファイルの表示状態を保存できません。", attention: true);
             return false;
         }
+    }
+
+    private void UpdateRazorEditEvidence(PersistedAnnotationState next, string recordId,
+        PreparedAnnotationDiagram current, AnchoredDiagramState capture, IReadOnlyCollection<string> explicitTargets)
+    {
+        next.RazorEdits.Remove(recordId, out var previousProof);
+        if (ActiveRazorProofReason() is not { } reason || next.Diagrams.GetValueOrDefault(recordId) != capture)
+            return;
+        var prior = annotationFiles?.State.Diagrams.GetValueOrDefault(recordId);
+        var retainPrior = prior is not null && previousProof?.Verifies(recordId, prior, next.Revision,
+            reason, razorProofAnalyzer) == true;
+        var marks = retainPrior ? previousProof!.Marked.ToHashSet(StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal);
+        var gray = retainPrior ? previousProof!.Gray.ToHashSet(StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in explicitTargets)
+        {
+            marks.Remove(id);
+            gray.Remove(id);
+            if (current.AnchorFor(id) is null) continue;
+            if (capture.Marked.Contains(id, StringComparer.Ordinal)) marks.Add(id);
+            if (capture.GrayRoots.Contains(id, StringComparer.Ordinal)) gray.Add(id);
+        }
+        marks.IntersectWith(capture.Marked);
+        gray.IntersectWith(capture.GrayRoots);
+        if (RazorEditEvidence.Capture(recordId, capture, checked(next.Revision + 1),
+            reason, razorProofAnalyzer, marks, gray) is { } proof)
+            next.RazorEdits.Add(recordId, proof);
     }
 
     private FileViewState CaptureFileState()

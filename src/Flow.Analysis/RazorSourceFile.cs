@@ -128,6 +128,30 @@ public sealed class RazorSourceFile
     public string Text { get; }
     public AnalyzedAnnotationInput? AnnotationInput { get; internal set; }
     internal bool MissingPageModelOnly { get; set; }
+    internal bool VerifiedModelAbsence { get; set; }
+
+    // The page-wide graph is a static overview by design. Only accept that kind of partial
+    // graph, not a parser failure, truncated graph, or uncertain request/binding.
+    public string? ExactLocalAnnotationReason(int entryId, FlowDiagram graph)
+    {
+        if (graph.IncompleteAnnotationEvidence || !HasDeterministicBrowserBindings(entryId, graph)) return null;
+        var complete = AnnotationInput?.Complete == true;
+        if (entryId == -1)
+        {
+            if (!graph.IsPartial) return null;
+            if (complete) return "razor-static-overview-v1";
+            if (VerifiedModelAbsence && requests.Count == 0 && javaScript.Requests.Count == 0)
+                return "razor-static-overview-no-model-v1";
+        }
+        else if (!graph.IsPartial && !complete && VerifiedModelAbsence &&
+            !requests.ContainsKey(entryId) && !javaScript.Requests.Any(request => request.OwnerEntryId == entryId))
+            return "razor-browser-no-model-v1";
+        return null;
+    }
+
+    private static bool HasDeterministicBrowserBindings(int entryId, FlowDiagram graph) =>
+        graph.Nodes.All(node => !node.IsDefinitionCandidate && (node.CallTargets?.Count ?? 0) <= 1)
+        && (entryId == -1 || !graph.IsPartial);
 
     public bool CanRestoreExactLocalAnnotation(int entryId) =>
         MissingPageModelOnly && entryId != -1 && !requests.ContainsKey(entryId) &&
@@ -168,6 +192,7 @@ public sealed class RazorSourceFile
         handlers = pageHandlers;
         AnnotationInput = null;
         MissingPageModelOnly = false;
+        VerifiedModelAbsence = false;
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
     }
@@ -345,7 +370,11 @@ public sealed class RazorSourceFile
         if (visibleEntries.Length + visibleBindings.Length > 200)
             notices.Add("ページ全体では先頭200件のイベントを表示しています。各処理は一覧から選択できます。");
         if (javaScript.Requests.Count > 50) notices.Add("ページ全体では先頭50件のJavaScript HTTP送信を表示しています。各処理は一覧から選択できます。");
-        return new FlowDiagram(nodes, edges, notices, true);
+        return new FlowDiagram(nodes, edges, notices, true)
+        {
+            IncompleteAnnotationEvidence = rendering.IsTruncated || rendering.IncompleteAnnotationEvidence
+                || visibleEntries.Length + visibleBindings.Length > 200 || javaScript.Requests.Count > 50
+        };
 
         void AddEvent(string id, string label, SourceRange source, int? target,
             FlowTarget[]? destinations = null, int? link = null, SourceRange? candidate = null)

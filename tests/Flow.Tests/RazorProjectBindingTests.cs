@@ -58,6 +58,11 @@ public sealed class RazorProjectBindingTests
             Assert.IsEmpty(AnnotationMatcher.RestoreExactLocalRazor(saved, other).Roots.Marked);
             var reopened = await Load(pagePath);
             var (same, _) = Prepare(reopened);
+            var browser = reopened.Entries.Single(e => e.Name == "review");
+            Assert.AreEqual(modelDirective.Length == 0 ? "razor-browser-no-model-v1" : null,
+                reopened.ExactLocalAnnotationReason(browser.Id, reopened.Analyze(browser.Id)));
+            Assert.IsNull(reopened.ExactLocalAnnotationReason(-1, reopened.Analyze(-1)),
+                "the overview has an HTTP request and cannot ignore the missing PageModel");
             Assert.IsEmpty(AnnotationMatcher.Match(saved, same).Roots.Marked, "import/migration stays conservative");
             var restored = AnnotationMatcher.RestoreExactLocalRazor(saved, same);
             CollectionAssert.AreEqual(new[] { mark }, restored.Roots.Marked.ToArray());
@@ -70,6 +75,23 @@ public sealed class RazorProjectBindingTests
             await File.WriteAllTextAsync(pagePath, source + "\n<script src=\"/missing.js\"></script>");
             var incomplete = await Load(pagePath);
             Assert.IsFalse(incomplete.CanRestoreExactLocalAnnotation(incomplete.Entries.Single(e => e.Name == "review").Id));
+            Assert.IsNull(incomplete.ExactLocalAnnotationReason(-1, incomplete.Analyze(-1)),
+                "a script read failure is not complete dependency evidence");
+            var simple = """
+                @page
+                <button onclick="first()">Check</button>
+                <script>function first() {}</script>
+                """;
+            await File.WriteAllTextAsync(pagePath, simple);
+            var overview = await Load(pagePath);
+            Assert.AreEqual("razor-static-overview-no-model-v1",
+                overview.ExactLocalAnnotationReason(-1, overview.Analyze(-1)));
+            await File.WriteAllTextAsync(pagePath, simple + string.Concat(Enumerable.Repeat(
+                "\n<button onclick=\"first()\">Check</button>", 200)));
+            var truncated = await Load(pagePath);
+            var truncatedGraph = truncated.Analyze(-1);
+            Assert.IsTrue(truncatedGraph.IsPartial && truncatedGraph.IncompleteAnnotationEvidence);
+            Assert.IsNull(truncated.ExactLocalAnnotationReason(-1, truncatedGraph));
 
             (PreparedAnnotationDiagram Prepared, FlowDiagram Graph) Prepare(RazorSourceFile page)
             {

@@ -11,8 +11,15 @@ public static partial class AnnotationMatcher
         CancellationToken token = default, bool editedInSession = false) =>
         MatchCore(saved, current, exactLocal: true, editedInSession, token);
 
+    public static AnnotationMatch RestorePersistedLocalRazor(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
+        RazorEditEvidence evidence, string recordId, long revision, string reason, string analyzer,
+        CancellationToken token = default) =>
+        evidence.Verifies(recordId, saved, revision, reason, analyzer)
+            ? MatchCore(saved, current, exactLocal: true, editedInSession: true, token, evidence)
+            : Match(saved, current, token);
+
     private static AnnotationMatch MatchCore(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
-        bool exactLocal, bool editedInSession, CancellationToken token)
+        bool exactLocal, bool editedInSession, CancellationToken token, RazorEditEvidence? evidence = null)
     {
         token.ThrowIfCancellationRequested();
         var roots = new NodeAnnotations();
@@ -25,6 +32,8 @@ public static partial class AnnotationMatcher
             .GroupBy(r => r.Id, StringComparer.Ordinal).Where(g => g.Count() > 1)
             .Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
         var reason = CheckContract(saved, current, exactLocal, editedInSession);
+        var provenMarks = evidence?.Marked.ToHashSet(StringComparer.Ordinal);
+        var provenGray = evidence?.Gray.ToHashSet(StringComparer.Ordinal);
         AnnotationVertexIndex? previous = null;
         if (reason is null)
         {
@@ -57,6 +66,9 @@ public static partial class AnnotationMatcher
             if (reason is { } gate) return Hold(gate);
             if (string.IsNullOrEmpty(id) || !previous!.ById.TryGetValue(id, out var source)) return Hold(AnnotationDisposition.Invalid);
             if (kind != AnnotationRootKind.Selection && conflicting.Contains(id)) return Hold(AnnotationDisposition.Conflict);
+            if (kind == AnnotationRootKind.Mark && provenMarks?.Contains(id) == false
+                || kind == AnnotationRootKind.Gray && provenGray?.Contains(id) == false)
+                return Hold(AnnotationDisposition.Insufficient);
             if (source.Anchor is not { } anchor || !source.Reachable || source.DefinitionCandidate)
                 return Hold(AnnotationDisposition.Insufficient);
             if (!previous.Unique(source)) return Hold(AnnotationDisposition.Ambiguous);

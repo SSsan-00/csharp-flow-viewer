@@ -69,6 +69,51 @@ public class AnnotationMatcherTests
     }
 
     [TestMethod]
+    public void DurableRazorEvidenceAppliesOnlyExplicitRootsOnTheSameGraphAndContract()
+    {
+        const string reason = "razor-static-overview-no-model-v1";
+        const string analyzer = "test-analyzer";
+        var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+        var graph = Line(Start, First, Audit, End) with { IsPartial = true };
+        var current = Prepare(graph, scope: scope);
+        var record = AnnotationMatcher.Capture(current, new() { Marked = [First.Id], GrayRoots = [Audit.Id] }, null, null);
+        var proof = RazorEditEvidence.Capture("local", record, 5, reason, analyzer, [First.Id], [])!;
+        var restored = Apply();
+        CollectionAssert.AreEqual(new[] { First.Id }, restored.Roots.Marked.ToArray());
+        Assert.IsEmpty(restored.Roots.GrayRoots, "an unrelated root is not certified by an explicit edit");
+        Assert.AreEqual(AnnotationDisposition.Insufficient,
+            restored.Decisions.Single(d => d.Kind == AnnotationRootKind.Gray).Disposition);
+
+        foreach (var held in new[]
+        {
+            Apply(receipt: proof with { Version = 99 }),
+            Apply(receipt: proof with { Digest = Layout }),
+            Apply(receipt: proof with { SavedRevision = 4 }),
+            Apply(receipt: proof with { Marked = [], Gray = [Audit.Id] }),
+            Apply(revision: 4),
+            Apply(recordId: "other"),
+            Apply(partialReason: "other"),
+            Apply(analyzerVersion: "other"),
+            Apply(saved: record with { Marked = [] }),
+            Apply(saved: record with { Owner = Owner with { Signature = "other" } }),
+            Apply(saved: record with { Edges = [] }),
+            Apply(saved: record with { Scope = scope with { Dependencies = Layout } }),
+            Apply(target: Prepare(graph, scope: scope with { Dependencies = Layout })),
+            Apply(target: Prepare(graph with { Edges = [] }, scope: scope))
+        })
+        {
+            Assert.IsEmpty(held.Roots.Marked);
+            Assert.IsEmpty(held.Roots.GrayRoots);
+        }
+
+        AnnotationMatch Apply(RazorEditEvidence? receipt = null, AnchoredDiagramState? saved = null,
+            PreparedAnnotationDiagram? target = null, long revision = 5, string recordId = "local",
+            string partialReason = reason, string analyzerVersion = analyzer) =>
+            AnnotationMatcher.RestorePersistedLocalRazor(saved ?? record, target ?? current,
+                receipt ?? proof, recordId, revision, partialReason, analyzerVersion);
+    }
+
+    [TestMethod]
     public void ExactLocalRazorRequiresSameGraphAndDoesNotRelaxMigration()
     {
         var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
