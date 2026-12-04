@@ -173,13 +173,16 @@ internal static class RazorSwitch
                 }
                 if (!reopen)
                 {
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var priorRevision = store.Read()!.Revision;
                     var clearStart = Stopwatch.GetTimestamp();
                     var allocated = GC.GetTotalAllocatedBytes(true);
-                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
-                    Check((bool)Call("ClearConfirmedAnnotations", key, true)!, "partial overview clear actually commits");
+                    Edit(first.Id, "clear");
+                    Edit(second.Id, "clear");
                     await Program.Wait(() => Held() && !ReviewUpdating(), "partial overview clear painted");
                     clearMs = Stopwatch.GetElapsedTime(clearStart).TotalMilliseconds;
                     clearAllocated = GC.GetTotalAllocatedBytes(true) - allocated;
+                    Check(store.Read()!.Revision == priorRevision + 2, "both clears committed");
                     clearedBytes = new FileInfo(stateFile).Length;
                 }
                 Console.WriteLine(JsonSerializer.Serialize(new {
