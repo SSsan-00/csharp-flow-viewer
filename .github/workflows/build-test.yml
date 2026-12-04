@@ -41,6 +41,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
           exit $LASTEXITCODE
+      - name: Observe baseline Razor annotation persistence
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-baseline-' + [guid]::NewGuid())
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-baseline-save $input $saved - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-baseline-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          exit $LASTEXITCODE
+      - name: Observe baseline Razor edit proof eviction
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $output = Join-Path $env:RUNNER_TEMP ('flow-razor-eviction-' + [guid]::NewGuid())
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-baseline-eviction $input $output - $env:GITHUB_SHA
+          exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
       - name: Save test results
