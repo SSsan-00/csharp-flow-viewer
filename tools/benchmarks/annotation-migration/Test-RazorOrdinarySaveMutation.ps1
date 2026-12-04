@@ -12,10 +12,10 @@ function Build([string]$label) {
     dotnet build $probe -c Release "-p:ViewerRoot=$root" -o $bin *> (Join-Path $Output "$label-build.txt")
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $label" }
 }
-function Probe([string]$stage, [string]$label, [string]$expected = '') {
+function Probe([string]$stage, [string]$label, [string]$expected = '', [string]$from = $seed) {
     $log = Join-Path $Output "$label-test.txt"
     $dest = if ($label -eq 'seed') { $seed } else { Join-Path $Output $label }
-    $from = if ($label -eq 'seed') { '-' } else { $seed }
+    if ($label -eq 'seed') { $from = '-' }
     dotnet "$bin/MigrationProbe.dll" $stage $inputs $dest $from $commit *> $log
     $exitCode = $LASTEXITCODE
     Get-Content -LiteralPath $log
@@ -51,3 +51,22 @@ try {
 }
 Build 'clean-after'
 Probe 'razor-durable-no-proof' 'clean-after'
+
+# Deliberately oppose the authentic pre-clear proof to current explicit-clear keys.
+Probe 'razor-durable-clear' 'tombstone-seed'
+$clearedSeed = Join-Path $Output 'tombstone-seed'
+Probe 'razor-durable-clear-tombstone' 'tombstone-clean-before' '' $clearedSeed
+$migration = Join-Path $root 'src/Flow.Desktop/MainWindow.AnnotationMigration.cs'
+$migrationBytes = [IO.File]::ReadAllBytes($migration)
+$migrationText = [IO.File]::ReadAllText($migration)
+$pattern = 'bool cleared = files\.State\.EditedTargets\.Contains\(LocalClearKey\(localId, id\)\)\s*\|\| stable is not null && files\.State\.EditedTargets\.Contains\(ClearedTargetKey\(stable\)\);'
+if ([regex]::Matches($migrationText, $pattern).Count -ne 1) { throw 'Ambiguous tombstone mutation site.' }
+try {
+    [IO.File]::WriteAllText($migration, [regex]::Replace($migrationText, $pattern, 'bool cleared = false;'))
+    Build 'ignore-tombstones'
+    Probe 'razor-durable-clear-tombstone' 'ignore-tombstones' 'newer clear tombstones must veto' $clearedSeed
+} finally {
+    [IO.File]::WriteAllBytes($migration, $migrationBytes)
+}
+Build 'tombstone-clean-after'
+Probe 'razor-durable-clear-tombstone' 'tombstone-clean-after' '' $clearedSeed

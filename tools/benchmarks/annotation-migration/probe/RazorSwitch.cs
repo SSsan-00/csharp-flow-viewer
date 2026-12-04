@@ -39,15 +39,31 @@ internal static class RazorSwitch
         var clear = stage == "razor-durable-clear";
         var cleared = stage == "razor-durable-cleared-reopen";
         var conflict = stage == "razor-durable-write-conflict";
+        var tombstone = stage == "razor-durable-clear-tombstone";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native || benchHeld || benchRestored;
-        var fixture = reupgrade || cleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+            || clear || cleared || conflict || native || tombstone || benchHeld || benchRestored;
+        var fixture = reupgrade || cleared || tombstone ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
             var origin = bench ? Path.Combine(seeds!, "observed-v2") : Path.Combine(seeds!, "profile", "file-states", "v2");
             var target = Path.Combine(output, "profile", "file-states", "v2");
             ClearRestart.CopyV2(origin, target);
+            if (tombstone)
+            {
+                // Deliberately oppose valid earlier roots/proof to newer explicit-clear
+                // records for the same source. This is not how import normally writes.
+                var file = Directory.GetFiles(target, "*.json").Single();
+                var newer = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+                var earlier = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(seeds!, "before-clear-v2.json")))!.AsObject();
+                if (newer["Revision"]!.GetValue<long>() <= earlier["Revision"]!.GetValue<long>()
+                    || newer["EditedTargets"]!.AsArray().Count <= earlier["EditedTargets"]!.AsArray().Count
+                    || earlier["RazorEdits"]!.AsObject().Count != 1)
+                    throw new InvalidDataException("Invalid competing proof and clear fixture.");
+                foreach (var field in new[] { "Diagrams", "RazorEdits", "ActiveDiagram" })
+                    newer[field] = earlier[field]?.DeepClone();
+                File.WriteAllText(file, newer.ToJsonString());
+            }
             if (stage == "razor-durable-no-proof")
             {
                 foreach (var path in Directory.GetFiles(target, "*.json"))
@@ -201,6 +217,13 @@ internal static class RazorSwitch
             if (reopen)
             {
                 var roots = Roots();
+                if (tombstone)
+                {
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
+                        "the newer clear tombstones must veto old valid Razor roots");
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
                 if (downgrade || reupgrade || cleared || stage == "razor-durable-no-proof")
                     Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
                         "a file without explicit proof still holds its partial roots");
@@ -257,6 +280,8 @@ internal static class RazorSwitch
                     var export = Path.Combine(clear ? output : seeds!, "before-clear.json");
                     if (clear)
                     {
+                        var priorStore = new AnnotationStateStore(Field<string>("fileStatePath"));
+                        File.Copy(priorStore.StatePath, Path.Combine(output, "before-clear-v2.json"));
                         Call("ExportAnnotationsToFile", key, export);
                         Edit(first.Id, "clear");
                         Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id]),
