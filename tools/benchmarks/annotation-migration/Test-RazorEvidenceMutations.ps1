@@ -55,7 +55,7 @@ foreach ($case in $cases) {
         }
         [IO.File]::WriteAllText($file, $mutated)
         $test = if ($case.Test) { $case.Test } else { $defaultTest }
-        $count = if ($case.Count) { $case.Count } else { 1 }
+        $count = if ($case.ContainsKey('Count')) { [int]$case['Count'] } else { 1 }
         Run-Probe $case.Name $case.Expected $test $count
     } finally {
         [IO.File]::WriteAllBytes($file, $originalBytes)
