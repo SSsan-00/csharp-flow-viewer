@@ -25,6 +25,7 @@ internal static class RazorSwitch
             }
             </script>
             """;
+        var boundary = stage == "razor-durable-many-records";
         var downgrade = stage == "razor-durable-downgrade";
         var reupgrade = stage == "razor-durable-reupgrade";
         var clear = stage == "razor-durable-clear";
@@ -57,6 +58,13 @@ internal static class RazorSwitch
             File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
             File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
             File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+            if (boundary)
+            {
+                var declarations = Enumerable.Range(1, 2047).Select(i =>
+                    $"function fill{i}() {{ firstCheck(); }}");
+                File.WriteAllText(Path.Combine(fixture, "Fill.cshtml"),
+                    source.Replace("</script>", string.Join("\n", declarations) + "\n</script>"));
+            }
         }
         var type = typeof(MainWindow);
         var window = new MainWindow();
@@ -150,6 +158,42 @@ internal static class RazorSwitch
             {
                 Console.WriteLine($"first={first.Source}; second={second.Source}; paint={string.Join(", ", Paint())}; counts={Counts()}; updating={ReviewUpdating()}");
                 throw;
+            }
+            if (boundary)
+            {
+                await Open("Fill.cshtml");
+                var names = Field<ListBox>("MethodsBox").Items.Cast<MethodEntry>().Where(e =>
+                    e.Name.StartsWith("fill", StringComparison.Ordinal)).Select(e => e.Name).ToArray();
+                Check(names.Length == 2047 && names.Distinct(StringComparer.Ordinal).Count() == 2047,
+                    "all independent annotation owners are present");
+                var saved = new HashSet<string>(StringComparer.Ordinal);
+                for (var i = 0; i < names.Length; i++)
+                {
+                    var name = names[i];
+                    var methods = Field<ListBox>("MethodsBox");
+                    var target = methods.Items.Cast<MethodEntry>().Single(e => e.Name == name);
+                    methods.SelectedItem = target;
+                    await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method") == target, name);
+                    var call = Field<FlowDiagram>("diagram").Nodes.Single(n => n.Label == "firstCheck()");
+                    Edit(call.Id, "mark");
+                    var files = Field<object>("annotationFiles");
+                    var state = (PersistedAnnotationState)files.GetType().GetProperty("State")!.GetValue(files)!;
+                    Check(state.ActiveDiagram is { } id && saved.Add(id) && state.Diagrams[id].Marked.Length == 1,
+                        $"commit independent root {name}");
+                    var total = saved.Count + 1;
+                    if (total is not (1023 or 1024 or 1025 or 2048)) continue;
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    using (var json = JsonDocument.Parse(File.ReadAllText(store.StatePath)))
+                        Check(json.RootElement.GetProperty("RazorEdits").EnumerateObject().Count() == saved.Count,
+                            "each edit has a committed independent proof");
+                    await Open("A.cshtml");
+                    Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id])
+                        && HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                        $"original durable roots reopen at {total} record identities");
+                    Console.WriteLine($"PASS Razor proof boundary {total}, PID {Environment.ProcessId}.");
+                    if (total != 2048) await Open("Fill.cshtml");
+                }
+                return;
             }
             if (stage == "razor-durable-save")
             {

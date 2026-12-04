@@ -23,8 +23,8 @@ function Run-Probe([string]$name, [string]$expected) {
     if ($rows.Count -ne 1 -or $rows[0].testName -notlike '*DurableRazorEvidence*') { throw "Wrong test selected for $name" }
     if (!$expected) {
         if ($exitCode -ne 0 -or $rows[0].outcome -ne 'Passed') { throw "Clean control failed for $name" }
-    } elseif ($exitCode -ne 1 -or $rows[0].outcome -ne 'Failed'
-        -or $rows[0].Output.ErrorInfo.Message -notmatch [regex]::Escape($expected)) {
+    } elseif ($exitCode -ne 1 -or $rows[0].outcome -ne 'Failed' -or
+         $rows[0].Output.ErrorInfo.Message -notmatch [regex]::Escape($expected)) {
         throw "Mutation $name did not fail at expected assertion: $expected"
     }
     Write-Host "PASS mutation check $name : $expected"
