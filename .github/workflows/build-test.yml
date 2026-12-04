@@ -114,3 +114,14 @@ jobs:
       - name: Verify product mutations are detected
         shell: pwsh
         run: ./tools/benchmarks/annotation-migration/Test-RazorEvidenceMutations.ps1
+
+      - name: Verify regular save cannot certify held Razor roots
+        shell: pwsh
+        run: ./tools/benchmarks/annotation-migration/Test-RazorOrdinarySaveMutation.ps1 -Output (Join-Path $env:RUNNER_TEMP 'razor-save-mutation')
+      - name: Save desktop mutation logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: razor-ordinary-save-mutation
+          path: ${{ runner.temp }}/razor-save-mutation/*.txt
+          if-no-files-found: warn

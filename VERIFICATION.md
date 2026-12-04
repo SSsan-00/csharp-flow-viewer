@@ -492,3 +492,5 @@ dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Rele
 今回の2根で `RazorEdits` のJSON値は305 bytes、コミットした注釈ファイルは旧版比324 bytes増。業務ファイル、物理Windowsでの計測、画面描画完了までの時間、要求された陰性対照の残りはこのランの範囲外。
 
 [Windows CI 47289365038](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47289365038/job/144893755863) の `69d3f66` で、未取得の外部スクリプトを許す変異を2ケースとも意図したアサーションで検出。既存8変異も再実行成功。対象は欠落依存の一例であり、すべての失敗形を検証したわけではない。
+
+[Windows CI 47290585250](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47290585250/job/144897753437) の `5ccc538` では、注釈だけを先に保存して証跡の書き込み前に中断する製品変異をビルドし、証跡なしの根が公開されたとのアサーションで検出。無変異の前後対照および既存9製品変異も成功。実機の強制終了ではなく、隔離した保存処理への障害注入。
