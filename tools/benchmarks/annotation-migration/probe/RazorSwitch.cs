@@ -40,8 +40,9 @@ internal static class RazorSwitch
         var cleared = stage == "razor-durable-cleared-reopen";
         var conflict = stage == "razor-durable-write-conflict";
         var tombstone = stage == "razor-durable-clear-tombstone";
+        var rebuilt = stage == "razor-durable-rebuild-hold";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native || tombstone || benchHeld || benchRestored;
+            || clear || cleared || conflict || native || tombstone || rebuilt || benchHeld || benchRestored;
         var fixture = reupgrade || cleared || tombstone ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
@@ -217,6 +218,24 @@ internal static class RazorSwitch
             if (reopen)
             {
                 var roots = Roots();
+                if (rebuilt)
+                {
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    using var saved = JsonDocument.Parse(File.ReadAllBytes(store.StatePath));
+                    var state = saved.RootElement;
+                    var proof = state.GetProperty("RazorEdits").EnumerateObject().Single().Value;
+                    var original = proof.GetProperty("Analyzer").GetString();
+                    var current = typeof(RazorSourceFile).Module.ModuleVersionId.ToString("N");
+                    Check(original != current, "the rebuild must have a different analyzer identity");
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
+                        "a different analyzer identity must not apply the old roots");
+                    var record = state.GetProperty("Diagrams").GetProperty(state.GetProperty("ActiveDiagram").GetString()!);
+                    Check(record.GetProperty("Marked").EnumerateArray().Single().GetString() == first.Id
+                        && record.GetProperty("GrayRoots").EnumerateArray().Single().GetString() == second.Id,
+                        "the held marks remain on disk at the original nodes");
+                    Console.WriteLine($"PASS same-source rebuild: saved MVID {original}, current MVID {current}, roots held, PID {Environment.ProcessId}.");
+                    return;
+                }
                 if (tombstone)
                 {
                     Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,

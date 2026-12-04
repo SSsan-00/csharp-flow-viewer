@@ -496,3 +496,5 @@ dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Rele
 [Windows CI 47290585250](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47290585250/job/144897753437) の `5ccc538` では、注釈だけを先に保存して証跡の書き込み前に中断する製品変異をビルドし、証跡なしの根が公開されたとのアサーションで検出。無変異の前後対照および既存9製品変異も成功。実機の強制終了ではなく、隔離した保存処理への障害注入。
 
 [Windows mutation job 144907963736](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47293690228/job/144907963736) の `38d136e`：通常保存で証跡がない旧マークを誤って認証するWPF製品変異を指定アサーションで検出。同じ試験は無変異の前後で成功。同ランの別ジョブでは旧ライター向けに共有する検証コードが新型への静的参照を持っていたため旧版ビルドが失敗。検証コードをJSON照合に変更し、改めて全ランで検証する。
+
+[Windows CI 47297314398](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47297314398) の `c5ffc8f`：実際に保存した古いRazor証跡と、後から保存した解除記録を合成テスト状態で競合させた。製品の解除記録を無視する変異だけで旧根が復活し、指定アサーションで検出。変異前後のWPF対照は成功。通常の取り込み経路と、この意図的な保存状態の組み合わせは別の試験。Windowsテスト472件、Razor＋Edge 22件も同ランで成功した。
