@@ -42,11 +42,13 @@ internal static class RazorSwitch
         var tombstone = stage == "razor-durable-clear-tombstone";
         var importProof = stage == "razor-durable-import-proof";
         var publicationRace = stage == "razor-durable-publication-race";
+        var crashAttempt = stage == "razor-durable-crash-attempt";
+        var crashReopen = stage == "razor-durable-crash-reopen";
         var raceReopen = stage == "razor-durable-race-reopen";
         var rebuilt = stage == "razor-durable-rebuild-hold";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || benchHeld || benchRestored;
-        var fixture = reupgrade || cleared || tombstone || raceReopen ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || crashAttempt || crashReopen || benchHeld || benchRestored;
+        var fixture = reupgrade || cleared || tombstone || raceReopen || crashReopen ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
@@ -228,6 +230,26 @@ internal static class RazorSwitch
                         "independent restart preserves the newer mark-to-gray edit");
                     Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
                     return;
+                }
+                if (crashReopen)
+                {
+                    Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
+                        && HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                        "restart after killed writer retains original proof and roots");
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
+                if (crashAttempt)
+                {
+                    Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id]),
+                        "the writer opened the authentic earlier proof before attempting the new edit");
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    File.Copy(store.StatePath, Path.Combine(output, "before-shutdown.json"));
+                    File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    Environment.SetEnvironmentVariable("FLOW_PROBE_COMMIT_CHECKPOINT", Path.Combine(output, "checkpoint.ready"));
+                    try { Edit(first.Id, "gray"); }
+                    finally { Environment.SetEnvironmentVariable("FLOW_PROBE_COMMIT_CHECKPOINT", null); }
+                    throw new InvalidDataException("The test controller did not terminate the paused writer.");
                 }
                 if (rebuilt)
                 {

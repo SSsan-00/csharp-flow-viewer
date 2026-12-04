@@ -64,7 +64,8 @@ internal static class Program
             or "razor-durable-downgrade" or "razor-durable-reupgrade"
             or "razor-durable-clear" or "razor-durable-cleared-reopen" or "razor-durable-write-conflict"
             or "razor-durable-many-records" or "razor-durable-native" or "razor-durable-clear-tombstone" or "razor-durable-rebuild-hold"
-            or "razor-durable-import-proof" or "razor-durable-publication-race" or "razor-durable-race-reopen")
+            or "razor-durable-import-proof" or "razor-durable-publication-race" or "razor-durable-race-reopen"
+            or "razor-durable-crash-attempt" or "razor-durable-crash-reopen")
         {
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;

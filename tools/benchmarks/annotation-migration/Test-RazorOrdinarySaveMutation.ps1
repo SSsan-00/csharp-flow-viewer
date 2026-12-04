@@ -105,3 +105,68 @@ try {
 Build 'publication-clean-after'
 Probe 'razor-durable-publication-race' 'publication-clean-after'
 Probe 'razor-durable-race-reopen' 'publication-restart-after' '' (Join-Path $Output 'publication-clean-after')
+
+# Actual OS termination before/after the atomic replacement, while the store
+# still owns its write lock. The only injection is a blocking observation point.
+$stateSource = Join-Path $root 'src/Flow.Model/AnnotationStateStore.cs'
+$stateBytes = [IO.File]::ReadAllBytes($stateSource)
+$stateText = [IO.File]::ReadAllText($stateSource)
+$move = 'File.Move(temp, path, overwrite);'
+if ([regex]::Matches($stateText, [regex]::Escape($move)).Count -ne 1) { throw 'Ambiguous atomic move site.' }
+$pause = @'
+if (Environment.GetEnvironmentVariable("FLOW_PROBE_COMMIT_CHECKPOINT") is { Length: > 0 } checkpoint)
+            {
+                File.WriteAllLines(checkpoint + ".tmp", [path, temp]);
+                File.Move(checkpoint + ".tmp", checkpoint);
+                System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+            }
+'@
+foreach ($phase in 'before','after') {
+    try {
+        $instrumented = if ($phase -eq 'before') { "$pause`n            $move" } else { "$move`n            $pause" }
+        [IO.File]::WriteAllText($stateSource, $stateText.Replace($move, $instrumented))
+        Build "kill-$phase"
+        $target = Join-Path $Output "kill-$phase"
+        $stdout = Join-Path $Output "kill-$phase-stdout.txt"
+        $stderr = Join-Path $Output "kill-$phase-stderr.txt"
+        $argsLine = '"{0}" razor-durable-crash-attempt "{1}" "{2}" "{3}" {4}' -f (Join-Path $bin 'MigrationProbe.dll'),$inputs,$target,$seed,$commit
+        $writer = Start-Process dotnet -ArgumentList $argsLine -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        try {
+            $checkpoint = Join-Path $target 'checkpoint.ready'
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            while (!(Test-Path -LiteralPath $checkpoint) -and !$writer.HasExited -and $timer.Elapsed.TotalSeconds -lt 75) {
+                Start-Sleep -Milliseconds 25
+            }
+            if (!(Test-Path -LiteralPath $checkpoint) -or $writer.HasExited) {
+                Get-Content -LiteralPath $stdout,$stderr
+                throw "Writer did not reach the atomic $phase checkpoint."
+            }
+            $stateFile,$tempFile = Get-Content -LiteralPath $checkpoint
+            $profile = (Join-Path $target 'profile') + [IO.Path]::DirectorySeparatorChar
+            if (!$stateFile.StartsWith($profile,[StringComparison]::OrdinalIgnoreCase) -or !$tempFile.StartsWith($stateFile + '.')) {
+                throw 'Expected an isolated store path and its neighboring temporary file.'
+            }
+            $oldHash = (Get-FileHash -LiteralPath (Join-Path $target 'before-shutdown.json')).Hash
+            $candidateFile = if ($phase -eq 'before') { $tempFile } else { $stateFile }
+            $candidateHash = (Get-FileHash -LiteralPath $candidateFile).Hash
+            $newState = Get-Content -LiteralPath $candidateFile -Raw | ConvertFrom-Json -AsHashtable
+            $oldState = Get-Content -LiteralPath (Join-Path $target 'before-shutdown.json') -Raw | ConvertFrom-Json -AsHashtable
+            $active = $newState.ActiveDiagram
+            if ($candidateHash -eq $oldHash -or $newState.Revision -ne ($oldState.Revision + 1) -or
+                $newState.Diagrams[$active].Marked.Count -ne 0 -or $newState.Diagrams[$active].GrayRoots.Count -ne 2 -or
+                $newState.RazorEdits[$active].Gray.Count -ne 2) {
+                throw "Paused candidate must contain the atomic new roots and proof ($phase)."
+            }
+            Stop-Process -Id $writer.Id -Force
+            if (!$writer.WaitForExit(10000)) { throw 'Writer failed to terminate.' }
+            $expectedHash = if ($phase -eq 'before') { $oldHash } else { $candidateHash }
+            if ((Get-FileHash -LiteralPath $stateFile).Hash -ne $expectedHash) {
+                throw "Committed state changed unexpectedly after killing writer ($phase)."
+            }
+            Write-Host "PASS actual Windows kill $phase publication PID=$($writer.Id) old=$oldHash next=$candidateHash"
+        } finally { if (!$writer.HasExited) { Stop-Process -Id $writer.Id -Force } }
+    } finally { [IO.File]::WriteAllBytes($stateSource, $stateBytes) }
+}
+Build 'post-termination-clean'
+Probe 'razor-durable-crash-reopen' 'old-state-after-kill' '' (Join-Path $Output 'kill-before')
+Probe 'razor-durable-race-reopen' 'new-state-after-kill' '' (Join-Path $Output 'kill-after')
