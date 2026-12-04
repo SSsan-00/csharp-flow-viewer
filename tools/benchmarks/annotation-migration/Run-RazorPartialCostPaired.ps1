@@ -39,8 +39,9 @@ foreach ($round in 1..$Rounds) {
                 $observed = & dotnet $arm.Probe $stage $inputPath "$prefix-$operation" $seed $arm.Sha
                 if ($LASTEXITCODE -ne 0) { throw "$($arm.Name) $stage failed in round $round." }
                 $row = ($observed -join "`n") | ConvertFrom-Json
-                if ($row.stage -ne $stage -or $row.lines -ne $lines -or !$row.product.EndsWith($arm.Sha, [StringComparison]::OrdinalIgnoreCase)
-                    -or (($row.proofBytes -gt 2) -ne ($arm.Name -eq 'candidate'))) {
+                $expectedProduct = $row.product.EndsWith($arm.Sha, [StringComparison]::OrdinalIgnoreCase)
+                $expectedProof = ($row.proofBytes -gt 2) -eq ($arm.Name -eq 'candidate')
+                if ($row.stage -ne $stage -or $row.lines -ne $lines -or !$expectedProduct -or !$expectedProof) {
                     throw "Unexpected evidence for $($arm.Name) $stage in round $round."
                 }
                 $row | Add-Member -NotePropertyName arm -NotePropertyValue $arm.Name
