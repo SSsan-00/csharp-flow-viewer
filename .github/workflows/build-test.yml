@@ -58,6 +58,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-native $input "$saved-native" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-no-proof $input "$saved-no-proof" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $previous = Join-Path $root 'pre-durable'

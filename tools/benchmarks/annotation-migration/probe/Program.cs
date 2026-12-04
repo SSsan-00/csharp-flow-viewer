@@ -54,7 +54,7 @@ internal static class Program
         if (stage is "razor-durable-save" or "razor-durable-reopen" or "razor-durable-no-proof"
             or "razor-durable-downgrade" or "razor-durable-reupgrade"
             or "razor-durable-clear" or "razor-durable-cleared-reopen" or "razor-durable-write-conflict"
-            or "razor-durable-many-records")
+            or "razor-durable-many-records" or "razor-durable-native")
         {
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;

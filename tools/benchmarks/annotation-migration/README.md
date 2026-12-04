@@ -160,3 +160,28 @@ dotnet $probe candidate-projection-order "$h/inputs" "$boundWork/order-$sha" "$b
 ```
 
 On `699abdd`, all four cases suppressed the eligible root and the probe exited 1. On `67c2e0e`, all four cases applied the eligible root and retained the stale receipt as InputMismatch. The normal import and restart tests exercise these decisions through the user interface. [Before](observed/bound-order/699abdd.json) · [After](observed/bound-order/67c2e0e.json)
+
+
+### Durable Razor annotations (Windows, .NET 9)
+
+Use an isolated checkout and synthetic pages only. The fixture is created in a fresh test profile, not copied from an installed application or business project.
+
+```powershell
+$root = (Get-Location).Path
+$input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+$probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+$out = Join-Path $env:TEMP ('flow-razor-proof-' + [guid]::NewGuid())
+$sha = git rev-parse HEAD
+dotnet build $probe -c Release "-p:ViewerRoot=$root"
+if ($LASTEXITCODE -ne 0) { throw 'Probe build failed' }
+foreach ($stage in 'save', 'reopen', 'native', 'no-proof', 'clear', 'cleared-reopen', 'write-conflict', 'many-records') {
+  $destination = if ($stage -eq 'save') { $out } else { "$out-$stage" }
+  $seeds = if ($stage -eq 'save' -or $stage -eq 'many-records') { '-' } elseif ($stage -eq 'cleared-reopen') { "$out-clear" } else { $out }
+  dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- "razor-durable-$stage" $input $destination $seeds $sha
+  if ($LASTEXITCODE -ne 0) { throw "Probe failed: $stage" }
+}
+dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$out-many-reopened" "$out-many-records" $sha
+if ($LASTEXITCODE -ne 0) { throw 'Large-profile reopen failed' }
+```
+
+The native probe inspects the live WebView2 SVG separately from the AvalonEdit and WPF model checks. For downgrade/re-upgrade replay, see the exact pinned old-writer checkout and the two program invocations in [Windows CI](../../../.github/workflows/build-test.yml). That control makes the old executable save once; merely opening an old copy does not exercise serialization. The mutation script in this directory is for a disposable Windows checkout, not a working tree with local edits; set `RUNNER_TEMP` to an isolated temporary directory when running outside Actions.

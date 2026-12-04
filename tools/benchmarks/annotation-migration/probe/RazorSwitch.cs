@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using Flow.Analysis;
 using Flow.Desktop;
 using Flow.Model;
+using Microsoft.Web.WebView2.Wpf;
 
 internal static class RazorSwitch
 {
@@ -25,6 +26,7 @@ internal static class RazorSwitch
             }
             </script>
             """;
+        var native = stage == "razor-durable-native";
         var boundary = stage == "razor-durable-many-records";
         var downgrade = stage == "razor-durable-downgrade";
         var reupgrade = stage == "razor-durable-reupgrade";
@@ -32,7 +34,7 @@ internal static class RazorSwitch
         var cleared = stage == "razor-durable-cleared-reopen";
         var conflict = stage == "razor-durable-write-conflict";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict;
+            || clear || cleared || conflict || native;
         var fixture = reupgrade || cleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
@@ -68,9 +70,9 @@ internal static class RazorSwitch
         }
         var type = typeof(MainWindow);
         var window = new MainWindow();
-        foreach (var startup in new[] { "StartPreview", "RestoreProject" })
+        foreach (var startup in native ? new[] { "RestoreProject" } : new[] { "StartPreview", "RestoreProject" })
             window.Loaded -= (RoutedEventHandler)type.GetMethod(startup, members)!.CreateDelegate(typeof(RoutedEventHandler), window);
-        type.GetField("previewUnavailable", members)!.SetValue(window, true);
+        if (!native) type.GetField("previewUnavailable", members)!.SetValue(window, true);
         window.Show();
         try
         {
@@ -93,6 +95,38 @@ internal static class RazorSwitch
                     Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
                         && HasColor(first.Source!, true) && HasColor(second.Source!, false),
                         "independent process restores exact roots and source ranges");
+                if (native)
+                {
+                    await Program.Wait(() => Field<bool>("rendered"), "native WebView2 Razor render");
+                    var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                    var wanted = JsonSerializer.Serialize(new { mark = first.Id, gray = second.Id });
+                    var evaluate = """
+                        (function(wanted) {
+                            const marks = [...document.querySelectorAll("#graph [data-flow-id].marked")];
+                            const grays = [...document.querySelectorAll("#graph [data-flow-id].grayed")];
+                            const isTarget = (elements, id) => elements.some(e => e.dataset.flowId === id
+                                && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0
+                                && getComputedStyle(e).visibility === "visible");
+                            return { mark: isTarget(marks, wanted.mark), gray: isTarget(grays, wanted.gray),
+                                crossed: isTarget(marks, wanted.gray) || isTarget(grays, wanted.mark) };
+                        })
+                        """ + "(" + wanted + ")";
+                    var until = DateTime.UtcNow.AddSeconds(15);
+                    while (true)
+                    {
+                        var result = await web.ExecuteScriptAsync(evaluate).WaitAsync(TimeSpan.FromSeconds(5));
+                        using var doc = JsonDocument.Parse(result);
+                        var svg = doc.RootElement;
+                        if (svg.GetProperty("mark").GetBoolean() && svg.GetProperty("gray").GetBoolean()
+                            && !svg.GetProperty("crossed").GetBoolean())
+                        {
+                            Console.WriteLine($"WebView2 {web.Environment.BrowserVersionString}: {result}");
+                            break;
+                        }
+                        if (DateTime.UtcNow >= until) throw new InvalidDataException("Expected the rendered mark and gray on their SVG nodes: " + result);
+                        await Task.Delay(25);
+                    }
+                }
                 if (clear || cleared)
                 {
                     var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
