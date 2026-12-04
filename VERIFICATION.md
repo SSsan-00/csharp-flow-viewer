@@ -498,3 +498,7 @@ dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj -c Rele
 [Windows mutation job 144907963736](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47293690228/job/144907963736) の `38d136e`：通常保存で証跡がない旧マークを誤って認証するWPF製品変異を指定アサーションで検出。同じ試験は無変異の前後で成功。同ランの別ジョブでは旧ライター向けに共有する検証コードが新型への静的参照を持っていたため旧版ビルドが失敗。検証コードをJSON照合に変更し、改めて全ランで検証する。
 
 [Windows CI 47297314398](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47297314398) の `c5ffc8f`：実際に保存した古いRazor証跡と、後から保存した解除記録を合成テスト状態で競合させた。製品の解除記録を無視する変異だけで旧根が復活し、指定アサーションで検出。変異前後のWPF対照は成功。通常の取り込み経路と、この意図的な保存状態の組み合わせは別の試験。Windowsテスト472件、Razor＋Edge 22件も同ランで成功した。
+
+#### 同一ビルドの再起動と再ビルドの区別
+
+[Windows CI 47298528102](https://github.com/SSsan-00/csharp-flow-viewer/actions/runs/47298528102/job/144923950666) の `c5f1513`：同一チェックアウト、SDK 9.0.321、合成ファイルを固定し、`SourceRevisionId` だけを変えて独立ビルドした。Aで保存（PID 2784）、Aの別プロセス（6984）で復元。B（3680）は Flow.Analysis のMVIDが `47b06469966d4d97acc412163f0f1c63` から `48c1d37ab2a7495b941142fe79225e04` に変わり、同じ根を描画せず保存ファイルに保持した。両ビルドは警告なし。この試験は製品アップデート全般やインストーラーの試験ではなく、解析器の実バイナリ同一性による保留を示す。同じビルドでの再起動が今回の復元保証。MVIDの一致判定は緩めていない。

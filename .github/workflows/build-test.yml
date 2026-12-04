@@ -125,35 +125,3 @@ jobs:
           name: razor-ordinary-save-mutation
           path: ${{ runner.temp }}/razor-save-mutation/*.txt
           if-no-files-found: warn
-
-  razor-rebuild-identity:
-    # One-off release behavior investigation for this draft.
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 80
-    runs-on: windows-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-        with:
-          dotnet-version: '9.0.321'
-      - name: Vary build metadata while holding source and fixture fixed
-        shell: pwsh
-        run: |
-          $root = (Get-Location).Path
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
-          $fixture = 'tools/benchmarks/annotation-migration/held-input'
-          $seed = Join-Path $env:RUNNER_TEMP 'razor-same-source-seed'
-          $a = Join-Path $env:RUNNER_TEMP 'razor-same-source-a'
-          $b = Join-Path $env:RUNNER_TEMP 'razor-same-source-b'
-          dotnet build $probe -c Release "-p:ViewerRoot=$root" -p:SourceRevisionId=0000000000000000000000000000000000000001 -o $a
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet "$a/MigrationProbe.dll" razor-durable-save $fixture $seed - $env:GITHUB_SHA
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet "$a/MigrationProbe.dll" razor-durable-reopen $fixture "$seed-reopen" $seed $env:GITHUB_SHA
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build $probe -t:Rebuild -c Release "-p:ViewerRoot=$root" -p:SourceRevisionId=0000000000000000000000000000000000000002 -o $b
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet "$b/MigrationProbe.dll" razor-durable-rebuild-hold $fixture "$seed-rebuild" $seed $env:GITHUB_SHA
-          exit $LASTEXITCODE

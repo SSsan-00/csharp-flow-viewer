@@ -227,3 +227,20 @@ the `RazorEdits` JSON value; whole-file size is separately reported. Absolute
 file paths differ between isolated arms, so the source witness uses a
 fixture-relative file path and retains exact offset, length, line and node ID.
 The runner aborts on a lost sample or evidence mismatch.
+
+### Rebuild identity check
+
+Existing proof is intentionally scoped to the same analyzer binary identity.
+A rebuild with changed Git metadata can produce a different module identity
+without changing analyzer source. In that case the older roots remain on disk
+but the partial diagram does not automatically apply them. This is not a same-build restart failure.
+
+Reproduce on Windows with the pinned SDK. In one isolated checkout, build the
+probe twice with `dotnet build <MigrationProbe.csproj> -c Release`, overriding
+`-p:SourceRevisionId=0000000000000000000000000000000000000001` for the first
+output and ending in `0002` for the second. Use separate `-o` directories and
+`-t:Rebuild` for the second. With the first probe, run `razor-durable-save` and
+`razor-durable-reopen` in separate processes with the shared saved fixture.
+With the second probe, run `razor-durable-rebuild-hold` with the same saved
+fixture and a fresh output. It asserts different analyzer IDs, no applied
+marks and exact old roots on disk. See the two-build CI log in VERIFICATION.md.
