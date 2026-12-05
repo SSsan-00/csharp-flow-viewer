@@ -198,9 +198,10 @@ equating intentionally different results would erase the feature under test.
 
 Use PowerShell 7 on Windows and the pinned .NET SDK. Build the historical and
 candidate probes in separate output directories from isolated checkouts. Copy
-only the current probe's `Program.cs` and `RazorSwitch.cs` into the
-disposable historical checkout before building (do not replace any historical
-product source). Set the product commit after checking both trees:
+the current probe's `Program.cs`, `RazorSwitch.cs`, and `MigrationRace.cs` into
+the disposable historical checkout, as Windows CI does. `RazorSwitch.cs`
+uses the current publication barrier in `MigrationRace.cs`. Keep the
+historical product sources unchanged and verify both checked-out commits:
 ```powershell
 $root = (Get-Location).Path
 $base = 'C:\work\viewer-before-durable'
@@ -209,7 +210,7 @@ $after = 'C:\Temp\cfv-partial-after'
 $driver = 'tools/benchmarks/annotation-migration'
 $probe = "$driver/probe/MigrationProbe.csproj"
 $oldProbe = Join-Path $base $probe
-foreach ($file in 'Program.cs','RazorSwitch.cs') {
+foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs') {
     Copy-Item "$driver/probe/$file" (Split-Path $oldProbe)
 }
 dotnet build $oldProbe -c Release "-p:ViewerRoot=$base" -o $before
