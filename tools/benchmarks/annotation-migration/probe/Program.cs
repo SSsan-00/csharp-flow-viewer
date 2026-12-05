@@ -51,6 +51,25 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
+        if (stage.StartsWith("razor-partial-cost-", StringComparison.Ordinal))
+        {
+            var parts = stage.Split('-');
+            if (parts.Length != 5 || parts[3] is not ("save" or "held" or "restored")
+                || !int.TryParse(parts[4], out var lines) || lines is not (150 or 5000))
+                throw new ArgumentException("Choose razor-partial-cost-{save|held|restored}-{150|5000}.");
+            await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds, lines, commit);
+            return;
+        }
+        if (stage is "razor-durable-save" or "razor-durable-reopen" or "razor-durable-no-proof"
+            or "razor-durable-downgrade" or "razor-durable-reupgrade"
+            or "razor-durable-clear" or "razor-durable-cleared-reopen" or "razor-durable-write-conflict"
+            or "razor-durable-many-records" or "razor-durable-native" or "razor-durable-clear-tombstone" or "razor-durable-rebuild-hold"
+            or "razor-durable-import-proof" or "razor-durable-publication-race" or "razor-durable-race-reopen"
+            or "razor-durable-crash-attempt" or "razor-durable-crash-reopen")
+        {
+            await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
+            return;
+        }
         if (stage is "search-save" or "search-reopen" or "search-invalid-regex")
         {
             await SearchRestart.RunAsync(stage, input, output, seeds);

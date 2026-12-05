@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
@@ -6,16 +8,18 @@ using System.Windows.Controls;
 using Flow.Analysis;
 using Flow.Desktop;
 using Flow.Model;
+using Microsoft.Web.WebView2.Wpf;
 
 internal static class RazorSwitch
 {
-    internal static async Task RunAsync(string input, string output, bool overview)
+    internal static async Task RunAsync(string input, string output, bool overview, string? stage = null, string? seeds = null,
+        int benchmarkLines = 0, string? commit = null)
     {
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const string source = """
             @page
-            <button onclick="firstCheck()">First</button>
-            <button onclick="secondCheck()">Second</button>
+            <button type="button" onclick="firstCheck()">First</button>
+            <button type="button" onclick="secondCheck()">Second</button>
             <script>
             function firstCheck() {}
             function secondCheck() {}
@@ -25,29 +29,429 @@ internal static class RazorSwitch
             }
             </script>
             """;
-        var fixture = Directory.CreateDirectory(Path.Combine(output, "fixture")).FullName;
-        File.Copy(Path.Combine(input, "Synthetic.csproj"), Path.Combine(fixture, "Synthetic.csproj"));
-        File.Copy(Path.Combine(input, "NuGet.Config"), Path.Combine(fixture, "NuGet.Config"));
-        File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
-        File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
-        File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+        var bench = benchmarkLines != 0;
+        var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
+        var benchRestored = bench && stage!.Contains("-restored-", StringComparison.Ordinal);
+        var native = stage == "razor-durable-native";
+        var boundary = stage == "razor-durable-many-records";
+        var downgrade = stage == "razor-durable-downgrade";
+        var reupgrade = stage == "razor-durable-reupgrade";
+        var clear = stage == "razor-durable-clear";
+        var cleared = stage == "razor-durable-cleared-reopen";
+        var conflict = stage == "razor-durable-write-conflict";
+        var tombstone = stage == "razor-durable-clear-tombstone";
+        var importProof = stage == "razor-durable-import-proof";
+        var publicationRace = stage == "razor-durable-publication-race";
+        var crashAttempt = stage == "razor-durable-crash-attempt";
+        var crashReopen = stage == "razor-durable-crash-reopen";
+        var raceReopen = stage == "razor-durable-race-reopen";
+        var rebuilt = stage == "razor-durable-rebuild-hold";
+        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
+            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || crashAttempt || crashReopen || benchHeld || benchRestored;
+        var fixture = reupgrade || cleared || tombstone || raceReopen || crashReopen ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+            : Path.Combine(reopen ? seeds! : output, "fixture");
+        if (reopen)
+        {
+            var origin = bench ? Path.Combine(seeds!, "observed-v2") : Path.Combine(seeds!, "profile", "file-states", "v2");
+            var target = Path.Combine(output, "profile", "file-states", "v2");
+            ClearRestart.CopyV2(origin, target);
+            if (tombstone)
+            {
+                // Deliberately oppose valid earlier roots/proof to newer explicit-clear
+                // records for the same source. This is not how import normally writes.
+                var file = Directory.GetFiles(target, "*.json").Single();
+                var newer = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+                var earlier = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(seeds!, "before-clear-v2.json")))!.AsObject();
+                if (newer["Revision"]!.GetValue<long>() <= earlier["Revision"]!.GetValue<long>()
+                    || newer["EditedTargets"]!.AsArray().Count <= earlier["EditedTargets"]!.AsArray().Count
+                    || earlier["RazorEdits"]!.AsObject().Count != 1)
+                    throw new InvalidDataException("Invalid competing proof and clear fixture.");
+                foreach (var field in new[] { "Diagrams", "RazorEdits", "ActiveDiagram" })
+                    newer[field] = earlier[field]?.DeepClone();
+                File.WriteAllText(file, newer.ToJsonString());
+            }
+            if (stage == "razor-durable-no-proof")
+            {
+                foreach (var path in Directory.GetFiles(target, "*.json"))
+                {
+                    var state = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+                    state.Remove("RazorEdits");
+                    File.WriteAllText(path, state.ToJsonString());
+                }
+            }
+        }
+        else
+        {
+            Directory.CreateDirectory(fixture);
+            File.Copy(Path.Combine(input, "Synthetic.csproj"), Path.Combine(fixture, "Synthetic.csproj"));
+            File.Copy(Path.Combine(input, "NuGet.Config"), Path.Combine(fixture, "NuGet.Config"));
+            File.Copy(Path.Combine(input, "global.json"), Path.Combine(fixture, "global.json"));
+            if (bench)
+            {
+                // Scale HTML input without adding registrations or Razor render constructs.
+                var start = source.TrimEnd().Replace("\r\n", "\n") + "\n";
+                var count = start.Count(c => c == '\n');
+                var authored = start + string.Concat(Enumerable.Range(1, benchmarkLines - count)
+                    .Select(i => $"<p>Review fixture row {i:D5}</p>\n"));
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), authored);
+                File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+            }
+            else
+            {
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
+                File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
+            }
+            if (boundary)
+            {
+                var declarations = Enumerable.Range(1, 2047).Select(i =>
+                    $"function fill{i}() {{ firstCheck(); }}");
+                File.WriteAllText(Path.Combine(fixture, "Fill.cshtml"),
+                    source.Replace("</script>", string.Join("\n", declarations) + "\n</script>"));
+            }
+        }
         var type = typeof(MainWindow);
         var window = new MainWindow();
-        foreach (var startup in new[] { "StartPreview", "RestoreProject" })
+        foreach (var startup in native ? new[] { "RestoreProject" } : new[] { "StartPreview", "RestoreProject" })
             window.Loaded -= (RoutedEventHandler)type.GetMethod(startup, members)!.CreateDelegate(typeof(RoutedEventHandler), window);
-        type.GetField("previewUnavailable", members)!.SetValue(window, true);
+        if (!native) type.GetField("previewUnavailable", members)!.SetValue(window, true);
         window.Show();
         try
         {
             await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
                 new ProjectOptions("Release", "net9.0"), null, false, false)!;
 
+            var start = bench ? Stopwatch.GetTimestamp() : 0;
+            var openAllocated = bench ? GC.GetTotalAllocatedBytes(true) : 0;
             await Open("A.cshtml");
             var graph = Field<FlowDiagram>("diagram");
             Check(graph.IsPartial == overview && !graph.IncompleteAnnotationEvidence &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (overview ? "onclick → firstCheck()" : "firstCheck()"));
             var second = graph.Nodes.Single(n => n.Label == (overview ? "onclick → secondCheck()" : "secondCheck()"));
+            if (bench)
+            {
+                var file = Path.Combine(fixture, "A.cshtml");
+                var fileHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
+                Check(File.ReadLines(file).Count() == benchmarkLines, "exact fixture line count");
+                var product = type.Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+                Check(product.EndsWith(commit!, StringComparison.OrdinalIgnoreCase), "probe loaded the expected product commit");
+                var stateFile = new AnnotationStateStore(Field<string>("fileStatePath")).StatePath;
+                var proofBytes = 0L;
+                var writtenBytes = 0L;
+                var clearedBytes = 0L;
+                double? markMs = null;
+                double? clearMs = null;
+                long? markAllocated = null;
+                long? clearAllocated = null;
+
+                bool Active() => Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id])
+                    && HasColor(first.Source!, true) && HasColor(second.Source!, false);
+                bool Held() => Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0 && Paint().Length == 0;
+                if (reopen) Check(benchHeld ? Held() : Active(), "same persisted input has the expected held or restored outcome");
+                var reviewCounts = Counts();
+                var openMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                openAllocated = GC.GetTotalAllocatedBytes(true) - openAllocated;
+
+                if (!reopen)
+                {
+                    var markStart = Stopwatch.GetTimestamp();
+                    var allocated = GC.GetTotalAllocatedBytes(true);
+                    Edit(first.Id, "mark");
+                    Edit(second.Id, "gray");
+                    await Program.Wait(() => Active() && !ReviewUpdating(), "partial overview mark and gray painted");
+                    markMs = Stopwatch.GetElapsedTime(markStart).TotalMilliseconds;
+                    markAllocated = GC.GetTotalAllocatedBytes(true) - allocated;
+                }
+                Check(File.Exists(stateFile), "committed partial annotation exists on disk");
+                writtenBytes = new FileInfo(stateFile).Length;
+                using (var observed = JsonDocument.Parse(File.ReadAllBytes(stateFile)))
+                {
+                    var state = observed.RootElement;
+                    Check(state.GetProperty("Diagrams").EnumerateObject().Count(row =>
+                        row.Value.GetProperty("Partial").GetBoolean() &&
+                        row.Value.GetProperty("Marked").EnumerateArray().Select(x => x.GetString()).SequenceEqual([first.Id]) &&
+                        row.Value.GetProperty("GrayRoots").EnumerateArray().Select(x => x.GetString()).SequenceEqual([second.Id])) == 1,
+                        "stored roots belong to the measured partial diagram");
+                    if (state.TryGetProperty("RazorEdits", out var receipts))
+                        proofBytes = System.Text.Encoding.UTF8.GetByteCount(receipts.GetRawText());
+                    if (reopen)
+                        Check(benchRestored == (proofBytes > 2), "reopened from the expected proof-bearing or legacy writer");
+                }
+                if (!reopen)
+                    ClearRestart.CopyV2(Path.GetDirectoryName(stateFile)!, Path.Combine(output, "observed-v2"));
+
+                var warm = new List<double>();
+                var warmAllocated = new List<long>();
+                for (var i = 0; i < 3; i++)
+                {
+                    var warmStart = Stopwatch.GetTimestamp();
+                    var allocated = GC.GetTotalAllocatedBytes(true);
+                    await Open("B.cshtml");
+                    Check(Held(), "warm navigation must not color the other file");
+                    await Open("A.cshtml");
+                    Check(benchHeld ? Held() : Active(), "warm navigation retains expected state");
+                    warm.Add(Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds);
+                    warmAllocated.Add(GC.GetTotalAllocatedBytes(true) - allocated);
+                }
+                if (!reopen)
+                {
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var priorRevision = store.Read()!.Revision;
+                    var clearStart = Stopwatch.GetTimestamp();
+                    var allocated = GC.GetTotalAllocatedBytes(true);
+                    Edit(first.Id, "clear");
+                    Edit(second.Id, "clear");
+                    await Program.Wait(() => Held() && !ReviewUpdating(), "partial overview clear painted");
+                    clearMs = Stopwatch.GetElapsedTime(clearStart).TotalMilliseconds;
+                    clearAllocated = GC.GetTotalAllocatedBytes(true) - allocated;
+                    Check(store.Read()!.Revision == priorRevision + 2, "both clears committed");
+                    clearedBytes = new FileInfo(stateFile).Length;
+                }
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    stage, lines = benchmarkLines, fileHash, product, pid = Environment.ProcessId,
+                    fileCoverage = reviewCounts.Source, diagramCoverage = reviewCounts.Diagram,
+                    rootWitness = new[] { first, second }.Select(n => new {
+                        n.Id, n.Label, n.Source!.Offset, n.Source.Length, n.Source.Line,
+                        file = n.Source.FilePath is { } sourcePath ? Path.GetRelativePath(fixture, sourcePath) : null
+                    }).ToArray(),
+                    openMs, openAllocated, markAndGrayMs = markMs, markAllocated, clearMs, clearAllocated,
+                    warmMs = warm, warmAllocated, writtenBytes, clearedBytes, proofBytes,
+                    managedHeap = GC.GetTotalMemory(forceFullCollection: true)
+                }));
+                return;
+            }
+            if (reopen)
+            {
+                var roots = Roots();
+                if (raceReopen)
+                {
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.SetEquals([first.Id, second.Id])
+                        && !HasColor(first.Source!, true) && HasColor(first.Source!, false),
+                        "independent restart preserves the newer mark-to-gray edit");
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
+                if (crashReopen)
+                {
+                    Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
+                        && HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                        "restart after killed writer retains original proof and roots");
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
+                if (crashAttempt)
+                {
+                    Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id]),
+                        "the writer opened the authentic earlier proof before attempting the new edit");
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    File.Copy(store.StatePath, Path.Combine(output, "before-shutdown.json"));
+                    File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    Environment.SetEnvironmentVariable("FLOW_PROBE_COMMIT_CHECKPOINT", Path.Combine(output, "checkpoint.ready"));
+                    try { Edit(first.Id, "gray"); }
+                    finally { Environment.SetEnvironmentVariable("FLOW_PROBE_COMMIT_CHECKPOINT", null); }
+                    throw new InvalidDataException("The test controller did not terminate the paused writer.");
+                }
+                if (rebuilt)
+                {
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    using var saved = JsonDocument.Parse(File.ReadAllBytes(store.StatePath));
+                    var state = saved.RootElement;
+                    var proof = state.GetProperty("RazorEdits").EnumerateObject().Single().Value;
+                    var original = proof.GetProperty("Analyzer").GetString();
+                    var current = typeof(RazorSourceFile).Module.ModuleVersionId.ToString("N");
+                    Check(original != current, "the rebuild must have a different analyzer identity");
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
+                        "a different analyzer identity must not apply the old roots");
+                    var record = state.GetProperty("Diagrams").GetProperty(state.GetProperty("ActiveDiagram").GetString()!);
+                    Check(record.GetProperty("Marked").EnumerateArray().Single().GetString() == first.Id
+                        && record.GetProperty("GrayRoots").EnumerateArray().Single().GetString() == second.Id,
+                        "the held marks remain on disk at the original nodes");
+                    Console.WriteLine($"PASS same-source rebuild: saved MVID {original}, current MVID {current}, roots held, PID {Environment.ProcessId}.");
+                    return;
+                }
+                if (tombstone)
+                {
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
+                        "the newer clear tombstones must veto old valid Razor roots");
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
+                if (downgrade || reupgrade || cleared || stage == "razor-durable-no-proof")
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
+                        "a file without explicit proof still holds its partial roots");
+                else
+                    Check(roots.Marked.SetEquals([first.Id]) && roots.GrayRoots.SetEquals([second.Id])
+                        && HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                        "independent process restores exact roots and source ranges");
+                if (stage == "razor-durable-no-proof")
+                {
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var priorSave = store.Read()!;
+                    Check(!HasSavedProof(store.StatePath) && priorSave.Diagrams.Values.Any(item => item.Marked.Length != 0),
+                        "the fixture retained a proofless old mark before normal save");
+                    Check((bool)Call("SaveFileState")!, "the normal save must actually commit");
+                    var after = store.Read()!;
+                    Check(after.Revision == priorSave.Revision + 1, "normal save revision was committed");
+                    Check(!HasSavedProof(store.StatePath), "normal save must not certify held legacy roots");
+                }
+                if (publicationRace)
+                {
+                    var active = Field<MethodEntry>("method");
+                    var review = Field<object>("sourceReview");
+                    var restored = (IDictionary)review.GetType().GetProperty("Restored")!.GetValue(review)!;
+                    var restore = type.GetMethod("RestoreReviewAnnotationsAsync", members)!;
+                    var preparedType = restore.GetParameters()[2].ParameterType;
+                    var prepared = Activator.CreateInstance(preparedType, members, null, [graph, Field<string>("mermaid")], null);
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var prior = store.Read()!.Revision;
+                    await Program.Wait(() => ((IDictionary)review.GetType().GetProperty("Pending")!.GetValue(review)!).Count == 0,
+                        "initial review workers are idle");
+                    // Drop only the UI projection, not the authentic proof or the saved input.
+                    // Explicitly start the real producer to test the publication path in isolation.
+                    restored.Remove(active.Id);
+                    using var gate = new MigrationRace.PublicationBarrier { EntryId = active.Id };
+                    var restoring = (Task)restore.Invoke(window, [review, active, prepared, key])!;
+                    try
+                    {
+                        await gate.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+                        Check(!restoring.IsCompleted, "old Razor proof projection is held before publication");
+                        Edit(first.Id, "gray");
+                        var edited = store.Read()!;
+                        Check(edited.Revision > prior && edited.Diagrams.Values.Any(row =>
+                            row.Marked.Length == 0 && row.GrayRoots.ToHashSet().SetEquals([first.Id, second.Id])),
+                            "new mark-to-gray edit committed while old proof was held");
+                        // A cached projection could satisfy the early-out before the revision guard.
+                        // Force just this cache miss to exercise that independent guard.
+                        restored.Remove(active.Id);
+                        gate.Release.TrySetResult();
+                        await restoring.WaitAsync(TimeSpan.FromSeconds(30));
+                        Check(gate.Attempts >= 2, "stale Razor proof projection must be recomputed against the new revision");
+                        Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([first.Id, second.Id])
+                            && store.Read()!.Revision == edited.Revision,
+                            "released stale projection cannot change the live roots or committed revision");
+                        File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    }
+                    finally { gate.Release.TrySetResult(); }
+                }
+                if (importProof)
+                {
+                    // A locally proved mark survives, but importing the export of that
+                    // diagram must not renew the proof as if it were an explicit edit.
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var export = Path.Combine(output, "import-existing-roots.json");
+                    Call("ExportAnnotationsToFile", key, export);
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var beforeImport = store.Read()!;
+                    var proof = ReadProof();
+                    Check(proof is not null, "the fixture has committed edit evidence before import");
+                    string? ReadProof()
+                    {
+                        using var json = JsonDocument.Parse(File.ReadAllBytes(store.StatePath));
+                        return json.RootElement.TryGetProperty("RazorEdits", out var proofs)
+                            && proofs.EnumerateObject().Count() == 1 ? proofs.GetRawText() : null;
+                    }
+                    var status = Field<TextBlock>("StatusText");
+                    status.Text = "";
+                    Call("ImportAnnotationsFromFile", key, export);
+                    await Program.Wait(() => status.Text.StartsWith("注釈の読込結果", StringComparison.Ordinal),
+                        "import completed while original certified roots were present");
+                    var after = store.Read()!;
+                    var importedHash = after.Originals.Except(beforeImport.Originals).Single();
+                    Check(after.Revision > beforeImport.Revision && store.ReadOriginal(importedHash).SequenceEqual(File.ReadAllBytes(export))
+                        && after.Receipts.Values.Any(r => r.OriginalHash == importedHash),
+                        "import must be archived and the receipt actually committed");
+                    Check(ReadProof() == proof,
+                        "import must not mint or renew Razor edit evidence");
+                    Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]),
+                        "import preserves the independently proved local roots");
+                }
+                if (native)
+                {
+                    await Program.Wait(() => Field<bool>("rendered"), "native WebView2 Razor render");
+                    var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                    var wanted = JsonSerializer.Serialize(new { mark = first.Id, gray = second.Id });
+                    var evaluate = """
+                        (function(wanted) {
+                            const marks = [...document.querySelectorAll("#graph [data-flow-id].marked")];
+                            const grays = [...document.querySelectorAll("#graph [data-flow-id].grayed")];
+                            const isTarget = (elements, id) => elements.some(e => e.dataset.flowId === id
+                                && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0
+                                && getComputedStyle(e).visibility === "visible");
+                            return { mark: isTarget(marks, wanted.mark), gray: isTarget(grays, wanted.gray),
+                                crossed: isTarget(marks, wanted.gray) || isTarget(grays, wanted.mark) };
+                        })
+                        """ + "(" + wanted + ")";
+                    var until = DateTime.UtcNow.AddSeconds(15);
+                    while (true)
+                    {
+                        var result = await web.ExecuteScriptAsync(evaluate).WaitAsync(TimeSpan.FromSeconds(5));
+                        using var doc = JsonDocument.Parse(result);
+                        var svg = doc.RootElement;
+                        if (svg.GetProperty("mark").GetBoolean() && svg.GetProperty("gray").GetBoolean()
+                            && !svg.GetProperty("crossed").GetBoolean())
+                        {
+                            Console.WriteLine($"WebView2 {web.Environment.BrowserVersionString}: {result}");
+                            break;
+                        }
+                        if (DateTime.UtcNow >= until) throw new InvalidDataException("Expected the rendered mark and gray on their SVG nodes: " + result);
+                        await Task.Delay(25);
+                    }
+                }
+                if (clear || cleared)
+                {
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var export = Path.Combine(clear ? output : seeds!, "before-clear.json");
+                    if (clear)
+                    {
+                        var priorStore = new AnnotationStateStore(Field<string>("fileStatePath"));
+                        File.Copy(priorStore.StatePath, Path.Combine(output, "before-clear-v2.json"));
+                        Call("ExportAnnotationsToFile", key, export);
+                        Edit(first.Id, "clear");
+                        Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id]),
+                            "single clear does not clear the other root");
+                        Check((bool)Call("ClearConfirmedAnnotations", key, true)!, "bulk clear actually commits");
+                        File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    }
+                    var status = Field<TextBlock>("StatusText");
+                    status.Text = "";
+                    Call("ImportAnnotationsFromFile", key, export);
+                    await Program.Wait(() => status.Text.StartsWith("注釈の読込結果", StringComparison.Ordinal),
+                        "reimport older Razor export");
+                    Check(Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0,
+                        "reimport cannot resurrect the single or bulk cleared root");
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    using var json = JsonDocument.Parse(File.ReadAllText(store.StatePath));
+                    var root = json.RootElement;
+                    Check(!root.GetProperty("RazorEdits").EnumerateObject().Any(),
+                        "reimport and ordinary save did not create proof for cleared roots");
+                }
+                else if (conflict)
+                {
+                    var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    var committed = store.Read()!;
+                    store.Commit(committed.CopyForEdit());
+                    var disk = File.ReadAllBytes(store.StatePath);
+                    Check(!(bool)Call("ClearConfirmedAnnotations", key, true)!, "stale writer cannot commit bulk clear");
+                    Check(disk.SequenceEqual(File.ReadAllBytes(store.StatePath)), "failed clear leaves roots and proof together on disk");
+                    Check(Field<TextBlock>("StatusText").Text.Contains("保存できません", StringComparison.Ordinal),
+                        "failed clear does not display committed success");
+                }
+                else if (downgrade)
+                {
+                    var stateFile = Path.Combine(output, "profile", "file-states", "v2");
+                    var previousRevision = SavedRevision(stateFile, expectProof: true);
+                    Check((bool)Call("SaveFileState")!, "old application actually saved the project state");
+                    Check(SavedRevision(stateFile, expectProof: false) == previousRevision + 1,
+                        "old save commits a new revision without unknown proof fields");
+                    File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                }
+                else if (reupgrade)
+                    SavedRevision(Path.Combine(output, "profile", "file-states", "v2"), expectProof: false);
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
+            }
             Edit(first.Id, "mark");
             Edit(second.Id, "gray");
             Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id]),
@@ -61,6 +465,47 @@ internal static class RazorSwitch
             {
                 Console.WriteLine($"first={first.Source}; second={second.Source}; paint={string.Join(", ", Paint())}; counts={Counts()}; updating={ReviewUpdating()}");
                 throw;
+            }
+            if (boundary)
+            {
+                await Open("Fill.cshtml");
+                var names = Field<ListBox>("MethodsBox").Items.Cast<MethodEntry>().Where(e =>
+                    e.Name.StartsWith("fill", StringComparison.Ordinal)).Select(e => e.Name).ToArray();
+                Check(names.Length == 2047 && names.Distinct(StringComparer.Ordinal).Count() == 2047,
+                    "all independent annotation owners are present");
+                var saved = new HashSet<string>(StringComparer.Ordinal);
+                for (var i = 0; i < names.Length; i++)
+                {
+                    var name = names[i];
+                    var methods = Field<ListBox>("MethodsBox");
+                    var target = methods.Items.Cast<MethodEntry>().Single(e => e.Name == name);
+                    methods.SelectedItem = target;
+                    await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method") == target, name);
+                    var call = Field<FlowDiagram>("diagram").Nodes.Single(n => n.Label == "firstCheck()");
+                    Edit(call.Id, "mark");
+                    var files = Field<object>("annotationFiles");
+                    var state = (PersistedAnnotationState)files.GetType().GetProperty("State")!.GetValue(files)!;
+                    Check(state.ActiveDiagram is { } id && saved.Add(id) && state.Diagrams[id].Marked.Length == 1,
+                        $"commit independent root {name}");
+                    var total = saved.Count + 1;
+                    if (total is not (1023 or 1024 or 1025 or 2048)) continue;
+                    var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                    using (var json = JsonDocument.Parse(File.ReadAllText(store.StatePath)))
+                        Check(json.RootElement.GetProperty("RazorEdits").EnumerateObject().Count() == saved.Count,
+                            "each edit has a committed independent proof");
+                    await Open("A.cshtml");
+                    Check(Roots().Marked.SetEquals([first.Id]) && Roots().GrayRoots.SetEquals([second.Id])
+                        && HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                        $"original durable roots reopen at {total} record identities");
+                    Console.WriteLine($"PASS Razor proof boundary {total}, PID {Environment.ProcessId}.");
+                    if (total != 2048) await Open("Fill.cshtml");
+                }
+                return;
+            }
+            if (stage == "razor-durable-save")
+            {
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
             }
             var before = Paint();
             var counts = Counts();
@@ -78,18 +523,35 @@ internal static class RazorSwitch
                 "a cleared mark stays cleared after a second file switch");
             if (overview)
             {
-                // A project reload ends the editing session. The incomplete record is still
-                // stored, but the exact-session permission must not leak into the new project.
+                // A new session has no transient permission, and must use the committed proof.
                 await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
                     new ProjectOptions("Release", "net9.0"), null, false, false)!;
                 await Open("A.cshtml");
-                Check(Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0 && Paint().Length == 0,
-                    "a new project session does not auto-restore incomplete roots");
+                Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([second.Id])
+                    && !HasColor(first.Source!, true) && HasColor(second.Source!, false),
+                    "a reloaded project restores the remaining gray root without resurrecting a cleared mark");
             }
             Console.WriteLine($"PASS Razor {(overview ? "page overview" : "browser function")} A→B→A: isolated roots, source paint, counts, and durable clear.");
         }
         finally { window.Close(); }
 
+        static bool HasSavedProof(string statePath)
+        {
+            using var json = JsonDocument.Parse(File.ReadAllBytes(statePath));
+            return json.RootElement.TryGetProperty("RazorEdits", out var proof) && proof.EnumerateObject().Any();
+        }
+
+        long SavedRevision(string directory, bool expectProof)
+        {
+            using var json = JsonDocument.Parse(File.ReadAllText(Directory.GetFiles(directory, "*.json").Single()));
+            var state = json.RootElement;
+            var hasProof = state.TryGetProperty("RazorEdits", out var proof) && proof.EnumerateObject().Any();
+            Check(hasProof == expectProof, "saved proof state matches the expected version");
+            Check(state.GetProperty("Diagrams").EnumerateObject().Any(item =>
+                item.Value.GetProperty("Marked").GetArrayLength() == 1
+                && item.Value.GetProperty("GrayRoots").GetArrayLength() == 1), "old writer preserves unverified roots on disk");
+            return state.GetProperty("Revision").GetInt64();
+        }
         T Field<T>(string name) => (T)type.GetField(name, members)!.GetValue(window)!;
         object? Call(string name, params object?[] args) => type.GetMethod(name, members)!.Invoke(window, args);
         void Edit(string id, string action) => Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id, action }));

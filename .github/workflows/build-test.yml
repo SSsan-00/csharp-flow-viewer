@@ -41,6 +41,53 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
           exit $LASTEXITCODE
+      - name: Check out the old Razor annotation writer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
+          path: pre-durable
+          persist-credentials: false
+      - name: Verify durable Razor annotations across WPF processes
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-durable-' + [guid]::NewGuid())
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-save $input $saved - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-native $input "$saved-native" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-no-proof $input "$saved-no-proof" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $previous = Join-Path $root 'pre-durable'
+          $oldProbe = Join-Path $previous $probe
+          foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs', 'SearchRestart.cs') {
+            Copy-Item "tools/benchmarks/annotation-migration/probe/$file" (Join-Path (Split-Path $oldProbe) $file)
+          }
+          dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reupgrade $input "$saved-reupgraded" "$saved-downgraded" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-clear $input "$saved-cleared" $saved $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-cleared-reopen $input "$saved-cleared-reopen" "$saved-cleared" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-write-conflict $input "$saved-write-conflict" $saved $env:GITHUB_SHA
+          exit $LASTEXITCODE
+      - name: Verify Razor proof restoration beyond the previous cache limit
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-many-' + [guid]::NewGuid())
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-many-records $input $saved - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          exit $LASTEXITCODE
       - name: Verify search restoration in separate WPF and WebView2 processes
         shell: pwsh
         run: |
@@ -62,4 +109,32 @@ jobs:
         with:
           name: windows-test-results
           path: TestResults/*.trx
+          if-no-files-found: warn
+
+  razor-proof-mutations:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '9.0.321'
+      - name: Compare actual Razor rendering with analysis in Edge
+        run: dotnet test tests/Flow.RenderOracle.Tests/Flow.RenderOracle.Tests.csproj --configuration Release --logger "console;verbosity=normal"
+      - name: Verify product mutations are detected
+        shell: pwsh
+        run: ./tools/benchmarks/annotation-migration/Test-RazorEvidenceMutations.ps1
+
+      - name: Verify desktop annotation mutations are detected
+        shell: pwsh
+        run: ./tools/benchmarks/annotation-migration/Test-RazorOrdinarySaveMutation.ps1 -Output (Join-Path $env:RUNNER_TEMP 'razor-save-mutation')
+      - name: Save desktop mutation logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: razor-ordinary-save-mutation
+          path: ${{ runner.temp }}/razor-save-mutation/*.txt
           if-no-files-found: warn
