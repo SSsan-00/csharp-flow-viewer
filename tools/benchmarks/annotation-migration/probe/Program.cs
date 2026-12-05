@@ -70,6 +70,11 @@ internal static class Program
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;
         }
+        if (stage is "search-save" or "search-reopen" or "search-invalid-regex")
+        {
+            await SearchRestart.RunAsync(stage, input, output, seeds);
+            return;
+        }
         if (stage is "razor-file-switch" or "razor-overview-switch")
         {
             await RazorSwitch.RunAsync(input, output, overview: stage == "razor-overview-switch");

@@ -232,6 +232,11 @@
       selectNode(message.id, message.center);
     } else if (message.type === "search") {
       openSearch();
+    } else if (message.type === "restore-search" && message.version === version
+      && typeof message.query === "string" && message.query.length <= 4096 && width && height) {
+      query.value = message.query;
+      search.hidden = false;
+      updateSearch();
     } else if (message.type === "annotations") {
       applyAnnotations(message);
     }
@@ -361,7 +366,10 @@
     updateMatchCount();
   }
 
-  query.addEventListener("input", () => updateSearch(true));
+  query.addEventListener("input", () => {
+    send("search-query", query.value);
+    updateSearch(true);
+  });
   search.addEventListener("submit", event => {
     event.preventDefault();
     stepSearch(1);
@@ -369,6 +377,7 @@
   search.querySelector("[data-step]").addEventListener("click", () => stepSearch(-1));
   search.querySelector("[data-close]").addEventListener("click", () => {
     closeSearch();
+    send("search-query", "");
     viewport.focus({ preventScroll: true });
   });
   window.addEventListener("keydown", event => {
@@ -381,6 +390,7 @@
     } else if (event.key === "Escape" && !search.hidden && menu.hidden) {
       event.preventDefault();
       closeSearch();
+      send("search-query", "");
       viewport.focus({ preventScroll: true });
     } else if (event.key === "Enter" && event.shiftKey && event.target === query) {
       event.preventDefault();

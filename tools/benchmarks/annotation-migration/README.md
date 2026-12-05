@@ -162,6 +162,28 @@ dotnet $probe candidate-projection-order "$h/inputs" "$boundWork/order-$sha" "$b
 On `699abdd`, all four cases suppressed the eligible root and the probe exited 1. On `67c2e0e`, all four cases applied the eligible root and retained the stale receipt as InputMismatch. The normal import and restart tests exercise these decisions through the user interface. [Before](observed/bound-order/699abdd.json) · [After](observed/bound-order/67c2e0e.json)
 
 
+### Search restoration in two Windows processes
+
+This independent probe saves the file filter, method filter, AvalonEdit query and
+diagram search, and then opens the same synthetic project in a fresh process.
+The left filters intentionally hide the previous selection. The new process
+checks that the saved file and diagram still open and that the live WebView2
+SVG highlights the expected result. It uses fresh isolated profiles.
+
+```powershell
+$root = (Get-Location).Path
+$input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+$probe = Join-Path $root 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+$saved = Join-Path $env:TEMP ('flow-search-' + [guid]::NewGuid())
+$sha = git rev-parse HEAD
+dotnet run --project $probe -c Release "-p:ViewerRoot=$root" -- search-save $input $saved - $sha
+if ($LASTEXITCODE -ne 0) { throw 'Search save failed' }
+dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- search-reopen $input "$saved-reopened" $saved $sha
+if ($LASTEXITCODE -ne 0) { throw 'Search reopen failed' }
+dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- search-invalid-regex $input "$saved-invalid-regex" $saved $sha
+if ($LASTEXITCODE -ne 0) { throw 'Malformed search settings test failed' }
+```
+
 ### Durable Razor annotations (Windows, .NET 9)
 
 Use an isolated checkout and synthetic pages only. The fixture is created in a fresh test profile, not copied from an installed application or business project.
@@ -198,9 +220,9 @@ equating intentionally different results would erase the feature under test.
 
 Use PowerShell 7 on Windows and the pinned .NET SDK. Build the historical and
 candidate probes in separate output directories from isolated checkouts. Copy
-the current probe's `Program.cs`, `RazorSwitch.cs`, and `MigrationRace.cs` into
+the current probe's `Program.cs`, `RazorSwitch.cs`, `MigrationRace.cs`, and `SearchRestart.cs` into
 the disposable historical checkout, as Windows CI does. `RazorSwitch.cs`
-uses the current publication barrier in `MigrationRace.cs`. Keep the
+uses the current publication barrier in `MigrationRace.cs`; the shared dispatcher also references `SearchRestart.cs`. Keep the
 historical product sources unchanged and verify both checked-out commits:
 ```powershell
 $root = (Get-Location).Path
@@ -210,7 +232,7 @@ $after = 'C:\Temp\cfv-partial-after'
 $driver = 'tools/benchmarks/annotation-migration'
 $probe = "$driver/probe/MigrationProbe.csproj"
 $oldProbe = Join-Path $base $probe
-foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs') {
+foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs', 'SearchRestart.cs') {
     Copy-Item "$driver/probe/$file" (Split-Path $oldProbe)
 }
 dotnet build $oldProbe -c Release "-p:ViewerRoot=$base" -o $before
