@@ -165,6 +165,24 @@ internal static partial class Program
                     offset = editor.SelectionStart, length = editor.SelectionLength });
             }
             var allocatedEnd = GC.GetTotalAllocatedBytes(true);
+            var warmPhaseRows = events.Rows.Skip(phasesBeforeWarm).ToArray();
+            var warmFingerprintRows = fingerprints.Skip(fingerprintsBeforeWarm).ToArray();
+            double? clearAndPaintMs = null;
+            if (!saving)
+            {
+                picker.SelectedItem = picker.Items.Cast<MethodEntry>().Single(e => e.Name == methodName);
+                await Ready(() => !Field<bool>("busy") && Field<MethodEntry?>("method")?.Name == methodName);
+                if ((string)WindowType.GetProperty("AnnotationKey", Members)!.GetValue(window)! != key)
+                    throw new InvalidDataException("Warm navigation did not return to the saved diagram.");
+                var clearStart = Stopwatch.GetTimestamp();
+                Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id = node.Id, action = "clear" }));
+                await Ready(() => CompleteFileCoverage()
+                    && Field<TextBlock>("DiagramReviewLabel").Text.Contains(" 0/"));
+                clearAndPaintMs = Stopwatch.GetElapsedTime(clearStart).TotalMilliseconds;
+                if (Field<Dictionary<string, NodeAnnotations>>("annotationHistory").TryGetValue(key, out var cleared)
+                    && (cleared.Marked.Count != 0 || cleared.GrayRoots.Count != 0))
+                    throw new InvalidDataException("Clear left explicit roots in the sampled diagram.");
+            }
             var product = WindowType.Assembly;
             var files = Directory.EnumerateFiles(data, "*.json", SearchOption.AllDirectories)
                 .Where(p => p != receiptPath && !p.Contains("webview", StringComparison.OrdinalIgnoreCase))
@@ -172,11 +190,11 @@ internal static partial class Program
             object[] Costs(IEnumerable<PhaseRow> phases) => phases.Where(p => p.Phase.StartsWith("annotation-migration-", StringComparison.Ordinal))
                 .GroupBy(p => p.Phase).Select(g => new { phase = g.Key, calls = g.Count(), totalMs = g.Sum(p => p.Milliseconds) }).ToArray();
             result = new { kind, operation, detailed = Detailed, fixture.Lines, fixture.Sha256, projectAndFileMs = Stopwatch.GetElapsedTime(begin, fileStart).TotalMilliseconds + openMs,
-                fileAndCoverageMs = openMs, saveAndPaintMs = actionMs, evidence, footer, fileCoverage, warmMs = warm, destinations,
+                fileAndCoverageMs = openMs, saveAndPaintMs = actionMs, clearAndPaintMs, evidence, footer, fileCoverage, warmMs = warm, destinations,
                 allocatedBeforeWarm = allocatedBeforeWarm - allocatedStart, warmAllocated = allocatedEnd - allocatedBeforeWarm,
                 retainedManagedBytes = GC.GetTotalMemory(true), storage = files, coldMigration = Costs(events.Rows.Take(phasesBeforeWarm)),
-                warmMigration = Costs(events.Rows.Skip(phasesBeforeWarm)), runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                coldFingerprints = fingerprints.Take(fingerprintsBeforeWarm).ToArray(), warmFingerprints = fingerprints.Skip(fingerprintsBeforeWarm).ToArray(),
+                warmMigration = Costs(warmPhaseRows), runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                coldFingerprints = fingerprints.Take(fingerprintsBeforeWarm).ToArray(), warmFingerprints = warmFingerprintRows,
                 productVersion = product.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
                 probeSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(Program).Assembly.Location))),
                 productSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(product.Location))) };

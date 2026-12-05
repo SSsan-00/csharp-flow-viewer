@@ -20,7 +20,7 @@ internal static class PageModelResolver
         if (!Path.GetRelativePath(projectDirectory, file.Path).IsWithinDirectory())
             notices.Add("解析は部分的 · プロジェクト外のリンクされた Razor ファイルでは、論理パスに基づく _ViewImports を解決していません。ページ内のディレクティブを基に解析します。");
         var text = await File.ReadAllTextAsync(file.Path, token).ConfigureAwait(false);
-        var imports = await ReadImportsAsync(project, file.Path, token).ConfigureAwait(false);
+        var imports = await ReadImportsAsync(project, file.Path, notices, token).ConfigureAwait(false);
         // Caller indexing has no source pane, and needs neither brackets nor the server-side bindings.
         var page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers);
         if (!bindHandlers || !page.IsPage)
@@ -48,6 +48,8 @@ internal static class PageModelResolver
         // Only a PageModel resolution diagnostic may be ignored, and only for restoring the
         // identical local browser diagram. Leave the page-wide migration evidence incomplete.
         page.MissingPageModelOnly = canIsolateModelFailure && model is null && compilationHash is not null;
+        // A directive could not be resolved is not the same as no directive was supplied.
+        page.VerifiedModelAbsence = page.MissingPageModelOnly && page.ModelName is null;
         return page;
 
         void CaptureInput(string? compilationHash)
@@ -63,7 +65,7 @@ internal static class PageModelResolver
 
     /// <summary>Reads inherited imports in parent-to-child order, stopping at the project directory.</summary>
     private static async Task<IReadOnlyList<RazorImport>> ReadImportsAsync(Project project, string filePath,
-        CancellationToken token)
+        List<string> notices, CancellationToken token)
     {
         var root = Path.GetDirectoryName(Path.GetFullPath(project.FilePath!))!;
         var directories = new Stack<string>();
@@ -79,8 +81,15 @@ internal static class PageModelResolver
         {
             token.ThrowIfCancellationRequested();
             var path = Path.Combine(directory, "_ViewImports.cshtml");
-            if (PathEquals(path, filePath) || !File.Exists(path)) continue;
-            imports.Add(new RazorImport(path, await File.ReadAllTextAsync(path, token).ConfigureAwait(false)));
+            if (PathEquals(path, filePath)) continue;
+            // File.Exists also returns false on IO/access errors. Only observed absence
+            // may participate in positive identity evidence.
+            try { imports.Add(new RazorImport(path, await File.ReadAllTextAsync(path, token).ConfigureAwait(false))); }
+            catch (FileNotFoundException) { }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                notices.Add($"解析は部分的 · _ViewImports を読み込めません: {path}");
+            }
         }
         return imports;
     }

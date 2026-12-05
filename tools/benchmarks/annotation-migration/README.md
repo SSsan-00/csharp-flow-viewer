@@ -160,3 +160,100 @@ dotnet $probe candidate-projection-order "$h/inputs" "$boundWork/order-$sha" "$b
 ```
 
 On `699abdd`, all four cases suppressed the eligible root and the probe exited 1. On `67c2e0e`, all four cases applied the eligible root and retained the stale receipt as InputMismatch. The normal import and restart tests exercise these decisions through the user interface. [Before](observed/bound-order/699abdd.json) · [After](observed/bound-order/67c2e0e.json)
+
+
+### Durable Razor annotations (Windows, .NET 9)
+
+Use an isolated checkout and synthetic pages only. The fixture is created in a fresh test profile, not copied from an installed application or business project.
+
+```powershell
+$root = (Get-Location).Path
+$input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+$probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+$out = Join-Path $env:TEMP ('flow-razor-proof-' + [guid]::NewGuid())
+$sha = git rev-parse HEAD
+dotnet build $probe -c Release "-p:ViewerRoot=$root"
+if ($LASTEXITCODE -ne 0) { throw 'Probe build failed' }
+foreach ($stage in 'save', 'reopen', 'native', 'no-proof', 'clear', 'cleared-reopen', 'write-conflict', 'many-records') {
+  $destination = if ($stage -eq 'save') { $out } else { "$out-$stage" }
+  $seeds = if ($stage -eq 'save' -or $stage -eq 'many-records') { '-' } elseif ($stage -eq 'cleared-reopen') { "$out-clear" } else { $out }
+  dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- "razor-durable-$stage" $input $destination $seeds $sha
+  if ($LASTEXITCODE -ne 0) { throw "Probe failed: $stage" }
+}
+dotnet run --no-build --project $probe -c Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$out-many-reopened" "$out-many-records" $sha
+if ($LASTEXITCODE -ne 0) { throw 'Large-profile reopen failed' }
+```
+
+The native probe inspects the live WebView2 SVG separately from the AvalonEdit and WPF model checks. For downgrade/re-upgrade replay, see the exact pinned old-writer checkout and the two program invocations in [Windows CI](../../../.github/workflows/build-test.yml). That control makes the old executable save once; merely opening an old copy does not exercise serialization. The mutation script in this directory is for a disposable Windows checkout, not a working tree with local edits; set `RUNNER_TEMP` to an isolated temporary directory when running outside Actions.
+
+## Partial Razor page: paired old/new cost
+
+`Run-RazorPartialCostPaired.ps1` is separate from the ordinary source-review
+benchmark. It uses real WPF with isolated profiles (list fallback, not
+WebView2). Each product saves two explicit roots on the same synthetic 150- or
+5,000-line page. A separate process opens the saved v2 state. The old product
+must hold both roots; the candidate must restore both at the exact source
+locations. The ordinary-mark coverage comparator must **not** be used here:
+equating intentionally different results would erase the feature under test.
+
+Use PowerShell 7 on Windows and the pinned .NET SDK. Build the historical and
+candidate probes in separate output directories from isolated checkouts. Copy
+the current probe's `Program.cs`, `RazorSwitch.cs`, and `MigrationRace.cs` into
+the disposable historical checkout, as Windows CI does. `RazorSwitch.cs`
+uses the current publication barrier in `MigrationRace.cs`. Keep the
+historical product sources unchanged and verify both checked-out commits:
+```powershell
+$root = (Get-Location).Path
+$base = 'C:\work\viewer-before-durable'
+$before = 'C:\Temp\cfv-partial-before'
+$after = 'C:\Temp\cfv-partial-after'
+$driver = 'tools/benchmarks/annotation-migration'
+$probe = "$driver/probe/MigrationProbe.csproj"
+$oldProbe = Join-Path $base $probe
+foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs') {
+    Copy-Item "$driver/probe/$file" (Split-Path $oldProbe)
+}
+dotnet build $oldProbe -c Release "-p:ViewerRoot=$base" -o $before
+if ($LASTEXITCODE) { throw 'Historical build failed' }
+dotnet build $probe -c Release "-p:ViewerRoot=$root" -o $after
+if ($LASTEXITCODE) { throw 'Candidate build failed' }
+& "$driver/Run-RazorPartialCostPaired.ps1" -BaselineProbe "$before/MigrationProbe.dll" -CandidateProbe "$after/MigrationProbe.dll" -BaselineSha (git -C $base rev-parse HEAD) -CandidateSha (git rev-parse HEAD) -Inputs "$driver/held-input" -Output 'C:\Temp\cfv-partial-results' -Rounds 20
+```
+
+Mark and gray are timed together. The two clears are timed together and
+require +2 on the persisted revision. The original v2 snapshot is copied
+before any clear for the separate-process trial. Warm timings are A→B→A
+switches, not just cache lookup. Receipt JSON bytes are the UTF-8 size of
+the `RazorEdits` JSON value; whole-file size is separately reported. Absolute
+file paths differ between isolated arms, so the source witness uses a
+fixture-relative file path and retains exact offset, length, line and node ID.
+The runner aborts on a lost sample or evidence mismatch.
+
+### Rebuild identity check
+
+Existing proof is intentionally scoped to the same analyzer binary identity.
+A rebuild with changed Git metadata can produce a different module identity
+without changing analyzer source. In that case the older roots remain on disk
+but the partial diagram does not automatically apply them. This is not a same-build restart failure.
+
+Reproduce on Windows with the pinned SDK. In one isolated checkout, build the
+probe twice with `dotnet build <MigrationProbe.csproj> -c Release`, overriding
+`-p:SourceRevisionId=0000000000000000000000000000000000000001` for the first
+output and ending in `0002` for the second. Use separate `-o` directories and
+`-t:Rebuild` for the second. With the first probe, run `razor-durable-save` and
+`razor-durable-reopen` in separate processes with the shared saved fixture.
+With the second probe, run `razor-durable-rebuild-hold` with the same saved
+fixture and a fresh output. It asserts different analyzer IDs, no applied
+marks and exact old roots on disk. See the two-build CI log in VERIFICATION.md.
+
+### Import and publication controls for durable Razor proof
+
+On Windows run `Test-RazorOrdinarySaveMutation.ps1 -Output <fresh-directory>`
+with PowerShell 7 from an isolated checkout. It builds the real product and
+runs native WPF processes. The import control checks the archived bytes and
+committed import receipt before comparing local proof. The publication control
+pauses the real producer with a task completion barrier, commits a mark-to-gray
+edit, and drops only the cached projection to exercise the revision and
+snapshot guard. Separate processes verify the saved mark-to-gray result.
+A successful product build and the expected failing assertion, followed by
+clean passes after restoring the source, are required for mutation detection.
