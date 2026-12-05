@@ -17,11 +17,13 @@ internal static class MigrationRace
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
     // Hold a real producer after it computed the old result and before the UI dispatcher can publish it.
-    private sealed class PublicationBarrier : EventListener
+    internal sealed class PublicationBarrier : EventListener
     {
         public readonly TaskCompletionSource Held = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public readonly TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int EntryId { get; set; } = int.MinValue;
+        private int attempts;
+        public int Attempts => Volatile.Read(ref attempts);
 
         protected override void OnEventSourceCreated(EventSource source)
         {
@@ -32,8 +34,11 @@ internal static class MigrationRace
         protected override void OnEventWritten(EventWrittenEventArgs e)
         {
             if (e.EventId == 2 && e.Payload is ["annotation-migration-before-publish", int id]
-                && id == EntryId && Held.TrySetResult())
-                Release.Task.Wait(TimeSpan.FromSeconds(90));
+                && id == EntryId)
+            {
+                Interlocked.Increment(ref attempts);
+                if (Held.TrySetResult()) Release.Task.Wait(TimeSpan.FromSeconds(90));
+            }
         }
     }
 

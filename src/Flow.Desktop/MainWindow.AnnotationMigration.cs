@@ -41,29 +41,16 @@ public partial class MainWindow
             : raw;
     }
 
-    // Keep only bounded proofs of explicit local edits, not diagrams or source text. The project
-    // session owns the proofs: reopening a project cannot lift a hold on an incomplete diagram.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProjectSession,
-        BoundedCache<string, string>> razorEditProofs = new();
+    // Include the running analyzer contract. A rebuild with different analysis code
+    // cannot treat old partial evidence as an authorization to restore by default.
+    private static readonly string razorProofAnalyzer =
+        typeof(RazorSourceFile).Module.ModuleVersionId.ToString("N");
 
-    private static string RazorRootProof(AnchoredDiagramState record) =>
-        FileViewState.Key(JsonSerializer.Serialize(record.Marked), JsonSerializer.Serialize(record.GrayRoots));
+    private string? ActiveRazorProofReason() =>
+        project?.Notices.Count == 0 && method is { } entry && diagram is { } graph
+        && sourceReview?.Loaded.Razor is { } razor ? razor.ExactLocalAnnotationReason(entry.Id, graph) : null;
 
-    private void SaveEditedAnnotations()
-    {
-        if (!SaveFileState() || project is not { } session || annotationFiles?.State is not { ActiveDiagram: { } id } state
-            || ActiveAnchors() is not { } edited || id != LocalRecordId(edited)
-            || !state.Diagrams.TryGetValue(id, out var saved) || saved.Scope.Language != "Razor"
-            || (saved.Scope.Complete && !saved.Partial)) return;
-        var proofs = razorEditProofs.GetValue(session, _ => new(1024, 1024));
-        lock (proofs) proofs.Add(id, RazorRootProof(saved), 1);
-    }
-
-    private static bool WasEditedInSession(ProjectSession? session, string id, AnchoredDiagramState saved)
-    {
-        if (session is null || !razorEditProofs.TryGetValue(session, out var proofs)) return false;
-        lock (proofs) return proofs.TryGetValue(id, out var proof) && proof == RazorRootProof(saved);
-    }
+    private bool SaveEditedAnnotations(IReadOnlyCollection<string> targets) => CommitFileState(null, targets);
 
     private OpenedAnnotations? annotationFiles;
     private PreparedAnnotationDiagram? activeAnchors;
@@ -239,12 +226,17 @@ public partial class MainWindow
             if (saved.Owner != owner) return;
             using var measure = FlowTiming.Log.Measure("annotation-migration-match");
             var exactLocalRazor = hash is null && recordId == localKey && loaded.Razor is not null;
-            var editedHere = exactLocalRazor && WasEditedInSession(session, recordId, saved);
+            var proofReason = exactLocalRazor && session?.Notices.Count == 0
+                ? loaded.Razor!.ExactLocalAnnotationReason(entry.Id, flow.Graph) : null;
+            var proof = proofReason is not null ? files.State.RazorEdits.GetValueOrDefault(recordId) : null;
             var pageModelIndependent = exactLocalRazor && session?.Notices.Count == 0 &&
                 loaded.Razor!.CanRestoreExactLocalAnnotation(entry.Id);
-            var match = editedHere || pageModelIndependent
-                ? AnnotationMatcher.RestoreExactLocalRazor(saved, current, token, editedInSession: editedHere)
-                : AnnotationMatcher.Match(saved, current, token);
+            var match = proof is not null
+                ? AnnotationMatcher.RestorePersistedLocalRazor(saved, current, proof, recordId,
+                    files.State.Revision, proofReason!, razorProofAnalyzer, token)
+                : pageModelIndependent
+                    ? AnnotationMatcher.RestoreExactLocalRazor(saved, current, token)
+                    : AnnotationMatcher.Match(saved, current, token);
             if (hash is null && recordId == localKey)
             {
                 localView = new(match.Selected, match.Viewport);

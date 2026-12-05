@@ -67,6 +67,7 @@ public sealed class RazorJavaScript
         sourceBrackets.TryGetValue(path, out var brackets) ? brackets : [];
     public IReadOnlyList<string> Notices => notices;
     public IReadOnlyList<RazorJavaScriptBinding> Bindings => bindings;
+    internal bool HasUnresolvedRegistration { get; private set; }
     public IReadOnlyList<RazorJavaScriptRequest> Requests
     {
         get
@@ -1020,7 +1021,12 @@ public sealed class RazorJavaScript
         if (method is "addEventListener" or "attachEvent" && args.Count >= 2)
         {
             var eventName = StringValue(args[0]);
-            if (eventName is null) { Notice($"L{Range(unit, call).Line}: 動的なイベント名は解決できません。"); return; }
+            if (eventName is null)
+            {
+                HasUnresolvedRegistration = true;
+                Notice($"L{Range(unit, call).Line}: 動的なイベント名は解決できません。");
+                return;
+            }
             if (method == "attachEvent" && eventName.StartsWith("on", StringComparison.Ordinal)) eventName = eventName[2..];
             AddBinding(selector, eventName, args[1], call, unit, scope, conditional: nested, legacy: method == "attachEvent",
                 xhr: member.Object is Identifier client ? scope.FindXhr(client.Name) : null);
@@ -1029,20 +1035,30 @@ public sealed class RazorJavaScript
         if (!IsJQuery(member.Object, scope)) return;
         if (method is "on" or "bind" or "live" && args.Count >= 2)
         {
-            if (StringValue(args[0]) is not { } events) return;
+            if (StringValue(args[0]) is not { } events)
+            {
+                HasUnresolvedRegistration = true;
+                return;
+            }
             var delegated = method == "live" || method == "on" && args.Count >= 3 && StringValue(args[1]) is not null;
             if (method == "on" && delegated) selector = StringValue(args[1])!;
             foreach (var eventName in events.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
                 AddBinding(selector, eventName.Split('.')[0], args[^1], call, unit, scope, delegated, nested,
                     legacy: method == "live");
         }
-        else if (method == "delegate" && args.Count >= 3 && StringValue(args[0]) is { } delegatedSelector
-            && StringValue(args[1]) is { } events)
+        else if (method == "delegate" && args.Count >= 3)
         {
+            if (StringValue(args[0]) is not { } delegatedSelector || StringValue(args[1]) is not { } events)
+            {
+                HasUnresolvedRegistration = true;
+                return;
+            }
             foreach (var eventName in events.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
                 AddBinding(delegatedSelector, eventName.Split('.')[0], args[^1], call, unit, scope,
                     delegated: true, conditional: nested);
         }
+        else if (method == "on" && args.Count == 1)
+            HasUnresolvedRegistration = true; // map or unknown overload; no individual binding was established
         else if (args.Count == 1 && method is "change" or "click" or "submit" or "keyup" or "keydown" or "blur" or "focus")
             AddBinding(selector, method, args[0], call, unit, scope, conditional: nested);
     }

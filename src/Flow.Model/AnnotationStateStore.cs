@@ -29,6 +29,7 @@ public sealed record PersistedAnnotationState
     [JsonRequired] public HashSet<string> EditedTargets { get; init; } = [];
     [JsonRequired] public HashSet<string> Originals { get; init; } = [];
     [JsonRequired] public Dictionary<string, string> LegacyProofs { get; init; } = [];
+    public Dictionary<string, RazorEditEvidence> RazorEdits { get; init; } = [];
 
     // The hash describes the bytes we actually read, including unknown or externally changed data.
     internal string? CommittedHash { get; init; }
@@ -37,7 +38,7 @@ public sealed record PersistedAnnotationState
     public PersistedAnnotationState CopyForEdit() => this with
     {
         Diagrams = new(Diagrams), Receipts = new(Receipts), EditedTargets = new(EditedTargets),
-        Originals = new(Originals), LegacyProofs = new(LegacyProofs)
+        Originals = new(Originals), LegacyProofs = new(LegacyProofs), RazorEdits = new(RazorEdits)
     };
 }
 
@@ -163,7 +164,7 @@ public sealed class AnnotationStateStore
         if (state.Version != 2 || state.Scope != scope || state.Revision < 0 || state.Revision == long.MaxValue
             || state.View is { Version: not 1 } or { Annotations: null }
             || state.Diagrams is null || state.Receipts is null || state.EditedTargets is null
-            || state.Originals is null || state.LegacyProofs is null
+            || state.Originals is null || state.LegacyProofs is null || state.RazorEdits is null
             || state.Diagrams.Any(pair => string.IsNullOrEmpty(pair.Key) || pair.Value is null)
             || state.ActiveDiagram is { } active && !state.Diagrams.ContainsKey(active)
             || state.LegacyViewHash is { } legacyView && !state.Originals.Contains(legacyView)

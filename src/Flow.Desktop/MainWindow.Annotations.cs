@@ -69,7 +69,7 @@ public partial class MainWindow
         }
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
-        SaveEditedAnnotations();
+        SaveEditedAnnotations([id]);
     }
 
     private void ClearMarks(object sender, RoutedEventArgs args) => ClearAnnotations(gray: false);
@@ -91,21 +91,22 @@ public partial class MainWindow
         if (MessageBox.Show(this, $"この図の{label}をすべてクリアしますか？", label + "のクリア",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
-        ClearConfirmedAnnotations(key, gray);
-        SetStatus($"この図の{label}をクリアしました。");
+        if (ClearConfirmedAnnotations(key, gray))
+            SetStatus($"この図の{label}をクリアしました。");
     }
 
-    private void ClearConfirmedAnnotations(string key, bool gray)
+    private bool ClearConfirmedAnnotations(string key, bool gray)
     {
-        if (key != AnnotationKey) return;
+        if (key != AnnotationKey) return false;
         MaterializeActiveAnnotations();
-        if (!annotationHistory.TryGetValue(key, out var annotations)) return;
+        if (!annotationHistory.TryGetValue(key, out var annotations)) return false;
         var targets = gray ? annotations.GrayRoots : annotations.Marked;
-        foreach (var id in targets) RecordEdit(key, id, clear: true);
+        var edited = targets.ToArray();
+        foreach (var id in edited) RecordEdit(key, id, clear: true);
         targets.Clear();
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
-        SaveEditedAnnotations();
+        return SaveEditedAnnotations(edited);
     }
 
     private async void ShowAnnotations()

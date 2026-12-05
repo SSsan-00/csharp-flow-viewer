@@ -69,6 +69,105 @@ public class AnnotationMatcherTests
     }
 
     [TestMethod]
+    public void DurableRazorEvidenceAppliesOnlyExplicitRootsOnTheSameGraphAndContract()
+    {
+        const string reason = "razor-static-overview-no-model-v1";
+        const string analyzer = "test-analyzer";
+        var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+        var graph = Line(Start, First, Audit, End) with { IsPartial = true };
+        var current = Prepare(graph, scope: scope);
+        var record = AnnotationMatcher.Capture(current, new() { Marked = [First.Id], GrayRoots = [Audit.Id] }, null, null);
+        var proof = RazorEditEvidence.Capture("local", record, 5, reason, analyzer, [First.Id], [])!;
+        var restored = Apply();
+        CollectionAssert.AreEqual(new[] { First.Id }, restored.Roots.Marked.ToArray());
+        Assert.IsEmpty(restored.Roots.GrayRoots, "an unrelated root is not certified by an explicit edit");
+        Assert.AreEqual(AnnotationDisposition.Insufficient,
+            restored.Decisions.Single(d => d.Kind == AnnotationRootKind.Gray).Disposition);
+
+        foreach (var (name, held) in new[]
+        {
+            ("unknown-proof-version", Apply(receipt: WithFutureVersion())),
+            ("mismatched-proof-digest", Apply(receipt: proof with { Digest = Layout })),
+            ("changed-proof-revision", Apply(receipt: proof with { SavedRevision = 4 })),
+            ("unverified-root-substitution", Apply(receipt: proof with { Marked = [], Gray = [Audit.Id] })),
+            ("future-proof-revision", Apply(revision: 4)),
+            ("other-local-record", Apply(recordId: "other")),
+            ("different-partial-reason", Apply(partialReason: "other")),
+            ("different-analyzer-contract", Apply(analyzerVersion: "other")),
+            ("removed-root", Apply(saved: record with { Marked = [] })),
+            ("different-saved-owner", Apply(saved: record with { Owner = Owner with { Signature = "other" } })),
+            ("different-saved-control-edges", Apply(saved: record with { Edges = [] })),
+            ("different-saved-dependency", Apply(saved: record with { Scope = scope with { Dependencies = Layout } })),
+            ("different-current-dependency", Apply(target: Prepare(graph, scope: scope with { Dependencies = Layout }))),
+            ("different-current-control-edges", Apply(target: Prepare(graph with { Edges = [] }, scope: scope)))
+        })
+        {
+            Assert.IsEmpty(held.Roots.Marked, name);
+            Assert.IsEmpty(held.Roots.GrayRoots, name);
+        }
+
+        RazorEditEvidence WithFutureVersion()
+        {
+            var future = proof with { Version = 99 };
+            // A newer writer could have produced a self-consistent receipt. The version
+            // gate must reject it even when a digest mismatch would not catch it.
+            var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                Contract = "local-razor-edit/v1", future.Version, future.SavedRevision, future.Reason, future.Analyzer,
+                Record = "local", record.Scope, record.Owner, record.AnchorVersion, record.Fingerprint,
+                record.Projection, record.LayoutHash, record.Partial, record.Vertices, record.Edges,
+                future.Marked, future.Gray
+            });
+            return future with { Digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)) };
+        }
+
+        AnnotationMatch Apply(RazorEditEvidence? receipt = null, AnchoredDiagramState? saved = null,
+            PreparedAnnotationDiagram? target = null, long revision = 5, string recordId = "local",
+            string partialReason = reason, string analyzerVersion = analyzer) =>
+            AnnotationMatcher.RestorePersistedLocalRazor(saved ?? record, target ?? current,
+                receipt ?? proof, recordId, revision, partialReason, analyzerVersion);
+    }
+
+    [TestMethod]
+    public void ACommitNeverPublishesRazorRootsWithoutTheirProof()
+    {
+        var dir = Directory.CreateTempSubdirectory("razor-proof-commit-");
+        try
+        {
+            var store = new AnnotationStateStore(Path.Combine(dir.FullName, "legacy.json"));
+            var committed = store.Commit(store.Empty());
+            var state = committed.CopyForEdit() with { ActiveDiagram = "local" };
+            var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+            var graph = Line(Start, First, Audit, End) with { IsPartial = true };
+            var record = AnnotationMatcher.Capture(Prepare(graph, scope: scope),
+                new() { Marked = [First.Id] }, null, null);
+            const string reason = "razor-static-overview-no-model-v1";
+            const string analyzer = "test-analyzer";
+            state.Diagrams.Add("local", record);
+            state.RazorEdits.Add("local", RazorEditEvidence.Capture("local", record, committed.Revision + 1,
+                reason, analyzer, [First.Id], [])!);
+            state.EditedTargets.Add("clear-witness");
+            try { store.Commit(state); }
+            catch (IOException)
+            {
+                var failed = store.Read()!;
+                Assert.IsFalse(failed.Diagrams.ContainsKey("local"),
+                    "split commit exposed new roots without a matching proof");
+                Assert.IsFalse(failed.EditedTargets.Contains("clear-witness"));
+                Assert.AreEqual(committed.Revision, failed.Revision);
+                throw;
+            }
+            var reopened = store.Read()!;
+            Assert.AreEqual(committed.Revision + 1, reopened.Revision);
+            Assert.IsTrue(reopened.EditedTargets.Contains("clear-witness"));
+            var saved = reopened.Diagrams["local"];
+            CollectionAssert.AreEqual(new[] { First.Id }, saved.Marked);
+            Assert.IsTrue(reopened.RazorEdits["local"].Verifies("local", saved, reopened.Revision, reason, analyzer));
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    [TestMethod]
     public void ExactLocalRazorRequiresSameGraphAndDoesNotRelaxMigration()
     {
         var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };

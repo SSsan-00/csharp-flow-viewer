@@ -58,6 +58,11 @@ public sealed class RazorProjectBindingTests
             Assert.IsEmpty(AnnotationMatcher.RestoreExactLocalRazor(saved, other).Roots.Marked);
             var reopened = await Load(pagePath);
             var (same, _) = Prepare(reopened);
+            var browser = reopened.Entries.Single(e => e.Name == "review");
+            Assert.AreEqual(modelDirective.Length == 0 ? "razor-browser-no-model-v1" : null,
+                reopened.ExactLocalAnnotationReason(browser.Id, reopened.Analyze(browser.Id)));
+            Assert.IsNull(reopened.ExactLocalAnnotationReason(-1, reopened.Analyze(-1)),
+                "the overview has an HTTP request and cannot ignore the missing PageModel");
             Assert.IsEmpty(AnnotationMatcher.Match(saved, same).Roots.Marked, "import/migration stays conservative");
             var restored = AnnotationMatcher.RestoreExactLocalRazor(saved, same);
             CollectionAssert.AreEqual(new[] { mark }, restored.Roots.Marked.ToArray());
@@ -70,6 +75,49 @@ public sealed class RazorProjectBindingTests
             await File.WriteAllTextAsync(pagePath, source + "\n<script src=\"/missing.js\"></script>");
             var incomplete = await Load(pagePath);
             Assert.IsFalse(incomplete.CanRestoreExactLocalAnnotation(incomplete.Entries.Single(e => e.Name == "review").Id));
+            Assert.IsNull(incomplete.ExactLocalAnnotationReason(-1, incomplete.Analyze(-1)),
+                "a script read failure is not complete dependency evidence");
+            var simple = """
+                @page
+                <button type="button" onclick="first()">Check</button>
+                <script>function first() {}</script>
+                """;
+            await File.WriteAllTextAsync(pagePath, simple);
+            var overview = await Load(pagePath);
+            Assert.AreEqual("razor-static-overview-no-model-v1",
+                overview.ExactLocalAnnotationReason(-1, overview.Analyze(-1)));
+            await File.WriteAllTextAsync(pagePath, simple + "\n<script src=\"/missing.js\"></script>");
+            var unavailable = await Load(pagePath);
+            Assert.IsFalse(unavailable.AnnotationInput!.Complete);
+            Assert.IsNull(unavailable.ExactLocalAnnotationReason(-1, unavailable.Analyze(-1)),
+                "a missing script without HTTP must not be treated as a verified absence of PageModel");
+            await File.WriteAllTextAsync(pagePath, simple.Replace("type=\"button\" ", ""));
+            var unresolvedForm = await Load(pagePath);
+            Assert.IsNull(unresolvedForm.ExactLocalAnnotationReason(-1, unresolvedForm.Analyze(-1)),
+                "a default-submit button without a known form stays ineligible");
+            await File.WriteAllTextAsync(pagePath, simple + string.Concat(Enumerable.Repeat(
+                "\n<button type=\"button\" onclick=\"first()\">Check</button>", 200)));
+            var truncated = await Load(pagePath);
+            var truncatedGraph = truncated.Analyze(-1);
+            Assert.IsTrue(truncatedGraph.IsPartial && truncatedGraph.IncompleteAnnotationEvidence);
+            Assert.IsNull(truncated.ExactLocalAnnotationReason(-1, truncatedGraph));
+            foreach (var (registration, allowed) in new[]
+            {
+                ("$('#target').on('click', first);", true),
+                ("$('#target').on(String(window.name), first);", false),
+                ("$('#target').bind(String(window.name), first);", false),
+                ("$('#target').delegate('.child', String(window.name), first);", false),
+                ("document.getElementById('target').addEventListener(String(window.name), first);", false)
+            })
+            {
+                // There is always a separate fixed event that could otherwise get proof.
+                var candidate = simple.Replace("<button ", "<button id=\"target\" ")
+                    .Replace("</script>", registration + "</script>");
+                await File.WriteAllTextAsync(pagePath, candidate);
+                var parsed = await Load(pagePath);
+                Assert.AreEqual(allowed, parsed.ExactLocalAnnotationReason(-1, parsed.Analyze(-1)) is not null,
+                    registration);
+            }
 
             (PreparedAnnotationDiagram Prepared, FlowDiagram Graph) Prepare(RazorSourceFile page)
             {
