@@ -104,7 +104,11 @@ public sealed class RazorProjectBindingTests
             var named = simple.Replace("@page", "@page\n@model Fixture.UnavailableModel");
             foreach (var (candidate, expected) in new (string, string?)[]
             {
-                (named, "razor-static-overview-model-not-found-v1"),
+                (named, "razor-overview-closed-conditionals-model-not-found-v1"),
+                (named.Replace("<button", "@if (Model.Enabled && !Model.Disabled) {\n<button")
+                    .Replace("</button>", "</button>\n}"), "razor-overview-closed-conditionals-model-not-found-v1"),
+                (named.Replace("<button", "@if (Model.Check()) {\n<button").Replace("</button>", "</button>\n}"), null),
+                (named + "\n@Html.Raw(Model.Script)", null),
                 (named + "\n<p>@Model.Description</p>", null),
                 (named + "\n<script src=\"/missing.js\"></script>", null),
                 (named + "\n<form method=\"post\"></form>", null),

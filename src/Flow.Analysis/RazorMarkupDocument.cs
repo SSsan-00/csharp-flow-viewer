@@ -288,6 +288,21 @@ internal sealed class RazorMarkupDocument
         return Range(start, end - start);
     }
 
+    // Closed conditional markup can vary by model value, but its projected branches
+    // come from authored text. Do not certify arbitrary C# or interpolated/raw output.
+    internal bool HasOnlyClosedConditionals() => expressions.Count == 0 && !ServerCode.ContainsDiagnostics
+        && ServerCode.DescendantNodes().All(node => node switch
+        {
+            BlockSyntax or EmptyStatementSyntax or IfStatementSyntax or ElseClauseSyntax
+                or IdentifierNameSyntax or ParenthesizedExpressionSyntax or LiteralExpressionSyntax => true,
+            MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } => true,
+            PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.LogicalNotExpression } => true,
+            BinaryExpressionSyntax => node.Kind() is SyntaxKind.LogicalAndExpression or SyntaxKind.LogicalOrExpression
+                or SyntaxKind.EqualsExpression or SyntaxKind.NotEqualsExpression or SyntaxKind.LessThanExpression
+                or SyntaxKind.LessThanOrEqualExpression or SyntaxKind.GreaterThanExpression or SyntaxKind.GreaterThanOrEqualExpression,
+            _ => false
+        });
+
     public bool IsDynamic(int offset, int length)
     {
         var end = Math.Min(offset + length, dynamicCharacters.Length);

@@ -143,10 +143,10 @@ public sealed class RazorSourceFile
             if (complete) return "razor-static-overview-v1";
             if (requests.Count != 0 || javaScript.Requests.Count != 0) return null;
             if (VerifiedModelAbsence) return "razor-static-overview-no-model-v1";
-            // A named model may be unused by a purely static browser overview.
-            // Do not certify server-generated markup, unknown dependencies or ambiguous models.
-            if (DeclaredModelTypeNotFound && !document.IsDynamic(0, Text.Length))
-                return "razor-static-overview-model-not-found-v1";
+            // Unknown model values can pick among fully represented branches, but
+            // arbitrary Razor code or generated output cannot establish exact evidence.
+            if (DeclaredModelTypeNotFound && document.HasOnlyClosedConditionals())
+                return "razor-overview-closed-conditionals-model-not-found-v1";
         }
         else if (!graph.IsPartial && !complete && VerifiedModelAbsence &&
             !requests.ContainsKey(entryId) && !javaScript.Requests.Any(request => request.OwnerEntryId == entryId))

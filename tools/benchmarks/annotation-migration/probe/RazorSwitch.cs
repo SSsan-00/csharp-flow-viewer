@@ -115,7 +115,9 @@ internal static class RazorSwitch
                 File.WriteAllText(Path.Combine(fixture, "A.cshtml"), callReturn
                     ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>\n<script src=\"/missing.js\"></script>")
                         .Replace("function firstCheck() {}", "")
-                    : unresolvedSave ? source.Replace("@page", "@page\n@model Fixture.UnavailableModel") : source);
+                    : unresolvedSave ? source.Replace("@page", "@page\n@model Fixture.UnavailableModel")
+                        .Replace("<button", "@if (Model.Enabled) {\n<button", StringComparison.Ordinal)
+                        .Replace("</button>", "</button>\n}", StringComparison.Ordinal) : source);
                 if (callReturn)
                 {
                     Directory.CreateDirectory(Path.Combine(fixture, "wwwroot"));
