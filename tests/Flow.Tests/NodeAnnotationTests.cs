@@ -153,11 +153,82 @@ public sealed class NodeAnnotationTests
                 "n" + random.Next(nodes.Length), "n" + random.Next(nodes.Length), random.Next(2) == 0 ? "True" : "False",
                 IsReachable: random.Next(4) != 0)).ToArray();
             var graph = new FlowDiagram(nodes, edges, []);
-            var roots = nodes.Where(_ => random.Next(3) == 0).Select(node => node.Id).ToHashSet();
-            roots.Add("missing");
-            var actual = new NodeAnnotations { GrayRoots = roots }.GrayNodes(graph);
-            CollectionAssert.AreEquivalent(ReferenceGray(graph, roots).ToArray(), actual.ToArray(), $"seed sample {sample}");
+            var annotations = new NodeAnnotations { GrayRoots = ["missing"] };
+            for (var edit = 0; edit < 5; edit++)
+            {
+                annotations.GrayRoots.Add(nodes[random.Next(nodes.Length)].Id);
+                annotations.GrayRoots.Remove(nodes[random.Next(nodes.Length)].Id);
+                var expected = ReferenceGray(graph, annotations.GrayRoots);
+                var actual = annotations.GrayNodes(graph);
+                CollectionAssert.AreEquivalent(expected.ToArray(), actual.ToArray(), $"seed sample {sample}, edit {edit}");
+                var reordered = new NodeAnnotations { GrayRoots = annotations.GrayRoots.Reverse().ToHashSet() };
+                CollectionAssert.AreEquivalent(expected.ToArray(), reordered.GrayNodes(graph).ToArray());
+                actual.Clear(); // Results are not shared mutable cache entries.
+            }
         }
+    }
+
+    [TestMethod]
+    public void GrayMatchesIndependentCutsForEveryThreeVertexEdgeSetAndRootSet()
+    {
+        FlowNode[] nodes =
+        [
+            new("start", NodeKind.Start, "", null),
+            new("case", NodeKind.Condition, "", null, IsCaseTest: true),
+            new("call", NodeKind.Call, "", null)
+        ];
+        var possibleEdges = (from source in nodes from target in nodes
+            select new FlowEdge(source.Id, target.Id, "False"))
+            .Concat(nodes.Select(target => new FlowEdge("case", target.Id, "True"))).ToArray();
+        for (var mask = 0; mask < 1 << possibleEdges.Length; mask++)
+        {
+            var graph = new FlowDiagram(nodes, possibleEdges.Where((_, i) => (mask & (1 << i)) != 0).ToArray(), []);
+            for (var roots = 0; roots < 1 << nodes.Length; roots++)
+            {
+                var annotations = new NodeAnnotations
+                {
+                    GrayRoots = nodes.Where((_, i) => (roots & (1 << i)) != 0).Select(n => n.Id).ToHashSet()
+                };
+                CollectionAssert.AreEquivalent(ReferenceGray(graph, annotations.GrayRoots).ToArray(),
+                    annotations.GrayNodes(graph).ToArray(), $"edges={mask}, roots={roots}");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void GrayUsesSingleRootCutsEvenWhenTwoRootsTogetherCutAMerge()
+    {
+        var graph = Flow([("start", "yes"), ("start", "no"), ("yes", "merge"), ("no", "merge")]);
+        var annotations = new NodeAnnotations { GrayRoots = ["yes", "no"] };
+        CollectionAssert.AreEquivalent(new[] { "yes", "no" }, annotations.GrayNodes(graph).ToArray());
+
+        var withoutBypass = graph with { Edges = graph.Edges.Where(e => e.From != "no").ToArray() };
+        CollectionAssert.AreEquivalent(new[] { "yes", "no", "merge" }, annotations.GrayNodes(withoutBypass).ToArray());
+        annotations.GrayRoots.Remove("yes");
+        CollectionAssert.AreEquivalent(new[] { "no" }, annotations.GrayNodes(graph).ToArray());
+        annotations.GrayRoots.Clear();
+        Assert.IsEmpty(annotations.GrayNodes(graph));
+    }
+
+    [TestMethod]
+    public void GrayCaseDoesNotCutFalseEdgeOrColorDisconnectedCycleFromUnrelatedRoot()
+    {
+        var nodes = new[] { "start", "case", "yes", "nextCase", "merge", "cycle1", "cycle2" }
+            .Select(id => new FlowNode(id, id == "start" ? NodeKind.Start : NodeKind.Call,
+                id, null, IsCaseTest: id == "case")).ToArray();
+        var graph = new FlowDiagram(nodes,
+        [
+            new("start", "case"), new("case", "yes", "True"), new("case", "nextCase", "False"),
+            new("yes", "merge"), new("nextCase", "merge"), new("yes", "case"),
+            new("cycle1", "cycle2"), new("cycle2", "cycle1"), new("cycle2", "merge"),
+            new("yes", "cycle1", IsReachable: false)
+        ], []);
+        Parallel.For(0, 32, i =>
+        {
+            var root = i % 2 == 0 ? "case" : "cycle1";
+            var expected = i % 2 == 0 ? new[] { "case", "yes" } : new[] { "cycle1", "cycle2" };
+            CollectionAssert.AreEquivalent(expected, new NodeAnnotations { GrayRoots = [root] }.GrayNodes(graph).ToArray());
+        });
     }
 
     [TestMethod]
