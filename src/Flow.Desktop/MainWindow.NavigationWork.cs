@@ -10,6 +10,32 @@ public partial class MainWindow
 {
     private CancellationTokenSource? operationCancellation;
 
+    // Call history can return to the same analyzed source even when its partial annotations
+    // are deliberately ineligible for disk restoration. Keep only the live roots, not the graph.
+    private sealed record CallReview(WeakReference<object> Source, string Commit, Dictionary<string, NodeAnnotations> Roots);
+    private readonly BoundedCache<string, CallReview> callReviews = new(8, 16_384);
+
+    private void RememberCallReview()
+    {
+        if (sourceReview is not { } review || fileStatePath is not { } statePath
+            || annotationFiles is not { Unreadable: false, State.CommittedHash: { } commit }) return;
+        callReviews.RemoveWhere(key => key == statePath);
+        var roots = annotationHistory.Where(pair => pair.Value.Marked.Count != 0 || pair.Value.GrayRoots.Count != 0)
+            .ToDictionary();
+        if (roots.Count != 0)
+            callReviews.Add(statePath, new(new(review.Loaded.Identity), commit, roots),
+                roots.Values.Sum(value => 1L + value.Marked.Count + value.GrayRoots.Count));
+    }
+
+    private void RestoreCallReview(string statePath, LoadedSource loaded, OpenedAnnotations? opened)
+    {
+        if (!callReviews.TryGetValue(statePath, out var previous)) return;
+        if (opened is not { Unreadable: false } || opened.State.CommittedHash != previous.Commit
+            || !previous.Source.TryGetTarget(out var identity) || !ReferenceEquals(identity, loaded.Identity)) return;
+        callReviews.RemoveWhere(key => key == statePath);
+        foreach (var (key, roots) in previous.Roots) annotationHistory[key] = roots;
+    }
+
     private sealed record LoadedSource(SourceFile? CSharp, RazorSourceFile? Razor, JavaScriptSourceFile? JavaScript,
         WebSourceFile? Web = null)
     {

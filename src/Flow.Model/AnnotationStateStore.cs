@@ -32,7 +32,7 @@ public sealed record PersistedAnnotationState
     public Dictionary<string, RazorEditEvidence> RazorEdits { get; init; } = [];
 
     // The hash describes the bytes we actually read, including unknown or externally changed data.
-    internal string? CommittedHash { get; init; }
+    [JsonIgnore] public string? CommittedHash { get; internal init; }
     internal FrozenSet<string> CommittedOriginals { get; init; } = FrozenSet<string>.Empty;
 
     public PersistedAnnotationState CopyForEdit() => this with
