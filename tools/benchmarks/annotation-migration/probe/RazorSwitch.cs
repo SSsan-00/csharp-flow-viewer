@@ -29,6 +29,7 @@ internal static class RazorSwitch
             }
             </script>
             """;
+        var callReturn = stage == "razor-call-return";
         var bench = benchmarkLines != 0;
         var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
         var benchRestored = bench && stage!.Contains("-restored-", StringComparison.Ordinal);
@@ -98,7 +99,15 @@ internal static class RazorSwitch
             }
             else
             {
-                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source);
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), callReturn
+                    ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>")
+                        .Replace("function firstCheck() {}", "")
+                    : source);
+                if (callReturn)
+                {
+                    Directory.CreateDirectory(Path.Combine(fixture, "wwwroot"));
+                    File.WriteAllText(Path.Combine(fixture, "wwwroot", "external.js"), "function firstCheck() {}");
+                }
                 File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
             }
             if (boundary)
@@ -124,10 +133,42 @@ internal static class RazorSwitch
             var openAllocated = bench ? GC.GetTotalAllocatedBytes(true) : 0;
             await Open("A.cshtml");
             var graph = Field<FlowDiagram>("diagram");
-            Check(graph.IsPartial == overview && !graph.IncompleteAnnotationEvidence &&
+            Check(callReturn || graph.IsPartial == overview && !graph.IncompleteAnnotationEvidence &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (overview ? "onclick → firstCheck()" : "firstCheck()"));
             var second = graph.Nodes.Single(n => n.Label == (overview ? "onclick → secondCheck()" : "secondCheck()"));
+            if (callReturn)
+            {
+                var caller = Field<MethodEntry>("method");
+                var sourceFile = Field<ProjectFile>("currentFile");
+                var target = first.TargetFilePath;
+                Check(target?.EndsWith("external.js", StringComparison.Ordinal) == true && first.TargetMethod is not null,
+                    "partial Razor still resolves the external call");
+                Edit(first.Id, "mark");
+                Edit(second.Id, "gray");
+                await Program.Wait(() => HasColor(first.Source!, true) && HasColor(second.Source!, false) && !ReviewUpdating(),
+                    "initial mark and gray");
+                var initialPaint = Paint();
+                var initialCounts = Counts();
+                for (int trip = 0; trip < 2; trip++)
+                {
+                    Call("SelectNode", first, true);
+                    await (Task)Call("FollowSelectedAsync")!;
+                    Check(Field<ProjectFile>("currentFile").Path == target && Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0,
+                        "F12 reached a distinct file without transferring the caller's roots");
+                    await (Task)Call("FindOrReturnToCallerAsync")!;
+                    Check(Field<ProjectFile>("currentFile") == sourceFile && Field<MethodEntry>("method") == caller
+                        && Field<FlowNode>("selectedNode").Id == first.Id, "Back restores the exact caller and call selection");
+                    await Program.Wait(() => !ReviewUpdating(), "caller review after return");
+                    Check(Roots().GrayRoots.SetEquals([second.Id]) && (trip == 0 ? Roots().Marked.SetEquals([first.Id]) : Roots().Marked.Count == 0),
+                        "Back keeps live roots and does not resurrect a cleared mark");
+                    await Program.Wait(() => trip == 0 ? Paint().SequenceEqual(initialPaint) && Counts() == initialCounts
+                        : !HasColor(first.Source!, true) && HasColor(second.Source!, false), "caller colors and review counts");
+                    if (trip == 0) Edit(first.Id, "clear");
+                }
+                Console.WriteLine("PASS Razor F12 and Back: exact caller, marks, gray, ranges, counts and clear.");
+                return;
+            }
             if (bench)
             {
                 var file = Path.Combine(fixture, "A.cshtml");
