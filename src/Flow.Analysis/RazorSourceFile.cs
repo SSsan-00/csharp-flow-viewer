@@ -129,6 +129,7 @@ public sealed class RazorSourceFile
     public AnalyzedAnnotationInput? AnnotationInput { get; internal set; }
     internal bool MissingPageModelOnly { get; set; }
     internal bool VerifiedModelAbsence { get; set; }
+    internal bool DeclaredModelTypeNotFound { get; set; }
 
     // The page-wide graph is a static overview by design. Only accept that kind of partial
     // graph, not a parser failure, truncated graph, or uncertain request/binding.
@@ -140,8 +141,12 @@ public sealed class RazorSourceFile
         {
             if (!graph.IsPartial || javaScript.HasUnresolvedRegistration) return null;
             if (complete) return "razor-static-overview-v1";
-            if (VerifiedModelAbsence && requests.Count == 0 && javaScript.Requests.Count == 0)
-                return "razor-static-overview-no-model-v1";
+            if (requests.Count != 0 || javaScript.Requests.Count != 0) return null;
+            if (VerifiedModelAbsence) return "razor-static-overview-no-model-v1";
+            // A named model may be unused by a purely static browser overview.
+            // Do not certify server-generated markup, unknown dependencies or ambiguous models.
+            if (DeclaredModelTypeNotFound && !document.IsDynamic(0, Text.Length))
+                return "razor-static-overview-model-not-found-v1";
         }
         else if (!graph.IsPartial && !complete && VerifiedModelAbsence &&
             !requests.ContainsKey(entryId) && !javaScript.Requests.Any(request => request.OwnerEntryId == entryId))
@@ -193,6 +198,7 @@ public sealed class RazorSourceFile
         AnnotationInput = null;
         MissingPageModelOnly = false;
         VerifiedModelAbsence = false;
+        DeclaredModelTypeNotFound = false;
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
     }

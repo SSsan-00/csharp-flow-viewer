@@ -101,6 +101,28 @@ public sealed class RazorProjectBindingTests
             var truncatedGraph = truncated.Analyze(-1);
             Assert.IsTrue(truncatedGraph.IsPartial && truncatedGraph.IncompleteAnnotationEvidence);
             Assert.IsNull(truncated.ExactLocalAnnotationReason(-1, truncatedGraph));
+            var named = simple.Replace("@page", "@page\n@model Fixture.UnavailableModel");
+            foreach (var (candidate, expected) in new (string, string?)[]
+            {
+                (named, "razor-static-overview-model-not-found-v1"),
+                (named + "\n<p>@Model.Description</p>", null),
+                (named + "\n<script src=\"/missing.js\"></script>", null),
+                (named + "\n<form method=\"post\"></form>", null),
+                (named.Replace("function first() {}", """
+                    function first() {
+                        var xhr = new XMLHttpRequest();
+                        xhr.open("POST", "?handler=Save", true);
+                        xhr.send();
+                    }
+                    """), null),
+                (named.Replace("Fixture.UnavailableModel", "Fixture.UnavailableModel<int>"), null)
+            })
+            {
+                await File.WriteAllTextAsync(pagePath, candidate);
+                var parsed = await Load(pagePath);
+                Assert.AreEqual(expected, parsed.ExactLocalAnnotationReason(-1, parsed.Analyze(-1)), candidate);
+                Assert.IsFalse(parsed.AnnotationInput!.Complete, "local evidence must not grant migration permission");
+            }
             foreach (var (registration, allowed) in new[]
             {
                 ("$('#target').on('click', first);", true),

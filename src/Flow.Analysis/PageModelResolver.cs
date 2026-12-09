@@ -39,7 +39,7 @@ internal static class PageModelResolver
         }
 
         var canIsolateModelFailure = notices.Count == 0 && page.Notices.Count == 0;
-        var model = ResolveModel(compilation, page, file, notices, token);
+        var model = ResolveModel(compilation, page, file, notices, token, out var declaredTypeNotFound);
         var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
         page.BindHandlers(handlers, notices);
         var compilationHash = AnnotationInputEvidence.CompilationHash(compilation,
@@ -50,6 +50,7 @@ internal static class PageModelResolver
         page.MissingPageModelOnly = canIsolateModelFailure && model is null && compilationHash is not null;
         // A directive could not be resolved is not the same as no directive was supplied.
         page.VerifiedModelAbsence = page.MissingPageModelOnly && page.ModelName is null;
+        page.DeclaredModelTypeNotFound = page.MissingPageModelOnly && declaredTypeNotFound;
         return page;
 
         void CaptureInput(string? compilationHash)
@@ -95,8 +96,9 @@ internal static class PageModelResolver
     }
 
     private static INamedTypeSymbol? ResolveModel(Compilation compilation, RazorSourceFile page,
-        ProjectFile file, List<string> notices, CancellationToken token)
+        ProjectFile file, List<string> notices, CancellationToken token, out bool declaredTypeNotFound)
     {
+        declaredTypeNotFound = false;
         var name = page.ModelName?.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -143,6 +145,7 @@ internal static class PageModelResolver
 
         if (candidates.Count != 1)
         {
+            declaredTypeNotFound = candidates.Count == 0 && !name.Contains('<');
             notices.Add(candidates.Count == 0
                 ? $"解析は部分的 · @model {name} を解決できません。参照、@using、@namespace を確認してください。"
                 : $"解析は部分的 · @model {name} の候補が複数あります。ハンドラーを一つに決められません。");
