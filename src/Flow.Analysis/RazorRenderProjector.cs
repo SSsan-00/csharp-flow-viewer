@@ -21,7 +21,10 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     private int outputNodes;
 
     public bool IsTruncated { get; private set; }
-    public bool IncompleteAnnotationEvidence { get; private set; }
+    private bool otherIncompleteEvidence;
+    public bool IncompleteAnnotationEvidence => otherIncompleteEvidence || RawValueOutputs.Count > 0;
+    internal bool CanReplayRawValues => !otherIncompleteEvidence && !IsTruncated && RawValueOutputs.Count > 0;
+    internal List<SourceRange> RawValueOutputs { get; } = [];
 
     internal static bool IsControl(StatementSyntax statement) => statement is IfStatementSyntax or ForStatementSyntax
         or CommonForEachStatementSyntax or WhileStatementSyntax or DoStatementSyntax or SwitchStatementSyntax;
@@ -275,7 +278,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             if (outputNodes < MaxOutputNodes)
                 return OutputNode(part, continuation, controlStart: prefix ? scriptSlot : null, splitPrefix: prefix);
             skippedOutput |= document.RenderedOutput(part) is not null;
-            IncompleteAnnotationEvidence |= skippedOutput;
+            otherIncompleteEvidence |= skippedOutput;
             return continuation;
         }
     }
@@ -292,7 +295,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         if (branch?.ClientFlow is not { IsPartial: false } graph || graph.Nodes.Count > remaining) return;
 
         // The Razor slot is a boundary, not evidence that its output executes or preserves bindings.
-        IncompleteAnnotationEvidence = true;
+        otherIncompleteEvidence = true;
         AddClientAlternative(anchor, graph, new GeneratedSource(scriptSlot, interior.Start, interior.Length));
     }
 
@@ -333,9 +336,11 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                     hasTrailingOutputLineBreak: !pre63 && !splitPrefix
                         && document.HasRenderedLineBreak(range.End, span.End)
                         && document.HasOnlyRenderedLineBreaks(range));
-            if (branch is null || branch.IsUncertain || branch.ClientFlow is { IsPartial: true }
+            if (branch is { ExactRawValueProjection: true, ClientFlow: { } raw } && raw.Nodes.Count <= remaining)
+                RawValueOutputs.Add(source);
+            else if (branch is null || branch.IsUncertain || branch.ClientFlow is { IsPartial: true }
                 || branch.ClientFlow?.Nodes.Count > remaining)
-                IncompleteAnnotationEvidence = true;
+                otherIncompleteEvidence = true;
             if (branch?.ClientFlow is { } graph && graph.Nodes.Count <= remaining)
             {
                 AddClientAlternative(id, graph, new GeneratedSource(start, source.Offset, source.Length));
@@ -345,7 +350,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                 label = "生成JS";
         }
         else if (scriptOutput && controlStart.HasValue)
-            IncompleteAnnotationEvidence = true;
+            otherIncompleteEvidence = true;
         if (splitOutput) outputNodes++;
         nodes.Add(new FlowNode(id, NodeKind.Junction, label, source));
         bodies.Add((span, id));

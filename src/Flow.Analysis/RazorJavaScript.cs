@@ -36,6 +36,8 @@ public sealed class RazorJavaScript
     private readonly List<MethodEntry> entries = [];
     private readonly Dictionary<int, Scope?> generatedStatementScopes = [];
     private readonly List<string> notices = [];
+    private readonly HashSet<string> projectionNotices = [];
+    internal bool HasOnlyProjectionNotices => notices.All(projectionNotices.Contains);
     private readonly List<RazorJavaScriptBinding> bindings = [];
     private readonly List<RazorJavaScriptRequest> requests = [];
     private readonly Dictionary<int, EntryData> data = [];
@@ -331,10 +333,10 @@ public sealed class RazorJavaScript
     /// <summary>選択されたJS関数だけの制御フローを作り、大きなページの全展開を避ける。</summary>
     public FlowDiagram Analyze(int entryId, CancellationToken token = default) => Projector(entryId, false, token).Build();
 
-    internal (FlowDiagram Flow, IReadOnlySet<int> ExpandedReadyCallbacks) AnalyzeRazor(int entryId, CancellationToken token)
+    internal (FlowDiagram Flow, IReadOnlySet<int> ExpandedReadyCallbacks, bool HasOtherPartialEvidence) AnalyzeRazor(int entryId, CancellationToken token)
     {
         var projector = Projector(entryId, true, token);
-        return (projector.Build(), projector.ExpandedReadyCallbacks);
+        return (projector.Build(), projector.ExpandedReadyCallbacks, projector.HasOtherPartialEvidence);
     }
 
     private RazorJavaScriptProjector Projector(int entryId, bool omitBrowserDetails, CancellationToken token)
@@ -344,7 +346,7 @@ public sealed class RazorJavaScript
         return new RazorJavaScriptProjector(this, entry, token, omitBrowserDetails);
     }
 
-    internal sealed record GeneratedBranch(FlowDiagram? ClientFlow, bool IsUncertain);
+    internal sealed record GeneratedBranch(FlowDiagram? ClientFlow, bool IsUncertain, bool ExactRawValueProjection);
 
     internal GeneratedBranch? AnalyzeGeneratedBranch(int controlStart, string text, SourceRange source, int maxNodes,
         CancellationToken token, RazorMarkupDocument? dynamicOutput = null, bool unfoldMixedLoop = false,
@@ -435,9 +437,12 @@ public sealed class RazorJavaScript
             && graph.Nodes.Any(node => node.Kind is NodeKind.Call or NodeKind.Transfer);
         if (splitPrefix && !IsCompletePrefix()) return null;
         var flow = conditions && unresolvedTail is null || standalone ? graph : null;
+        var exactRawProjection = rawValueCandidate && flow is { IsPartial: false }
+            && unresolvedTail is null && continuedCallEnd < 0 && OnlyValuesIn(0, text.Length, rawValues);
         if (rawValueCandidate && flow is not null)
             flow = flow with { IsPartial = true };
-        return new(flow, nestedSlot is not null || rawValueCandidate || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping));
+        return new(flow, nestedSlot is not null || rawValueCandidate || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping),
+            exactRawProjection);
 
         IEnumerable<Expression> RawValueSlots(JsProgram program)
         {
@@ -675,7 +680,7 @@ public sealed class RazorJavaScript
     {
         if (fragment.ContainsRazorCode)
         {
-            Notice($"L{fragment.Source.Line}: Razorを含むJavaScriptは生成結果と動的な値を確定できません。抽出した処理は候補です。");
+            Notice($"L{fragment.Source.Line}: Razorを含むJavaScriptは生成結果と動的な値を確定できません。抽出した処理は候補です。", projectionOnly: true);
         }
         try
         {
@@ -1301,9 +1306,10 @@ public sealed class RazorJavaScript
         CompleteCallbacks();
         return requests[index];
     }
-    internal void Notice(string message)
+    internal void Notice(string message, bool projectionOnly = false)
     {
         var notice = "解析は部分的 · " + message;
+        if (projectionOnly) projectionNotices.Add(notice);
         if (!notices.Contains(notice)) notices.Add(notice);
     }
 

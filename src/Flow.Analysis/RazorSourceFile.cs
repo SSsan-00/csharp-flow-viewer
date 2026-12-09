@@ -130,12 +130,20 @@ public sealed class RazorSourceFile
     internal bool MissingPageModelOnly { get; set; }
     internal bool VerifiedModelAbsence { get; set; }
     internal bool DeclaredModelTypeNotFound { get; set; }
+    internal bool HasRawCandidateInputEvidence { get; set; }
+    internal bool HasOnlyRawCandidateProjectionNotices => document.Notices.Count == 0 && markup.Notices.Count == 0
+        && scriptNotices.Count == 0 && !hasBaseHref && javaScript.HasOnlyProjectionNotices;
 
     // The page-wide graph is a static overview by design. Only accept that kind of partial
     // graph, not a parser failure, truncated graph, or uncertain request/binding.
     public string? ExactLocalAnnotationReason(int entryId, FlowDiagram graph)
     {
-        if (graph.IncompleteAnnotationEvidence || !HasDeterministicBrowserBindings(entryId, graph)) return null;
+        if (graph is { IsExactRazorRawValueCandidate: true, IsPartial: true } && HasRawCandidateInputEvidence
+            && HasDeterministicBrowserBindings(graph) && requests.Count == 0 && javaScript.Requests.Count == 0
+            && !javaScript.HasUnresolvedRegistration)
+            return "razor-authored-js-raw-value-candidate-v1";
+        if (graph.IncompleteAnnotationEvidence || !HasDeterministicBrowserBindings(graph)
+            || entryId != -1 && graph.IsPartial) return null;
         var complete = AnnotationInput?.Complete == true;
         if (entryId == -1)
         {
@@ -155,9 +163,8 @@ public sealed class RazorSourceFile
         return null;
     }
 
-    private static bool HasDeterministicBrowserBindings(int entryId, FlowDiagram graph) =>
-        graph.Nodes.All(node => !node.IsDefinitionCandidate && (node.CallTargets?.Count ?? 0) <= 1)
-        && (entryId == -1 || !graph.IsPartial);
+    private static bool HasDeterministicBrowserBindings(FlowDiagram graph) =>
+        graph.Nodes.All(node => !node.IsDefinitionCandidate && (node.CallTargets?.Count ?? 0) <= 1);
 
     public bool CanRestoreExactLocalAnnotation(int entryId) =>
         MissingPageModelOnly && entryId != -1 && !requests.ContainsKey(entryId) &&
@@ -200,6 +207,7 @@ public sealed class RazorSourceFile
         MissingPageModelOnly = false;
         VerifiedModelAbsence = false;
         DeclaredModelTypeNotFound = false;
+        HasRawCandidateInputEvidence = false;
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
     }
@@ -213,7 +221,7 @@ public sealed class RazorSourceFile
         if (javaScript.GetEntry(entryId) is not { } entry
             || !LocalJavaScriptFiles.PathComparer.Equals(entry.Source.FilePath, filePath))
             throw new ArgumentOutOfRangeException(nameof(entryId));
-        var (browser, expandedReadyCallbacks) = javaScript.AnalyzeRazor(entryId, token);
+        var (browser, expandedReadyCallbacks, otherPartial) = javaScript.AnalyzeRazor(entryId, token);
         var flow = ConnectJavaScriptRequests(entryId, browser, omitBrowserDetails: true);
         if (javaScript.HasSourceOnlyDefinitions && IsInlineEvent(entryId))
         {
@@ -226,12 +234,12 @@ public sealed class RazorSourceFile
                         && candidates.TryGetValue(range, out var definition)
                         ? node with { TargetDeclaration = definition, IsDefinitionCandidate = true } : node).ToArray() };
         }
-        flow = IncludeScriptRendering(entryId, flow, expandedReadyCallbacks, token);
+        flow = IncludeScriptRendering(entryId, flow, expandedReadyCallbacks, otherPartial, token);
         return flow with { Notices = flow.Notices.Concat(Notices).Distinct(StringComparer.Ordinal).ToArray() };
     }
 
     private FlowDiagram IncludeScriptRendering(int entryId, FlowDiagram flow, IReadOnlySet<int> expandedReadyCallbacks,
-        CancellationToken token)
+        bool otherPartial, CancellationToken token)
     {
         if (javaScript.ScriptRenderingScope(entryId, expandedReadyCallbacks) is not { } scope) return flow;
         var controls = document.ControlsWithin(scope.Range);
@@ -249,7 +257,9 @@ public sealed class RazorSourceFile
         if (rendering.IsTruncated)
             notices.Add("サーバー側の描画フローは最大100件の制御構文を表示しています。");
         return flow with { Nodes = nodes, Edges = edges, Notices = notices,
-            IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence };
+            IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence,
+            IsExactRazorRawValueCandidate = !otherPartial && !flow.IncompleteAnnotationEvidence
+                && rendering.CanReplayRawValues && document.HasOnlyClosedConditionals(rendering.RawValueOutputs) };
     }
 
     /// <summary>
@@ -380,7 +390,9 @@ public sealed class RazorSourceFile
         return new FlowDiagram(nodes, edges, notices, true)
         {
             IncompleteAnnotationEvidence = rendering.IsTruncated || rendering.IncompleteAnnotationEvidence
-                || visibleEntries.Length + visibleBindings.Length > 200 || javaScript.Requests.Count > 50
+                || visibleEntries.Length + visibleBindings.Length > 200 || javaScript.Requests.Count > 50,
+            IsExactRazorRawValueCandidate = rendering.CanReplayRawValues && visibleEntries.Length + visibleBindings.Length <= 200
+                && document.HasOnlyClosedConditionals(rendering.RawValueOutputs)
         };
 
         void AddEvent(string id, string label, SourceRange source, int? target,

@@ -30,4 +30,7 @@ public sealed record FlowDiagram(IReadOnlyList<FlowNode> Nodes, IReadOnlyList<Fl
 {
     // Recovery inside a generated child can leave the surrounding diagram usable for navigation.
     public bool IncompleteAnnotationEvidence { get; init; }
+    // A reproducible source projection, not a claim about the emitted JavaScript.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsExactRazorRawValueCandidate { get; init; }
 }

@@ -28,13 +28,14 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
     private int nextId;
     private int depth;
     private bool partial;
+    internal bool HasOtherPartialEvidence { get; private set; }
     public HashSet<int> ExpandedReadyCallbacks { get; } = [];
 
     public FlowDiagram Build()
     {
         end = Add(NodeKind.End, "JavaScript 終了", entry.Body);
         if (entry.Unit.ContainsRazor)
-            MarkPartial("Razorが生成するJavaScriptの値と実行経路は確定できません。この図は静的に抽出できた処理の候補を表示します。");
+            MarkPartial("Razorが生成するJavaScriptの値と実行経路は確定できません。この図は静的に抽出できた処理の候補を表示します。", projectionOnly: true);
         if (entry.Unit.Recovery is not null)
             MarkPartial("元のJavaScriptに構文エラーがあります。読み取れた定義や呼び出しは確認できますが、実行結果は確定できません。");
         if (entry.Body is null)
@@ -508,9 +509,10 @@ internal sealed class RazorJavaScriptProjector(RazorJavaScript owner, RazorJavaS
 
     private void Connect(string from, string to, string? label = null) => edges.Add(new FlowEdge(from, to, label));
     private string Text(Node node) => RazorJavaScript.Slice(entry.Unit, node);
-    private void MarkPartial(string message)
+    private void MarkPartial(string message, bool projectionOnly = false)
     {
         partial = true;
+        HasOtherPartialEvidence |= !projectionOnly;
         if (!notices.Contains(message)) notices.Add(message);
     }
     private sealed class AnalysisLimitException : Exception;
