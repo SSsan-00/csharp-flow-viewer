@@ -75,9 +75,9 @@ internal static class Program
             await SearchRestart.RunAsync(stage, input, output, seeds);
             return;
         }
-        if (stage is "razor-file-switch" or "razor-overview-switch")
+        if (stage is "razor-file-switch" or "razor-overview-switch" or "razor-call-return")
         {
-            await RazorSwitch.RunAsync(input, output, overview: stage == "razor-overview-switch");
+            await RazorSwitch.RunAsync(input, output, overview: stage == "razor-overview-switch", stage);
             return;
         }
         if (stage == "candidate-projection-order")

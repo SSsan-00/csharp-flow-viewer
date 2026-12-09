@@ -216,6 +216,7 @@ public partial class MainWindow : Window
         sourceGuides.WebBrackets = loaded.WebGuides;
         SetSourceBrackets(loaded.Brackets, loaded.TagPairs, state?.SourceFolds);
         ApplyFileState(statePath, state, annotations);
+        RestoreCallReview(statePath, loaded, annotations);
         SourceTitle.Text = file.Label;
         SourceTitle.ToolTip = file.Label;
         UpdateSourcePresentation();
@@ -249,6 +250,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() != true) return;
         SaveFileState();
         annotationHistory.Clear();
+        callReviews.Clear();
         activeAnchors = null;
         excludedCalls = dialog.ExcludedCalls;
         ResetSourceAnnotations();
@@ -323,7 +325,9 @@ public partial class MainWindow : Window
 
     private void ResetFile(bool preserveHistory = false)
     {
-        SaveFileState();
+        var saved = SaveFileState();
+        if (!preserveHistory) callReviews.Clear();
+        else if (saved) RememberCallReview();
         fileStatePath = null;
         annotationFiles = null;
         annotationHistory.Clear();

@@ -40,6 +40,8 @@ jobs:
           dotnet run --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-file-switch $input $output - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-call-return $input "$output-call-return" - $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Check out the old Razor annotation writer
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
