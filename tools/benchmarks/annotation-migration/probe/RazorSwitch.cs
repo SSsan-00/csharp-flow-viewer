@@ -144,7 +144,7 @@ internal static class RazorSwitch
                 var target = first.TargetFilePath;
                 var page = Field<RazorSourceFile>("razorSource");
                 Check(page.AnnotationInput?.Complete == false && !page.CanRestoreExactLocalAnnotation(caller.Id)
-                    && page.ExactLocalAnnotationReason(caller.Id, graph) is null, "caller is not eligible for exact disk restoration");
+                    && Call("ActiveRazorProofReason") is null, "caller is not eligible for exact disk restoration");
                 var store = new AnnotationStateStore(Field<string>("fileStatePath"));
                 Check(target?.EndsWith("external.js", StringComparison.Ordinal) == true && first.TargetMethod is not null,
                     "partial Razor still resolves the external call");
