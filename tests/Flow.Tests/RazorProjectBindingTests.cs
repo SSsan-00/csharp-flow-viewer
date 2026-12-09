@@ -102,6 +102,14 @@ public sealed class RazorProjectBindingTests
             Assert.IsTrue(truncatedGraph.IsPartial && truncatedGraph.IncompleteAnnotationEvidence);
             Assert.IsNull(truncated.ExactLocalAnnotationReason(-1, truncatedGraph));
             var named = simple.Replace("@page", "@page\n@model Fixture.UnavailableModel");
+            const string rawReason = "razor-authored-js-raw-value-candidate-v1";
+            var raw = named.Replace("function first() {}", """
+                function first() {
+                @if (Model.Enabled) {
+                @:if (status === "@Html.Raw(Model.Value)") { apply(@Html.Raw(Json.Serialize(Model.Number))); }
+                }
+                }
+                """);
             foreach (var (candidate, expected) in new (string, string?)[]
             {
                 (named, "razor-overview-closed-conditionals-model-not-found-v1"),
@@ -109,6 +117,15 @@ public sealed class RazorProjectBindingTests
                     .Replace("</button>", "</button>\n}"), "razor-overview-closed-conditionals-model-not-found-v1"),
                 (named.Replace("<button", "@if (Model.Check()) {\n<button").Replace("</button>", "</button>\n}"), null),
                 (named + "\n@Html.Raw(Model.Script)", null),
+                (raw, rawReason),
+                (raw.Replace("status === \"@Html.Raw(Model.Value)\"", "@Html.Raw(Json.Serialize(Model.Enabled))"), rawReason),
+                (raw + "\n@Html.Raw(Model.Script)", null),
+                (raw + "\n<script src=\"/missing.js\"></script>", null),
+                (raw + "\n<form method=\"post\"></form>", null),
+                (raw.Replace("apply(@Html.Raw(Json.Serialize(Model.Number)))", "@Html.Raw(Model.Code)"), null),
+                (raw.Replace("apply(", "eval("), null),
+                (raw.Replace("status === ", "status ==== "), null),
+                (raw.Replace("Model.Enabled", "Model.Check()"), null),
                 (named + "\n<p>@Model.Description</p>", null),
                 (named + "\n<script src=\"/missing.js\"></script>", null),
                 (named + "\n<form method=\"post\"></form>", null),
@@ -126,6 +143,32 @@ public sealed class RazorProjectBindingTests
                 var parsed = await Load(pagePath);
                 Assert.AreEqual(expected, parsed.ExactLocalAnnotationReason(-1, parsed.Analyze(-1)), candidate);
                 Assert.IsFalse(parsed.AnnotationInput!.Complete, "local evidence must not grant migration permission");
+                if (expected != rawReason) continue;
+                var function = parsed.Entries.Single(entry => entry.Name == "first");
+                var graph = parsed.Analyze(function.Id);
+                Assert.IsTrue(graph.IsPartial && graph.IncompleteAnnotationEvidence);
+                Assert.AreEqual(rawReason, parsed.ExactLocalAnnotationReason(function.Id, graph));
+                var rawMark = graph.Nodes.Single(node => node.Kind == NodeKind.Condition && node.GeneratedFrom is not null);
+                var rawGray = graph.Nodes.Single(node => node.Kind == NodeKind.Call && node.GeneratedFrom is not null);
+                Assert.IsNull(rawGray.TargetMethod);
+                var input = parsed.AnnotationInput!;
+                var scope = new AnnotationScope(projectPath, pagePath, "Razor", "Release", "net9.0", "",
+                    input.Dependencies!, input.InputHash, false);
+                var owner = new AnnotationOwner(function.Signature, function.Source.Offset, function.Source.Length, "razor-script");
+                PreparedAnnotationDiagram Capture(RazorSourceFile page, FlowDiagram diagram) =>
+                    AnnotationMatcher.Prepare(scope, owner, AnnotationMatcher.Projection, AnnotationMatcher.InputHash("layout"),
+                        page.Text, diagram);
+                var rawCurrent = Capture(parsed, graph);
+                var record = AnnotationMatcher.Capture(rawCurrent, new NodeAnnotations { Marked = [rawMark.Id], GrayRoots = [rawGray.Id] }, null, null);
+                var proof = RazorEditEvidence.Capture("raw", record, 1, rawReason, "analyzer", [rawMark.Id], [rawGray.Id])!;
+                var rawReopened = await Load(pagePath);
+                var again = Capture(rawReopened, rawReopened.Analyze(function.Id));
+                Assert.IsEmpty(AnnotationMatcher.Match(record, again).Roots.Marked, "never migrate a candidate as confirmed");
+                var replay = AnnotationMatcher.RestorePersistedLocalRazor(record, again, proof, "raw", 1, rawReason, "analyzer");
+                CollectionAssert.AreEqual(new[] { rawMark.Id }, replay.Roots.Marked.ToArray());
+                CollectionAssert.AreEqual(new[] { rawGray.Id }, replay.Roots.GrayRoots.ToArray());
+                var changed = Capture(rawReopened, graph with { Edges = graph.Edges.Skip(1).ToArray() });
+                Assert.IsEmpty(AnnotationMatcher.RestorePersistedLocalRazor(record, changed, proof, "raw", 1, rawReason, "analyzer").Roots.Marked);
             }
             foreach (var (registration, allowed) in new[]
             {

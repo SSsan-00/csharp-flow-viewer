@@ -66,7 +66,8 @@ internal static class Program
             or "razor-durable-many-records" or "razor-durable-native" or "razor-durable-clear-tombstone" or "razor-durable-rebuild-hold"
             or "razor-durable-import-proof" or "razor-durable-publication-race" or "razor-durable-race-reopen"
             or "razor-durable-crash-attempt" or "razor-durable-crash-reopen"
-            or "razor-unresolved-model-save" or "razor-unresolved-model-reopen" or "razor-unresolved-model-changed")
+            or "razor-unresolved-model-save" or "razor-unresolved-model-reopen" or "razor-unresolved-model-changed"
+            or "razor-raw-values-save" or "razor-raw-values-reopen" or "razor-raw-values-changed")
         {
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;

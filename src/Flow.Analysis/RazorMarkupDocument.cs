@@ -290,7 +290,9 @@ internal sealed class RazorMarkupDocument
 
     // Closed conditional markup can vary by model value, but its projected branches
     // come from authored text. Do not certify arbitrary C# or interpolated/raw output.
-    internal bool HasOnlyClosedConditionals() => expressions.Count == 0 && !ServerCode.ContainsDiagnostics
+    internal bool HasOnlyClosedConditionals(IReadOnlyList<SourceRange>? exactRawOutputs = null) =>
+        (expressions.Count == 0 || exactRawOutputs is not null && AllExpressionsCovered(exactRawOutputs))
+        && !ServerCode.ContainsDiagnostics
         && ServerCode.DescendantNodes().All(node => node switch
         {
             BlockSyntax or EmptyStatementSyntax or IfStatementSyntax or ElseClauseSyntax
@@ -302,6 +304,19 @@ internal sealed class RazorMarkupDocument
                 or SyntaxKind.LessThanOrEqualExpression or SyntaxKind.GreaterThanExpression or SyntaxKind.GreaterThanOrEqualExpression,
             _ => false
         });
+
+    private bool AllExpressionsCovered(IReadOnlyList<SourceRange> outputs)
+    {
+        var ordered = outputs.OrderBy(output => output.Offset).ToArray();
+        var index = 0;
+        foreach (var expression in expressions)
+        {
+            while (index < ordered.Length && ordered[index].Offset + ordered[index].Length <= expression.Start) index++;
+            if (index == ordered.Length || ordered[index].Offset > expression.Start
+                || ordered[index].Offset + ordered[index].Length < expression.End) return false;
+        }
+        return true;
+    }
 
     public bool IsDynamic(int offset, int length)
     {
