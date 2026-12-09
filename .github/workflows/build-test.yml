@@ -103,6 +103,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-invalid-regex $input "$saved-invalid-regex" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
+      - name: Verify unchanged Razor browser annotations at real startup
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-unresolved-model-' + [guid]::NewGuid())
+          foreach ($stage in 'save', 'reopen', 'changed') {
+            $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
+            dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "razor-unresolved-model-$stage" $input $output $saved $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
       - name: Save test results

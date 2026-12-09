@@ -29,6 +29,9 @@ internal static class RazorSwitch
             }
             </script>
             """;
+        var unresolvedSave = stage == "razor-unresolved-model-save";
+        var unresolvedReopen = stage == "razor-unresolved-model-reopen";
+        var unresolvedHeld = stage == "razor-unresolved-model-changed";
         var callReturn = stage == "razor-call-return";
         var bench = benchmarkLines != 0;
         var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
@@ -48,7 +51,7 @@ internal static class RazorSwitch
         var raceReopen = stage == "razor-durable-race-reopen";
         var rebuilt = stage == "razor-durable-rebuild-hold";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
-            || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || crashAttempt || crashReopen || benchHeld || benchRestored;
+            || unresolvedReopen || unresolvedHeld || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || crashAttempt || crashReopen || benchHeld || benchRestored;
         var fixture = reupgrade || cleared || tombstone || raceReopen || crashReopen ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
@@ -56,6 +59,16 @@ internal static class RazorSwitch
             var origin = bench ? Path.Combine(seeds!, "observed-v2") : Path.Combine(seeds!, "profile", "file-states", "v2");
             var target = Path.Combine(output, "profile", "file-states", "v2");
             ClearRestart.CopyV2(origin, target);
+            if (unresolvedReopen || unresolvedHeld)
+            {
+                File.Copy(Path.Combine(seeds!, "profile", "last-project.json"),
+                    Path.Combine(output, "profile", "last-project.json"));
+                if (unresolvedHeld)
+                {
+                    var path = Path.Combine(fixture, "A.cshtml");
+                    File.AppendAllText(path, "\n<p>Unchanged offsets; changed input.</p>");
+                }
+            }
             if (tombstone)
             {
                 // Deliberately oppose valid earlier roots/proof to newer explicit-clear
@@ -102,8 +115,44 @@ internal static class RazorSwitch
                 File.WriteAllText(Path.Combine(fixture, "A.cshtml"), callReturn
                     ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>\n<script src=\"/missing.js\"></script>")
                         .Replace("function firstCheck() {}", "")
-                    : source);
-                if (callReturn)
+                    : unresolvedSave ? source.Replace("@page", "@page\n@model Fixture.UnavailableModel") : source);
+                if (unresolvedSave || autoReopen)
+            {
+                var page = Field<RazorSourceFile>("razorSource");
+                Check(page.ModelName == "Fixture.UnavailableModel" && page.AnnotationInput?.Complete == false,
+                    "named PageModel is missing; remaining inputs were read");
+                if (unresolvedSave)
+                {
+                    Edit(first.Id, "mark");
+                    Edit(second.Id, "gray");
+                }
+                var expected = !unresolvedHeld;
+                var roots = Roots();
+                Check(roots.Marked.SetEquals(expected ? [first.Id] : []) && roots.GrayRoots.SetEquals(expected ? [second.Id] : []),
+                    expected ? "real startup must restore the unchanged Razor annotation roots"
+                        : "changed Razor source must not restore before verification");
+                await Program.Wait(() => HasColor(first.Source!, true) == expected && HasColor(second.Source!, false) == expected
+                    && Field<bool>("rendered") && !ReviewUpdating(), "AvalonEdit marks and SVG ready");
+                var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                var script = $$"""
+                    (() => {
+                        const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
+                        const mark = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(first.Id)}});
+                        const gray = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(second.Id)}});
+                        return mark?.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}}
+                            && gray?.classList.contains('grayed') === {{JsonSerializer.Serialize(expected)}};
+                    })()
+                    """;
+                var deadline = DateTime.UtcNow.AddSeconds(15);
+                while (await web.ExecuteScriptAsync(script).WaitAsync(TimeSpan.FromSeconds(5)) != "true")
+                {
+                    Check(DateTime.UtcNow < deadline, "native WebView2 colors agree with the exact Razor roots");
+                    await Task.Delay(25);
+                }
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
+            }
+            if (callReturn)
                 {
                     Directory.CreateDirectory(Path.Combine(fixture, "wwwroot"));
                     File.WriteAllText(Path.Combine(fixture, "wwwroot", "external.js"), "function firstCheck() {}");
@@ -120,19 +169,26 @@ internal static class RazorSwitch
         }
         var type = typeof(MainWindow);
         var window = new MainWindow();
-        var useWebView = native || callReturn;
-        foreach (var startup in useWebView ? new[] { "RestoreProject" } : new[] { "StartPreview", "RestoreProject" })
+        var autoReopen = unresolvedReopen || unresolvedHeld;
+        var useWebView = native || callReturn || unresolvedSave || autoReopen;
+        foreach (var startup in autoReopen ? Array.Empty<string>()
+            : useWebView ? new[] { "RestoreProject" } : new[] { "StartPreview", "RestoreProject" })
             window.Loaded -= (RoutedEventHandler)type.GetMethod(startup, members)!.CreateDelegate(typeof(RoutedEventHandler), window);
         if (!useWebView) type.GetField("previewUnavailable", members)!.SetValue(window, true);
         window.Show();
         try
         {
-            await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
-                new ProjectOptions("Release", "net9.0"), null, false, false)!;
+            if (!autoReopen)
+                await (Task)Call("ChangeProjectAsync", Path.Combine(fixture, "Synthetic.csproj"),
+                    new ProjectOptions("Release", "net9.0"), null, false, false)!;
 
             var start = bench ? Stopwatch.GetTimestamp() : 0;
             var openAllocated = bench ? GC.GetTotalAllocatedBytes(true) : 0;
-            await Open("A.cshtml");
+            if (autoReopen)
+                await Program.Wait(() => !Field<bool>("busy") && !Field<bool>("restoringProjectSearch")
+                    && Field<ProjectFile?>("currentFile")?.Path == Path.Combine(fixture, "A.cshtml")
+                    && Field<FlowDiagram?>("diagram") is not null && !ReviewUpdating(), "real startup Razor review");
+            else await Open("A.cshtml");
             var graph = Field<FlowDiagram>("diagram");
             Check(callReturn || graph.IsPartial == overview && !graph.IncompleteAnnotationEvidence &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
