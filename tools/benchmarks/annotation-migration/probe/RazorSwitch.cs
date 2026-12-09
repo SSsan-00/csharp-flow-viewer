@@ -33,7 +33,7 @@ internal static class RazorSwitch
         var bench = benchmarkLines != 0;
         var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
         var benchRestored = bench && stage!.Contains("-restored-", StringComparison.Ordinal);
-        var native = stage == "razor-durable-native";
+        var native = stage is "razor-durable-native" or "razor-call-return";
         var boundary = stage == "razor-durable-many-records";
         var downgrade = stage == "razor-durable-downgrade";
         var reupgrade = stage == "razor-durable-reupgrade";
@@ -100,7 +100,7 @@ internal static class RazorSwitch
             else
             {
                 File.WriteAllText(Path.Combine(fixture, "A.cshtml"), callReturn
-                    ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>")
+                    ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>\n<script src=\"/missing.js\"></script>")
                         .Replace("function firstCheck() {}", "")
                     : source);
                 if (callReturn)
@@ -142,6 +142,10 @@ internal static class RazorSwitch
                 var caller = Field<MethodEntry>("method");
                 var sourceFile = Field<ProjectFile>("currentFile");
                 var target = first.TargetFilePath;
+                var page = Field<RazorSourceFile>("razorSource");
+                Check(page.AnnotationInput?.Complete == false && !page.CanRestoreExactLocalAnnotation(caller.Id)
+                    && page.ExactLocalAnnotationReason(caller.Id, graph) is null, "caller is not eligible for exact disk restoration");
+                var store = new AnnotationStateStore(Field<string>("fileStatePath"));
                 Check(target?.EndsWith("external.js", StringComparison.Ordinal) == true && first.TargetMethod is not null,
                     "partial Razor still resolves the external call");
                 Edit(first.Id, "mark");
@@ -150,24 +154,57 @@ internal static class RazorSwitch
                     "initial mark and gray");
                 var initialPaint = Paint();
                 var initialCounts = Counts();
-                for (int trip = 0; trip < 2; trip++)
+                for (int trip = 0; trip < 3; trip++)
                 {
                     Call("SelectNode", first, true);
                     await (Task)Call("FollowSelectedAsync")!;
                     Check(Field<ProjectFile>("currentFile").Path == target && Roots().Marked.Count == 0 && Roots().GrayRoots.Count == 0,
                         "F12 reached a distinct file without transferring the caller's roots");
+                    if (trip == 2)
+                    {
+                        // An independent writer changes the committed caller roots while it is away.
+                        var saved = store.Read()!;
+                        var record = saved.ActiveDiagram!;
+                        saved.Diagrams[record] = saved.Diagrams[record] with { GrayRoots = [] };
+                        store.Commit(saved);
+                    }
                     await (Task)Call("FindOrReturnToCallerAsync")!;
                     Check(Field<ProjectFile>("currentFile") == sourceFile && Field<MethodEntry>("method") == caller
                         && Field<FlowNode>("selectedNode").Id == first.Id, "Back restores the exact caller and call selection");
                     await Program.Wait(() => !ReviewUpdating(), "caller review after return");
-                    Check(Roots().GrayRoots.SetEquals([second.Id]) && (trip == 0 ? Roots().Marked.SetEquals([first.Id]) : Roots().Marked.Count == 0),
-                        "Back keeps live roots and does not resurrect a cleared mark");
+                    Check(Roots().Marked.SetEquals(trip == 0 ? [first.Id] : [])
+                        && Roots().GrayRoots.SetEquals(trip < 2 ? [second.Id] : []),
+                        "Back keeps live roots, honors committed changes and never resurrects a clear");
                     await Program.Wait(() => trip == 0 ? Paint().SequenceEqual(initialPaint) && Counts() == initialCounts
-                        : !HasColor(first.Source!, true) && HasColor(second.Source!, false), "caller colors and review counts");
+                        : !HasColor(first.Source!, true) && HasColor(second.Source!, false) == (trip == 1), "caller colors and review counts");
+                    await VerifyCallPreview(trip == 0, trip < 2);
                     if (trip == 0) Edit(first.Id, "clear");
                 }
-                Console.WriteLine("PASS Razor F12 and Back: exact caller, marks, gray, ranges, counts and clear.");
+                Console.WriteLine("PASS Razor F12 and Back: caller selection, WPF ranges/counts, native WebView2 marks, and no stale clear.");
                 return;
+
+                async Task VerifyCallPreview(bool marked, bool grayed)
+                {
+                    var script = $$"""
+                        (() => {
+                            const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
+                            const first = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(first.Id)}});
+                            const second = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(second.Id)}});
+                            return first?.classList.contains('selected') === true
+                                && first.classList.contains('marked') === {{JsonSerializer.Serialize(marked)}}
+                                && second?.classList.contains('grayed') === {{JsonSerializer.Serialize(grayed)}};
+                        })()
+                        """;
+                    var timer = Stopwatch.StartNew();
+                    while (timer.Elapsed < TimeSpan.FromSeconds(30))
+                    {
+                        if (Field<bool>("rendered") && Field<WebView2CompositionControl>("Web").CoreWebView2 is { } web
+                            && await web.ExecuteScriptAsync(script).WaitAsync(TimeSpan.FromSeconds(5)) == "true")
+                            return;
+                        await Task.Delay(35);
+                    }
+                    throw new InvalidDataException("The returned SVG did not restore the caller selection and expected annotations.");
+                }
             }
             if (bench)
             {
