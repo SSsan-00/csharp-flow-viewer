@@ -24,6 +24,7 @@ public sealed record FlowNode(string Id, NodeKind Kind, string Label, SourceRang
 
 public sealed record FlowEdge(string From, string To, string? Label = null, bool IsReachable = true);
 
+// Published diagrams are snapshots; use a new diagram when nodes or edges change.
 public sealed record FlowDiagram(IReadOnlyList<FlowNode> Nodes, IReadOnlyList<FlowEdge> Edges,
     IReadOnlyList<string> Notices, bool IsPartial = false)
 {

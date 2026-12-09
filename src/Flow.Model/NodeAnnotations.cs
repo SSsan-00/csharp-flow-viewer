@@ -6,6 +6,8 @@ public sealed class NodeAnnotations
 {
     private static readonly ConditionalWeakTable<FlowDiagram, Lazy<UpstreamMarkIndex>> upstreamIndexes = new();
 
+    private static readonly ConditionalWeakTable<FlowDiagram, Lazy<GrayIndex>> grayIndexes = new();
+
     public HashSet<string> Marked { get; init; } = [];
     public HashSet<string> GrayRoots { get; init; } = [];
 
@@ -64,86 +66,137 @@ public sealed class NodeAnnotations
         }
     }
 
-    public HashSet<string> GrayNodes(FlowDiagram diagram)
+    public HashSet<string> GrayNodes(FlowDiagram diagram) => GrayRoots.Count == 0 ? []
+        : grayIndexes.GetValue(diagram, static graph => new Lazy<GrayIndex>(() => new(graph))).Value.WithRoots(GrayRoots);
+
+    private sealed class GrayIndex
     {
-        var result = new HashSet<string>(GrayRoots);
-        if (GrayRoots.Count == 0)
+        private readonly Dictionary<string, int> ids = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, int> caseBranches = new(StringComparer.Ordinal);
+        private readonly (int Start, int End)[] intervals;
+        private readonly string?[] orderedIds;
+        private readonly List<int>?[]? disconnectedGraph;
+        private readonly string?[]? disconnectedIds;
+
+        public GrayIndex(FlowDiagram diagram)
+        {
+            var outgoing = new List<List<int>> { new() };
+            var incoming = new List<List<int>> { new() };
+            foreach (var node in diagram.Nodes)
+            {
+                Id(node.Id);
+                if (node.IsCaseTest) caseBranches[node.Id] = AddVertex();
+            }
+            foreach (var edge in diagram.Edges)
+            {
+                if (!edge.IsReachable) continue;
+                var from = Id(edge.From);
+                // Split matching edges of a case through one synthetic cut vertex.
+                if (edge.Label == "True" && caseBranches.TryGetValue(edge.From, out var branch))
+                {
+                    if (incoming[branch].Count == 0) Connect(from, branch);
+                    from = branch;
+                }
+                Connect(from, Id(edge.To));
+            }
+            foreach (var node in diagram.Nodes)
+                if (node.IsReachable && (node.Kind == NodeKind.Start || incoming[ids[node.Id]].Count == 0))
+                    Connect(0, Id(node.Id));
+
+            var order = ReversePostorder(outgoing);
+            var rank = Ranks(order, outgoing.Count);
+            var parents = ImmediateDominators(order, rank, incoming);
+            var sizes = new int[outgoing.Count];
+            foreach (var vertex in order) sizes[vertex] = 1;
+            for (var i = order.Count - 1; i > 0; i--)
+                sizes[parents[order[i]]] += sizes[order[i]];
+            // A dominator precedes its children in reverse postorder. Give each
+            // child a disjoint slice of its parent's interval after the parent itself.
+            intervals = new (int, int)[outgoing.Count];
+            intervals[0] = (0, order.Count);
+            var next = new int[outgoing.Count];
+            for (var i = 1; i < order.Count; i++)
+            {
+                var vertex = order[i];
+                var parent = parents[vertex];
+                var start = intervals[parent].Start + 1 + next[parent];
+                intervals[vertex] = (start, start + sizes[vertex]);
+                next[parent] += sizes[vertex];
+            }
+
+            orderedIds = new string?[order.Count];
+            if (order.Count != outgoing.Count)
+            {
+                disconnectedGraph = new List<int>?[outgoing.Count];
+                disconnectedIds = new string?[outgoing.Count];
+                Predicate<int> isReachable = vertex => rank[vertex] >= 0;
+                for (var vertex = 0; vertex < outgoing.Count; vertex++)
+                {
+                    if (isReachable(vertex)) continue;
+                    var children = outgoing[vertex];
+                    children.RemoveAll(isReachable);
+                    disconnectedGraph[vertex] = children;
+                }
+            }
+            foreach (var (id, vertex) in ids)
+                if (rank[vertex] >= 0) orderedIds[intervals[vertex].Start] = id;
+                else disconnectedIds![vertex] = id;
+
+            int Id(string id)
+            {
+                if (!ids.TryGetValue(id, out var vertex)) ids.Add(id, vertex = AddVertex());
+                return vertex;
+            }
+
+            int AddVertex()
+            {
+                outgoing.Add([]);
+                incoming.Add([]);
+                return outgoing.Count - 1;
+            }
+
+            void Connect(int from, int to)
+            {
+                outgoing[from].Add(to);
+                incoming[to].Add(from);
+            }
+        }
+
+        public HashSet<string> WithRoots(IReadOnlySet<string> roots)
+        {
+            var result = new HashSet<string>(roots, StringComparer.Ordinal);
+            var spans = new List<(int Start, int End)>(roots.Count);
+            Queue<int>? pending = null;
+            foreach (var root in roots)
+            {
+                if (!ids.TryGetValue(root, out var vertex)) continue;
+                vertex = caseBranches.GetValueOrDefault(root, vertex);
+                if (intervals[vertex].End != 0) spans.Add(intervals[vertex]);
+                else (pending ??= new()).Enqueue(vertex);
+            }
+            spans.Sort();
+            var end = 0;
+            foreach (var span in spans)
+            {
+                for (var i = Math.Max(end, span.Start); i < span.End; i++)
+                    if (orderedIds[i] is { } id) result.Add(id);
+                end = Math.Max(end, span.End);
+            }
+
+            // Unreachable vertices have no dominator. Preserve the original
+            // downstream walk for them, including disconnected cycles.
+            if (pending is { Count: > 0 })
+            {
+                var seen = new bool[intervals.Length];
+                while (pending.TryDequeue(out var vertex))
+                {
+                    if (seen[vertex]) continue;
+                    seen[vertex] = true;
+                    if (disconnectedIds![vertex] is { } id) result.Add(id);
+                    foreach (var child in disconnectedGraph![vertex]!) pending.Enqueue(child);
+                }
+            }
             return result;
-
-        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
-        var outgoing = new List<List<int>> { new() };
-        var incoming = new List<List<int>> { new() };
-        var caseBranches = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var node in diagram.Nodes)
-        {
-            Id(node.Id);
-            if (node.IsCaseTest)
-                caseBranches[node.Id] = AddVertex();
-        }
-        var originalDestinations = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var edge in diagram.Edges)
-        {
-            if (!edge.IsReachable) continue;
-            var from = Id(edge.From);
-            if (edge.Label == "True" && caseBranches.TryGetValue(edge.From, out var branch))
-            {
-                if (incoming[branch].Count == 0) AddEdge(from, branch);
-                from = branch;
-            }
-            AddEdge(from, Id(edge.To));
-            originalDestinations.Add(edge.To);
-        }
-        foreach (var node in diagram.Nodes)
-            if (node.IsReachable && (node.Kind == NodeKind.Start || !originalDestinations.Contains(node.Id)))
-                AddEdge(0, Id(node.Id));
-
-        // A case cuts only its matching edges. Splitting those edges through one
-        // synthetic vertex makes that cut equivalent to removing a regular vertex.
-        var roots = GrayRoots.Where(ids.ContainsKey).Select(root => caseBranches.GetValueOrDefault(root, ids[root])).ToArray();
-        var rpo = ReversePostorder(outgoing);
-        var rank = Ranks(rpo, outgoing.Count);
-        var dominators = ImmediateDominators(rpo, rank, incoming);
-        var gray = new bool[outgoing.Count];
-        foreach (var root in roots) gray[root] = true;
-        foreach (var vertex in rpo)
-            gray[vertex] |= gray[dominators[vertex]];
-
-        // The old rule also colors disconnected nodes reached from a marked root.
-        // None is reachable from the entry, so a single multi-source walk suffices.
-        if (rank.Contains(-1))
-        {
-            var seen = new bool[outgoing.Count];
-            var queue = new Queue<int>(roots);
-            while (queue.TryDequeue(out var vertex))
-            {
-                if (seen[vertex]) continue;
-                seen[vertex] = true;
-                if (rank[vertex] < 0) gray[vertex] = true;
-                foreach (var next in outgoing[vertex]) queue.Enqueue(next);
-            }
-        }
-
-        foreach (var (id, vertex) in ids)
-            if (gray[vertex]) result.Add(id);
-        return result;
-
-        int Id(string id)
-        {
-            if (!ids.TryGetValue(id, out var vertex)) ids.Add(id, vertex = AddVertex());
-            return vertex;
-        }
-
-        int AddVertex()
-        {
-            outgoing.Add([]);
-            incoming.Add([]);
-            return outgoing.Count - 1;
-        }
-
-        void AddEdge(int from, int to)
-        {
-            outgoing[from].Add(to);
-            incoming[to].Add(from);
         }
     }
 

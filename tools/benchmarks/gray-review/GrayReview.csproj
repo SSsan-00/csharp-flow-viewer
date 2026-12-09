@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ViewerRoot Condition="'$(ViewerRoot)' == ''">../../..</ViewerRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(ViewerRoot)/src/Flow.Model/Flow.Model.csproj" />
+  </ItemGroup>
+</Project>
