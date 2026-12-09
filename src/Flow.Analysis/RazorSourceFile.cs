@@ -141,11 +141,12 @@ public sealed class RazorSourceFile
         {
             if (!graph.IsPartial || javaScript.HasUnresolvedRegistration) return null;
             if (complete) return "razor-static-overview-v1";
-            if (requests.Count != 0 || javaScript.Requests.Count != 0) return null;
-            if (VerifiedModelAbsence) return "razor-static-overview-no-model-v1";
+            if (VerifiedModelAbsence && requests.Count == 0 && javaScript.Requests.Count == 0)
+                return "razor-static-overview-no-model-v1";
             // Unknown model values can pick among fully represented branches, but
             // arbitrary Razor code or generated output cannot establish exact evidence.
-            if (DeclaredModelTypeNotFound && document.HasOnlyClosedConditionals())
+            if (DeclaredModelTypeNotFound && document.HasOnlyClosedConditionals()
+                && requests.Count == 0 && javaScript.Requests.Count == 0)
                 return "razor-overview-closed-conditionals-model-not-found-v1";
         }
         else if (!graph.IsPartial && !complete && VerifiedModelAbsence &&
