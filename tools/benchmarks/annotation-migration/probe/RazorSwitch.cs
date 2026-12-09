@@ -116,43 +116,7 @@ internal static class RazorSwitch
                     ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>\n<script src=\"/missing.js\"></script>")
                         .Replace("function firstCheck() {}", "")
                     : unresolvedSave ? source.Replace("@page", "@page\n@model Fixture.UnavailableModel") : source);
-                if (unresolvedSave || autoReopen)
-            {
-                var page = Field<RazorSourceFile>("razorSource");
-                Check(page.ModelName == "Fixture.UnavailableModel" && page.AnnotationInput?.Complete == false,
-                    "named PageModel is missing; remaining inputs were read");
-                if (unresolvedSave)
-                {
-                    Edit(first.Id, "mark");
-                    Edit(second.Id, "gray");
-                }
-                var expected = !unresolvedHeld;
-                var roots = Roots();
-                Check(roots.Marked.SetEquals(expected ? [first.Id] : []) && roots.GrayRoots.SetEquals(expected ? [second.Id] : []),
-                    expected ? "real startup must restore the unchanged Razor annotation roots"
-                        : "changed Razor source must not restore before verification");
-                await Program.Wait(() => HasColor(first.Source!, true) == expected && HasColor(second.Source!, false) == expected
-                    && Field<bool>("rendered") && !ReviewUpdating(), "AvalonEdit marks and SVG ready");
-                var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
-                var script = $$"""
-                    (() => {
-                        const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
-                        const mark = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(first.Id)}});
-                        const gray = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(second.Id)}});
-                        return mark?.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}}
-                            && gray?.classList.contains('grayed') === {{JsonSerializer.Serialize(expected)}};
-                    })()
-                    """;
-                var deadline = DateTime.UtcNow.AddSeconds(15);
-                while (await web.ExecuteScriptAsync(script).WaitAsync(TimeSpan.FromSeconds(5)) != "true")
-                {
-                    Check(DateTime.UtcNow < deadline, "native WebView2 colors agree with the exact Razor roots");
-                    await Task.Delay(25);
-                }
-                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
-                return;
-            }
-            if (callReturn)
+                if (callReturn)
                 {
                     Directory.CreateDirectory(Path.Combine(fixture, "wwwroot"));
                     File.WriteAllText(Path.Combine(fixture, "wwwroot", "external.js"), "function firstCheck() {}");
@@ -194,6 +158,42 @@ internal static class RazorSwitch
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (overview ? "onclick → firstCheck()" : "firstCheck()"));
             var second = graph.Nodes.Single(n => n.Label == (overview ? "onclick → secondCheck()" : "secondCheck()"));
+            if (unresolvedSave || autoReopen)
+            {
+                var page = Field<RazorSourceFile>("razorSource");
+                Check(page.ModelName == "Fixture.UnavailableModel" && page.AnnotationInput?.Complete == false,
+                    "named PageModel is missing; remaining inputs were read");
+                if (unresolvedSave)
+                {
+                    Edit(first.Id, "mark");
+                    Edit(second.Id, "gray");
+                }
+                var expected = !unresolvedHeld;
+                var roots = Roots();
+                Check(roots.Marked.SetEquals(expected ? [first.Id] : []) && roots.GrayRoots.SetEquals(expected ? [second.Id] : []),
+                    expected ? "real startup must restore the unchanged Razor annotation roots"
+                        : "changed Razor source must not restore before verification");
+                await Program.Wait(() => HasColor(first.Source!, true) == expected && HasColor(second.Source!, false) == expected
+                    && Field<bool>("rendered") && !ReviewUpdating(), "AvalonEdit marks and SVG ready");
+                var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                var script = $$"""
+                    (() => {
+                        const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
+                        const mark = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(first.Id)}});
+                        const gray = nodes.find(n => n.dataset.flowId === {{JsonSerializer.Serialize(second.Id)}});
+                        return mark?.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}}
+                            && gray?.classList.contains('grayed') === {{JsonSerializer.Serialize(expected)}};
+                    })()
+                    """;
+                var deadline = DateTime.UtcNow.AddSeconds(15);
+                while (await web.ExecuteScriptAsync(script).WaitAsync(TimeSpan.FromSeconds(5)) != "true")
+                {
+                    Check(DateTime.UtcNow < deadline, "native WebView2 colors agree with the exact Razor roots");
+                    await Task.Delay(25);
+                }
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
+            }
             if (callReturn)
             {
                 var caller = Field<MethodEntry>("method");
