@@ -66,7 +66,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $previous = Join-Path $root 'pre-durable'
           $oldProbe = Join-Path $previous $probe
-          foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs', 'SearchRestart.cs') {
+          foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs', 'SearchRestart.cs', 'ScriptContextRestart.cs') {
             Copy-Item "tools/benchmarks/annotation-migration/probe/$file" (Join-Path (Split-Path $oldProbe) $file)
           }
           dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
@@ -102,6 +102,17 @@ jobs:
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-invalid-regex $input "$saved-invalid-regex" $saved $env:GITHUB_SHA
+          exit $LASTEXITCODE
+      - name: Verify external JavaScript annotations across WPF process restart
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-script-context-' + [guid]::NewGuid())
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- script-context-save $input $saved - $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- script-context-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
