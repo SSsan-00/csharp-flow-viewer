@@ -33,7 +33,7 @@ internal static class RazorSwitch
         var bench = benchmarkLines != 0;
         var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
         var benchRestored = bench && stage!.Contains("-restored-", StringComparison.Ordinal);
-        var native = stage is "razor-durable-native" or "razor-call-return";
+        var native = stage == "razor-durable-native";
         var boundary = stage == "razor-durable-many-records";
         var downgrade = stage == "razor-durable-downgrade";
         var reupgrade = stage == "razor-durable-reupgrade";
@@ -120,9 +120,10 @@ internal static class RazorSwitch
         }
         var type = typeof(MainWindow);
         var window = new MainWindow();
-        foreach (var startup in native ? new[] { "RestoreProject" } : new[] { "StartPreview", "RestoreProject" })
+        var useWebView = native || callReturn;
+        foreach (var startup in useWebView ? new[] { "RestoreProject" } : new[] { "StartPreview", "RestoreProject" })
             window.Loaded -= (RoutedEventHandler)type.GetMethod(startup, members)!.CreateDelegate(typeof(RoutedEventHandler), window);
-        if (!native) type.GetField("previewUnavailable", members)!.SetValue(window, true);
+        if (!useWebView) type.GetField("previewUnavailable", members)!.SetValue(window, true);
         window.Show();
         try
         {
