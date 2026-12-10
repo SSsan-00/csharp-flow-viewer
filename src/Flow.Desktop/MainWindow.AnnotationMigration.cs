@@ -246,6 +246,8 @@ public partial class MainWindow
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         var addedImport = false;
         var localOutcomes = new Dictionary<string, int>();
+        var insufficientRoots = 0;
+        var exactInsufficientRoots = 0;
         foreach (var (candidate, receiptKey, stable, binding, prior) in candidates)
         {
             var (original, from, decision, authoritative) = candidate;
@@ -276,7 +278,15 @@ public partial class MainWindow
                 files.State.Receipts[receiptKey] = new(original, from, oldId, kind.ToString(), disposition.ToString(), stable)
                 { AppliedTarget = prior?.AppliedTarget ?? (disposition == AnnotationDisposition.Applied ? binding : null) };
             }
-            else if (original is null) localOutcomes[disposition.ToString()] = localOutcomes.GetValueOrDefault(disposition.ToString()) + 1;
+            else if (original is null)
+            {
+                localOutcomes[disposition.ToString()] = localOutcomes.GetValueOrDefault(disposition.ToString()) + 1;
+                if (kind != AnnotationRootKind.Selection && disposition == AnnotationDisposition.Insufficient)
+                {
+                    insufficientRoots++;
+                    if (authoritative) exactInsufficientRoots++;
+                }
+            }
         }
         if (roots.Marked.Count != 0 || roots.GrayRoots.Count != 0) annotationHistory[key] = roots;
         if (addedImport && current.Scope.Complete)
@@ -286,7 +296,8 @@ public partial class MainWindow
         }
         if (files.State.ActiveDiagram == localId && projection.LocalView?.Viewport is not null)
             review.CompatibleViewportRecord = localId;
-        review.Restored[entry.Id] = new(projection.View, projection.ImportedViews, localOutcomes, projection.LocalHold);
+        review.Restored[entry.Id] = new(projection.View, projection.ImportedViews, localOutcomes, projection.LocalHold,
+            insufficientRoots, exactInsufficientRoots);
         if (annotationDiagramSourceVersion == sourceAnnotationVersion && method?.Id == entry.Id && AnnotationKey == key)
         {
             activeAnchors = current;
@@ -336,7 +347,7 @@ public partial class MainWindow
 
     private sealed record ProjectedEntry(RestoredView? View,
         Dictionary<string, RestoredView> Imported, Dictionary<string, int> LocalOutcomes,
-        HeldLocalRecord? LocalHold);
+        HeldLocalRecord? LocalHold, int InsufficientRoots, int ExactInsufficientRoots);
 
     private void ShowMigrationReport(object sender, System.Windows.RoutedEventArgs args)
     {
@@ -381,13 +392,12 @@ public partial class MainWindow
     {
         if (sourceReview is not { } review || review.Loaded.Razor is not { } razor || method is not { } entry
             || annotationFiles is not { } files || diagram is not { } graph
-            || review.Restored.GetValueOrDefault(entry.Id)?.LocalOutcomes.ContainsKey(nameof(AnnotationDisposition.Insufficient)) != true
+            || review.Restored.GetValueOrDefault(entry.Id) is not { InsufficientRoots: > 0 } restored
             || ActiveAnchors() is not { } current) return null;
 
         var recordId = LocalRecordId(current);
-        if (files.State.Diagrams.GetValueOrDefault(recordId) is not { } saved
-            || saved.Marked is not { Length: > 0 } && saved.GrayRoots is not { Length: > 0 })
-            return "現在の図と完全一致するローカルのマーク記録がありません。";
+        if (restored.ExactInsufficientRoots == 0 || files.State.Diagrams.GetValueOrDefault(recordId) is not { } saved)
+            return "保留されたマークは、現在の図と完全一致しない保存記録にあります。";
 
         if (project?.Notices.Count > 0)
             return "プロジェクトの読込に注意事項があり、解析の文脈を確定できません。";
