@@ -110,6 +110,30 @@ public sealed class RazorProjectBindingTests
                 }
                 }
                 """);
+            // A fully understood Raw projection in a sibling function must not make the
+            // selected function's unchanged explicit mark depend on selecting the overview.
+            var twoRawFunctions = raw.Replace("</script>", """
+                function second() {
+                @if (Model.Enabled) {
+                @:if (status === "@Html.Raw(Model.Other)") { apply(@Html.Raw(Json.Serialize(Model.Other))); }
+                }
+                }
+                </script>
+                """, StringComparison.Ordinal);
+            await File.WriteAllTextAsync(pagePath, twoRawFunctions);
+            var twoRaw = await Load(pagePath);
+            var selected = twoRaw.Entries.Single(entry => entry.Name == "first");
+            var functionGraph = twoRaw.Analyze(selected.Id);
+            Assert.AreEqual(rawReason, twoRaw.ExactLocalAnnotationReason(-1, twoRaw.Analyze(-1)),
+                "all generated value slots are proven in the authored overview");
+            Assert.AreEqual(rawReason, twoRaw.ExactLocalAnnotationReason(selected.Id, functionGraph),
+                "a separately proven sibling value slot should not invalidate this unchanged candidate");
+            await File.WriteAllTextAsync(pagePath, twoRawFunctions.Replace(
+                "apply(@Html.Raw(Json.Serialize(Model.Other)))", "@Html.Raw(Model.OtherCode)", StringComparison.Ordinal));
+            var unknownSibling = await Load(pagePath);
+            var unknownSelected = unknownSibling.Entries.Single(entry => entry.Name == "first");
+            Assert.IsNull(unknownSibling.ExactLocalAnnotationReason(unknownSelected.Id, unknownSibling.Analyze(unknownSelected.Id)),
+                "arbitrary sibling output cannot pass the page witness");
             foreach (var (candidate, expected) in new (string, string?)[]
             {
                 (named, "razor-overview-closed-conditionals-model-not-found-v1"),

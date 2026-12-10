@@ -131,6 +131,7 @@ public sealed class RazorSourceFile
     internal bool VerifiedModelAbsence { get; set; }
     internal bool DeclaredModelTypeNotFound { get; set; }
     internal bool HasRawCandidateInputEvidence { get; set; }
+    private int rawOverviewEvidence;
     internal bool HasOnlyRawCandidateProjectionNotices => document.Notices.Count == 0 && markup.Notices.Count == 0
         && scriptNotices.Count == 0 && !hasBaseHref && javaScript.HasOnlyProjectionNotices;
 
@@ -208,6 +209,7 @@ public sealed class RazorSourceFile
         VerifiedModelAbsence = false;
         DeclaredModelTypeNotFound = false;
         HasRawCandidateInputEvidence = false;
+        Volatile.Write(ref rawOverviewEvidence, 0);
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
     }
@@ -259,7 +261,18 @@ public sealed class RazorSourceFile
         return flow with { Nodes = nodes, Edges = edges, Notices = notices,
             IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence,
             IsExactRazorRawValueCandidate = !otherPartial && !flow.IncompleteAnnotationEvidence
-                && rendering.CanReplayRawValues && document.HasOnlyClosedConditionals(rendering.RawValueOutputs) };
+                && rendering.CanReplayRawValues && (document.HasOnlyClosedConditionals(rendering.RawValueOutputs)
+                    || HasRawOverviewEvidence(token)) };
+    }
+
+    private bool HasRawOverviewEvidence(CancellationToken token)
+    {
+        if (!HasRawCandidateInputEvidence || requests.Count != 0 || javaScript.HasUnresolvedRegistration
+            || javaScript.Requests.Count != 0) return false;
+        // The selected function cannot account for Raw slots in sibling functions.
+        // Require the same closed proof as the page overview, once per loaded page.
+        if (Volatile.Read(ref rawOverviewEvidence) == 0) BuildOverview(token);
+        return Volatile.Read(ref rawOverviewEvidence) > 0;
     }
 
     /// <summary>
@@ -387,13 +400,16 @@ public sealed class RazorSourceFile
         if (visibleEntries.Length + visibleBindings.Length > 200)
             notices.Add("ページ全体では先頭200件のイベントを表示しています。各処理は一覧から選択できます。");
         if (javaScript.Requests.Count > 50) notices.Add("ページ全体では先頭50件のJavaScript HTTP送信を表示しています。各処理は一覧から選択できます。");
-        return new FlowDiagram(nodes, edges, notices, true)
+        var overview = new FlowDiagram(nodes, edges, notices, true)
         {
             IncompleteAnnotationEvidence = rendering.IsTruncated || rendering.IncompleteAnnotationEvidence
                 || visibleEntries.Length + visibleBindings.Length > 200 || javaScript.Requests.Count > 50,
             IsExactRazorRawValueCandidate = rendering.CanReplayRawValues && visibleEntries.Length + visibleBindings.Length <= 200
                 && document.HasOnlyClosedConditionals(rendering.RawValueOutputs)
         };
+        Volatile.Write(ref rawOverviewEvidence, overview.IsExactRazorRawValueCandidate
+            && HasDeterministicBrowserBindings(overview) ? 1 : -1);
+        return overview;
 
         void AddEvent(string id, string label, SourceRange source, int? target,
             FlowTarget[]? destinations = null, int? link = null, SourceRange? candidate = null)

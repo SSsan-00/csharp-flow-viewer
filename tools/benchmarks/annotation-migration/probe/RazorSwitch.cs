@@ -30,9 +30,9 @@ internal static class RazorSwitch
             </script>
             """;
         var rawValues = stage?.StartsWith("razor-raw-values-", StringComparison.Ordinal) == true;
-        var unresolvedSave = stage is "razor-unresolved-model-save" or "razor-raw-values-save";
-        var unresolvedReopen = stage is "razor-unresolved-model-reopen" or "razor-raw-values-reopen";
-        var unresolvedHeld = stage is "razor-unresolved-model-changed" or "razor-raw-values-changed";
+        var unresolvedSave = stage == "razor-unresolved-model-save" || rawValues && stage!.EndsWith("-save", StringComparison.Ordinal);
+        var unresolvedReopen = stage == "razor-unresolved-model-reopen" || rawValues && stage!.EndsWith("-reopen", StringComparison.Ordinal);
+        var unresolvedHeld = stage == "razor-unresolved-model-changed" || rawValues && stage!.EndsWith("-changed", StringComparison.Ordinal);
         var callReturn = stage == "razor-call-return";
         var bench = benchmarkLines != 0;
         var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
@@ -135,6 +135,20 @@ internal static class RazorSwitch
                 }
                 File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
             }
+            if (rawValues && !overview)
+            {
+                var file = Path.Combine(fixture, "A.cshtml");
+                File.WriteAllText(file, File.ReadAllText(file).Replace("</script>", """
+                    function sibling() {
+                    @if (Model.Enabled) {
+                    @:if (status === "@Html.Raw(Model.Other)") {
+                    @:    handle(@Html.Raw(Json.Serialize(Model.Other)));
+                    @:}
+                    }
+                    }
+                    </script>
+                    """, StringComparison.Ordinal));
+            }
             if (boundary)
             {
                 var declarations = Enumerable.Range(1, 2047).Select(i =>
@@ -166,7 +180,9 @@ internal static class RazorSwitch
                     && Field<FlowDiagram?>("diagram") is not null && !ReviewUpdating(), "real startup Razor review");
             else await Open("A.cshtml");
             var graph = Field<FlowDiagram>("diagram");
-            Check(callReturn || graph.IsPartial == overview && graph.IncompleteAnnotationEvidence == rawValues &&
+            if (rawValues) Check(overview ? Field<MethodEntry>("method").Id == -1 : Field<MethodEntry>("method").Name == "review",
+                "startup reopens the intended Razor function or overview");
+            Check(callReturn || graph.IsPartial == (overview || rawValues) && graph.IncompleteAnnotationEvidence == rawValues &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (rawValues
                 ? """status === "@Html.Raw(Model.Value)" """
