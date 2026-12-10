@@ -87,7 +87,6 @@ internal sealed class AnnotationVertexIndex
 public static partial class AnnotationMatcher
 {
     public const string Projection = "flow/63-v1";
-    public const string Pre63Projection = "flow/pre63-77b1f2c";
     public const string Fingerprint = "sha256-utf16le/v1";
     internal static string Hash<T>(T value) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
 
@@ -117,7 +116,6 @@ public static partial class AnnotationMatcher
         AnnotationVertex Vertex(FlowNode node)
         {
             NodeAnchor? anchor = null;
-            bool omissible = false;
             var structural = IsStructural(node.Kind);
             var source = node.Source;
             if (structural && source is null || source is { Offset: >= 0, Length: >= 0 }
@@ -128,19 +126,11 @@ public static partial class AnnotationMatcher
                 anchor = new(scope.File, source?.Offset ?? -1, source?.Length ?? 0, node.Kind, SliceHash(slice),
                     Binding(node), node.IsCaseTest, node.IsIndependentEntry)
                     { SyntaxRole = node.SyntaxRole, GeneratedFrom = node.GeneratedFrom };
-                if (node.Kind == NodeKind.Transfer && node.IsReachable && !node.IsDefinitionCandidate && projection == Pre63Projection)
-                    omissible = IsLegacyTransfer(slice);
             }
-            return new(node.Id, node.Kind, node.IsReachable, node.IsCaseTest, node.IsIndependentEntry, anchor, omissible)
+            return new(node.Id, node.Kind, node.IsReachable, node.IsCaseTest, node.IsIndependentEntry, anchor, false)
                 { DefinitionCandidate = node.IsDefinitionCandidate };
         }
     }
-
-    private static bool IsLegacyTransfer(ReadOnlySpan<char> slice) =>
-        Keyword(slice.TrimStart(), "return") || Keyword(slice.TrimStart(), "break");
-
-    private static bool Keyword(ReadOnlySpan<char> span, string word) => span.StartsWith(word, StringComparison.Ordinal)
-        && (span.Length == word.Length || !(char.IsLetterOrDigit(span[word.Length]) || span[word.Length] is '_' or '$'));
 
     internal static bool IsStructural(NodeKind kind) => kind is NodeKind.Start or NodeKind.End or NodeKind.Junction;
 

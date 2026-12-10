@@ -73,10 +73,7 @@ public static partial class AnnotationMatcher
                 return Hold(AnnotationDisposition.Insufficient);
             if (!previous.Unique(source)) return Hold(AnnotationDisposition.Ambiguous);
             if (!current.Index.ByAnchor.TryGetValue(anchor, out var target))
-                return Hold(source.OmissibleTransfer && saved.Projection == Pre63Projection &&
-                    current.State.Projection == Projection && !current.Index.ById.Values.Any(v =>
-                        v.Anchor is { } a && a.Offset == anchor.Offset && a.Length == anchor.Length && a.Kind == anchor.Kind)
-                    ? AnnotationDisposition.Hidden : AnnotationDisposition.Incompatible);
+                return Hold(AnnotationDisposition.Incompatible);
             if (!current.Index.Unique(target)) return Hold(current.Index.Ambiguous(anchor)
                 ? AnnotationDisposition.Ambiguous : AnnotationDisposition.Insufficient);
             if (IsStructural(source.Kind) && !sameLayout) return Hold(AnnotationDisposition.Insufficient);
@@ -96,7 +93,7 @@ public static partial class AnnotationMatcher
         bool exactLocal, bool editedInSession)
     {
         if (saved.AnchorVersion != 1 || saved.Fingerprint != Fingerprint ||
-            saved.Projection is not (Projection or Pre63Projection) || current.State.Projection != Projection)
+            saved.Projection != Projection || current.State.Projection != Projection)
             return AnnotationDisposition.Incompatible;
         if (saved.Scope is null || saved.Owner is null || saved.Vertices is null || saved.Edges is null ||
             saved.Marked is null || saved.GrayRoots is null) return AnnotationDisposition.Invalid;
@@ -132,9 +129,7 @@ public static partial class AnnotationMatcher
         if (!index.Valid || !IsHash(state.LayoutHash)) return false;
         foreach (var vertex in state.Vertices)
         {
-            if (!Enum.IsDefined(vertex.Kind) || vertex.OmissibleTransfer &&
-                (vertex.Kind != NodeKind.Transfer || state.Projection != Pre63Projection || vertex.Anchor is null
-                 || !vertex.Reachable || vertex.DefinitionCandidate)) return false;
+            if (!Enum.IsDefined(vertex.Kind) || vertex.OmissibleTransfer) return false;
             if (vertex.Anchor is not { } a) continue;
             if (a.File != state.Scope.File || a.Kind != vertex.Kind ||
                 a.CaseTest != vertex.CaseTest || a.IndependentEntry != vertex.IndependentEntry ||
@@ -144,11 +139,6 @@ public static partial class AnnotationMatcher
             if (a.GeneratedFrom is { } origin && (origin.ControlOffset < 0 || origin.ControlOffset >= text.Length
                 || origin.FragmentOffset < 0 || origin.FragmentLength <= 0
                 || origin.FragmentOffset > text.Length - origin.FragmentLength)) return false;
-            if (vertex.OmissibleTransfer)
-            {
-                var slice = text.AsSpan(a.Offset, a.Length);
-                if (SliceHash(slice) != a.SliceHash || !IsLegacyTransfer(slice)) return false;
-            }
         }
         return state.Edges.All(e => e != null && !string.IsNullOrEmpty(e.From) && !string.IsNullOrEmpty(e.To)
             && index.ById.ContainsKey(e.From) && index.ById.ContainsKey(e.To));
@@ -178,7 +168,6 @@ public static partial class AnnotationMatcher
 
     // A matching set of colored sites alone does not prove which branch, case or finally continuation
     // was taken. Compare the directed, labeled control edges via the one-to-one correspondence.
-    // The pre-63 adapter can elide only absent, single-successor break/return transfers.
     private static bool CompatibleControl(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
         AnnotationVertexIndex previous, CancellationToken token)
     {
@@ -186,7 +175,6 @@ public static partial class AnnotationMatcher
         // unique root. Compare the complete vertex and edge witnesses before taking this shortcut.
         if (SameDiagram(saved, current)) return true;
         var mapped = new Dictionary<string, string>(StringComparer.Ordinal);
-        var omitted = new HashSet<string>(StringComparer.Ordinal);
         foreach (var vertex in saved.Vertices)
         {
             token.ThrowIfCancellationRequested();
@@ -194,59 +182,20 @@ public static partial class AnnotationMatcher
             if (!previous.Unique(vertex)) return false;
             if (current.Index.ByAnchor.TryGetValue(vertex.Anchor!, out var target) && current.Index.Unique(target))
                 mapped.Add(vertex.Id, target.Id);
-            else if (vertex.OmissibleTransfer && saved.Projection == Pre63Projection && TransparentTransfer(current.Text, vertex.Anchor!) &&
-                     !current.Index.ByAnchor.ContainsKey(vertex.Anchor!)) omitted.Add(vertex.Id);
             else return false;
         }
         if (mapped.Count != current.State.Vertices.Count(v => v.Reachable)) return false;
-        var outgoing = saved.Edges.Where(e => e.IsReachable).ToLookup(e => e.From, StringComparer.Ordinal);
-        var incoming = saved.Edges.Where(e => e.IsReachable).Select(e => e.To).ToHashSet(StringComparer.Ordinal);
-        var next = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var id in omitted)
-        {
-            var edges = outgoing[id].ToArray();
-            if (edges.Length != 1 || !string.IsNullOrEmpty(edges[0].Label) ||
-                previous.ById[id].IndependentEntry || !incoming.Contains(id))
-                return false;
-            next.Add(id, edges[0].To);
-        }
-        // Resolve every elided chain, including disconnected components. Compress paths so a long common
-        // suffix never needs a separate walk for every incoming edge.
-        var destinations = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var id in omitted)
-        {
-            var path = new HashSet<string>(StringComparer.Ordinal);
-            var dest = id;
-            while (!destinations.ContainsKey(dest) && next.TryGetValue(dest, out var successor))
-            {
-                if (!path.Add(dest)) return false;
-                dest = successor;
-            }
-            dest = destinations.GetValueOrDefault(dest, dest);
-            if (!mapped.ContainsKey(dest)) return false;
-            foreach (var transfer in path) destinations.Add(transfer, dest);
-        }
         var after = current.State.Edges.Where(e => e.IsReachable)
             .Select(e => (e.From, e.To, e.Label)).ToHashSet();
         var before = new HashSet<(string, string, string?)>();
         foreach (var edge in saved.Edges)
         {
             token.ThrowIfCancellationRequested();
-            if (!edge.IsReachable || omitted.Contains(edge.From)) continue;
-            var dest = destinations.GetValueOrDefault(edge.To, edge.To);
-            if (!mapped.TryGetValue(edge.From, out var from) || !mapped.TryGetValue(dest, out var to)) return false;
+            if (!edge.IsReachable) continue;
+            if (!mapped.TryGetValue(edge.From, out var from) || !mapped.TryGetValue(edge.To, out var to)) return false;
             before.Add((from, to, edge.Label));
         }
         return before.SetEquals(after);
-    }
-
-    private static bool TransparentTransfer(string text, NodeAnchor anchor)
-    {
-        // An absent compound expression needs a syntax-origin proof before its control edge can be
-        // spliced. These complete simple statements have the same interpretation in C#, Razor and JS.
-        var statement = text.AsSpan(anchor.Offset, anchor.Length).Trim();
-        if (statement.EndsWith(";")) statement = statement[..^1].TrimEnd();
-        return statement is "break" or "return" or "return false" or "return true" or "return null";
     }
 
     private static bool SameDiagram(AnchoredDiagramState saved, PreparedAnnotationDiagram current) =>

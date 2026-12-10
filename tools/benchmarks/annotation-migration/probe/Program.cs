@@ -77,6 +77,11 @@ internal static class Program
             await RazorSwitch.RunAsync(input, output, overview: false, stage, seeds);
             return;
         }
+        if (stage is "current-annotations-save" or "current-annotations-reopen")
+        {
+            await CurrentAnnotationRestart.RunAsync(stage.EndsWith("-save", StringComparison.Ordinal), input, output, seeds);
+            return;
+        }
         if (stage is "search-save" or "search-reopen" or "search-invalid-regex")
         {
             await SearchRestart.RunAsync(stage, input, output, seeds);

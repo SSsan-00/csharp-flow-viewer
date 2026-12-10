@@ -27,12 +27,10 @@ internal sealed class TransferMarkers
 
     public static TransferMarkers Create(SemanticModel model, SyntaxNode declaration, CancellationToken token)
     {
-        var legacy = Pre63Projection.Active;
         var statements = declaration.DescendantNodes(node => node == declaration ||
             node is not (LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax))
             .OfType<StatementSyntax>().Where(statement => statement is ContinueStatementSyntax
-                or ThrowStatementSyntax { Expression: null }
-                || legacy && statement is (BreakStatementSyntax or ReturnStatementSyntax { Expression: null })).ToArray();
+                or ThrowStatementSyntax { Expression: null }).ToArray();
         if (statements.Length == 0)
             return new TransferMarkers(model, declaration, null, []);
 
@@ -61,7 +59,6 @@ internal sealed class TransferMarkers
             {
                 public static void ContinueStatement() {}
                 public static void ThrowStatement() {}
-                {{(legacy ? "public static void BreakStatement() {} public static void ReturnStatement() {}" : "")}}
             }
             """, (CSharpParseOptions)original.Options, cancellationToken: token);
         var compilation = model.Compilation.ReplaceSyntaxTree(original, changed).AddSyntaxTrees(helper);

@@ -7,7 +7,6 @@ namespace Flow.Tests;
 public class AnnotationMatcherTests
 {
     private const string Text = "void F(){ first(); audit(); return false; last(); }";
-    private const string Legacy = AnnotationMatcher.Pre63Projection;
     private const string Modern = AnnotationMatcher.Projection;
     private static readonly string Layout = new('A', 64);
     private static readonly AnnotationScope Scope = new("project", "source.cs", "C#", "Debug", "net9.0", "all",
@@ -211,24 +210,16 @@ public class AnnotationMatcherTests
     }
 
     [TestMethod]
-    public void ReusedDisplayIds_SuppressedTransfer_AndSelection_AreIndependent()
+    public void UnsupportedProjectionDoesNotApplyRootsOrSelection()
     {
-        var saved = Save(Line(Start, First, Audit, Return, End), Legacy,
-            new() { Marked = [Audit.Id], GrayRoots = [Return.Id] }, Audit.Id);
-        var current = Line(Start, First with { Id = Audit.Id }, Audit with { Id = Return.Id }, End);
-        var match = AnnotationMatcher.Match(saved, Prepare(current));
-        CollectionAssert.AreEquivalent(new[] { Return.Id }, match.Roots.Marked.ToArray());
-        Assert.AreEqual(0, match.Roots.GrayRoots.Count);
-        Assert.AreEqual(AnnotationDisposition.Hidden, match.Decisions.Single(d => d.Kind == AnnotationRootKind.Gray).Disposition);
-        Assert.AreEqual(Return.Id, match.Selected);
+        var graph = Line(Start, First, Audit, End);
+        var saved = Save(graph, roots: new() { Marked = [Audit.Id], GrayRoots = [First.Id] }, selection: Audit.Id);
+        var match = AnnotationMatcher.Match(saved with { Projection = "unsupported-projection" }, Prepare(graph));
+        Assert.IsEmpty(match.Roots.Marked);
+        Assert.IsEmpty(match.Roots.GrayRoots);
+        Assert.IsNull(match.Selected);
         Assert.IsNull(match.Viewport);
-        Assert.AreEqual(3, match.Decisions.Length);
-        var selectedOnly = AnnotationMatcher.Match(saved with { Marked = [], GrayRoots = [] }, Prepare(current));
-        Assert.AreEqual(0, selectedOnly.Roots.Marked.Count + selectedOnly.Roots.GrayRoots.Count);
-        Assert.AreEqual(Return.Id, selectedOnly.Selected);
-        var missing = AnnotationMatcher.Match(saved with { Selected = Return.Id }, Prepare(current));
-        Assert.IsNull(missing.Selected);
-        Assert.IsNull(missing.Viewport);
+        Assert.IsTrue(match.Decisions.All(d => d.Disposition == AnnotationDisposition.Incompatible));
     }
 
     [TestMethod]
@@ -342,8 +333,8 @@ public class AnnotationMatcherTests
         var compound = a with { Id = b.Id, Source = a.Source! with { Length = b.Source!.Offset + b.Source.Length - a.Source!.Offset } };
         var before = Line(Start, a, b, End);
         var after = Line(Start, compound, End);
-        Assert.AreEqual(0, AnnotationMatcher.Match(Save(before, Legacy, new() { Marked = [a.Id] }), Prepare(after)).Roots.Marked.Count);
-        Assert.AreEqual(0, AnnotationMatcher.Match(Save(before, Legacy, new() { GrayRoots = [b.Id] }), Prepare(after)).Roots.GrayRoots.Count);
+        Assert.AreEqual(0, AnnotationMatcher.Match(Save(before, roots: new() { Marked = [a.Id] }), Prepare(after)).Roots.Marked.Count);
+        Assert.AreEqual(0, AnnotationMatcher.Match(Save(before, roots: new() { GrayRoots = [b.Id] }), Prepare(after)).Roots.GrayRoots.Count);
         Assert.AreEqual(0, AnnotationMatcher.Match(Save(after, roots: new() { Marked = [compound.Id] }), Prepare(before)).Roots.Marked.Count);
     }
 
@@ -430,7 +421,7 @@ public class AnnotationMatcherTests
     {
         var transfer = First with { Kind = NodeKind.Transfer };
         var graph = Line(Start, Audit, transfer, End);
-        var saved = Save(graph, Legacy);
+        var saved = Save(graph);
         var forged = saved with { Vertices = saved.Vertices.Select(v => v.Id == transfer.Id
             ? v with { OmissibleTransfer = true } : v).ToArray() };
         Assert.AreEqual(AnnotationDisposition.Invalid, AnnotationMatcher.Match(forged,

@@ -215,7 +215,7 @@ public partial class MainWindow : Window
         Editor.Text = loaded.Text;
         sourceGuides.WebBrackets = loaded.WebGuides;
         SetSourceBrackets(loaded.Brackets, loaded.TagPairs, state?.SourceFolds);
-        ApplyFileState(statePath, state, annotations);
+        ApplyFileState(statePath, annotations);
         RestoreCallReview(statePath, loaded, annotations);
         SourceTitle.Text = file.Label;
         SourceTitle.ToolTip = file.Label;

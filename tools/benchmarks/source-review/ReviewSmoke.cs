@@ -60,6 +60,8 @@ internal static class ReviewSmoke
             type.GetNestedType("LoadedSource", Member)!, [null, parsed, null, null])!;
         void Open(ProjectFile current, RazorSourceFile parsed, FileViewState? state = null)
         {
+            if (state is not null)
+                foreach (var (key, annotation) in state.Annotations) Field<Dictionary<string, NodeAnnotations>>("annotationHistory")[key] = annotation;
             Call("ApplyLoadedFile", current, Load(current, parsed), statePath, state);
             Set("previewUnavailable", true);
             Set("fileStatePath", null);
