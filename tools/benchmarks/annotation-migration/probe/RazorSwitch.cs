@@ -457,6 +457,8 @@ internal static class RazorSwitch
                 {
                     var store = new AnnotationStateStore(Field<string>("fileStatePath"));
                     var priorSave = store.Read()!;
+                    Check(Call("DescribeActiveRazorHold") as string == "保存記録に明示編集の証跡がありません。",
+                        "the active Razor report identifies missing explicit-edit evidence");
                     Check(!HasSavedProof(store.StatePath) && priorSave.Diagrams.Values.Any(item => item.Marked.Length != 0),
                         "the fixture retained a proofless old mark before normal save");
                     Check((bool)Call("SaveFileState")!, "the normal save must actually commit");

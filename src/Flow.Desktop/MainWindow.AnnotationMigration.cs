@@ -246,6 +246,8 @@ public partial class MainWindow
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         var addedImport = false;
         var localOutcomes = new Dictionary<string, int>();
+        var insufficientRoots = 0;
+        var exactInsufficientRoots = 0;
         foreach (var (candidate, receiptKey, stable, binding, prior) in candidates)
         {
             var (original, from, decision, authoritative) = candidate;
@@ -276,7 +278,15 @@ public partial class MainWindow
                 files.State.Receipts[receiptKey] = new(original, from, oldId, kind.ToString(), disposition.ToString(), stable)
                 { AppliedTarget = prior?.AppliedTarget ?? (disposition == AnnotationDisposition.Applied ? binding : null) };
             }
-            else if (original is null) localOutcomes[disposition.ToString()] = localOutcomes.GetValueOrDefault(disposition.ToString()) + 1;
+            else if (original is null)
+            {
+                localOutcomes[disposition.ToString()] = localOutcomes.GetValueOrDefault(disposition.ToString()) + 1;
+                if (kind != AnnotationRootKind.Selection && disposition == AnnotationDisposition.Insufficient)
+                {
+                    insufficientRoots++;
+                    if (authoritative) exactInsufficientRoots++;
+                }
+            }
         }
         if (roots.Marked.Count != 0 || roots.GrayRoots.Count != 0) annotationHistory[key] = roots;
         if (addedImport && current.Scope.Complete)
@@ -286,7 +296,8 @@ public partial class MainWindow
         }
         if (files.State.ActiveDiagram == localId && projection.LocalView?.Viewport is not null)
             review.CompatibleViewportRecord = localId;
-        review.Restored[entry.Id] = new(projection.View, projection.ImportedViews, localOutcomes, projection.LocalHold);
+        review.Restored[entry.Id] = new(projection.View, projection.ImportedViews, localOutcomes, projection.LocalHold,
+            insufficientRoots, exactInsufficientRoots);
         if (annotationDiagramSourceVersion == sourceAnnotationVersion && method?.Id == entry.Id && AnnotationKey == key)
         {
             activeAnchors = current;
@@ -336,7 +347,7 @@ public partial class MainWindow
 
     private sealed record ProjectedEntry(RestoredView? View,
         Dictionary<string, RestoredView> Imported, Dictionary<string, int> LocalOutcomes,
-        HeldLocalRecord? LocalHold);
+        HeldLocalRecord? LocalHold, int InsufficientRoots, int ExactInsufficientRoots);
 
     private void ShowMigrationReport(object sender, System.Windows.RoutedEventArgs args)
     {
@@ -371,8 +382,36 @@ public partial class MainWindow
             }
             if (differences.Count != 0) text += "\n\nこの図の保存記録との違い： " + string.Join("、", differences.Order(StringComparer.Ordinal));
         }
+        if (DescribeActiveRazorHold() is { } detail) text += "\n\nこの図の復元保留： " + detail;
         System.Windows.MessageBox.Show(this, text, "注釈の復元結果", System.Windows.MessageBoxButton.OK,
             System.Windows.MessageBoxImage.Information);
+    }
+
+    // Report only fixed labels for the selected diagram. Never display source text, hashes or paths.
+    private string? DescribeActiveRazorHold()
+    {
+        if (sourceReview is not { } review || review.Loaded.Razor is not { } razor || method is not { } entry
+            || annotationFiles is not { } files || diagram is not { } graph
+            || review.Restored.GetValueOrDefault(entry.Id) is not { InsufficientRoots: > 0 } restored
+            || ActiveAnchors() is not { } current) return null;
+
+        var recordId = LocalRecordId(current);
+        if (restored.ExactInsufficientRoots == 0 || files.State.Diagrams.GetValueOrDefault(recordId) is not { } saved)
+            return "保留されたマークは、現在の図と完全一致しない保存記録にあります。";
+
+        if (project?.Notices.Count > 0)
+            return "プロジェクトの読込に注意事項があり、解析の文脈を確定できません。";
+
+        if (graph.IsPartial || !current.Scope.Complete && !razor.CanRestoreExactLocalAnnotation(entry.Id))
+        {
+            if (ActiveRazorProofReason() is not { } reason)
+                return "このRazor候補図には、再起動後に照合できる解析証跡を作れません。";
+            if (!files.State.RazorEdits.TryGetValue(recordId, out var proof))
+                return "保存記録に明示編集の証跡がありません。";
+            if (!proof.Verifies(recordId, saved, files.State.Revision, reason, razorProofAnalyzer))
+                return "保存時の編集証跡が、現在の解析方式または保存記録と一致しません。";
+        }
+        return "保存した位置・到達性・対象ごとの編集証跡のいずれかを確認できません。";
     }
 
     private async Task RestoreReviewAnnotationsAsync(SourceReview review, MethodEntry entry, PreparedFlow flow, string key)
