@@ -573,3 +573,16 @@ Razor の `@if` / `@:` が生成する JS で、既存解析器が `Html.Raw` �
 既存の v2 証跡と同一性照合を使用する。入力、依存、設定、所有者、アンカー、頂点・辺、編集の証跡が一致しなければ保留する。独立した Raw 断片、ほかの未照合の動的出力、解析失敗、読めない依存、未解決の登録、HTTP を含む図はこの経路から除外する。移行・インポートで候補を確定扱いにせず、証跡のない保存済み注釈も自動承認しない。
 
 `RazorProjectBindingTests` は通常の Raw 値・JSON 化した Raw 値から、候補図での mark/gray の照合、通常移行の拒否、辺の変更・解析障害・値スロット外の Raw の拒否を検証する。Windows の `razor-raw-values-{save,reopen,changed}` は、実 WPF で条件と関数呼び出しに mark/gray を付け、別プロセスの起動で AvalonEdit と WebView2 の色が一致すること、および元ソース変更時に復元しないことを確認する。
+
+## Razor 候補図と同一ページ内のフォーム・XHR
+
+基準 `791b7d8`。合成 `@page` で、値を埋め込む選択中の JS 関数、
+静的なフォーム、別の script 内の XHR を同居させた。Linux .NET 9.0.321 では
+変更前の対象テスト2件が「選択中の関数の証跡が null」で失敗し、変更後は2件とも成功。
+ページ全体、直接の送信先・応答関数に繋がる図、未解決の XHR、未検証の Razor 出力を
+許可する変更ではない。保存済み証跡なしの旧記録からは自動復元しない。
+
+Windows CI の `razor-raw-values-mixed-requests-{save,reopen,changed}` は別プロセスで
+マークとグレー、AvalonEdit・WebView2 の表示、入力変更後の保留を確認する。
+`ignore-related-request` 変異は直接の送信先を含む図を保留する検査に対応する。
+実案件の入力は使用していない。

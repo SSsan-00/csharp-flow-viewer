@@ -31,6 +31,7 @@ internal static class RazorSwitch
             """;
         var rawValues = stage?.StartsWith("razor-raw-values-", StringComparison.Ordinal) == true;
         var mixedValues = stage?.StartsWith("razor-raw-values-mixed-", StringComparison.Ordinal) == true;
+        var withRequests = stage?.StartsWith("razor-raw-values-mixed-requests-", StringComparison.Ordinal) == true;
         var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
         var unresolvedSave = stage == "razor-unresolved-model-save" || rawValues && stage!.EndsWith("-save", StringComparison.Ordinal);
         var unresolvedReopen = stage == "razor-unresolved-model-reopen" || rawValues && stage!.EndsWith("-reopen", StringComparison.Ordinal);
@@ -151,6 +152,18 @@ internal static class RazorSwitch
                     </script>
                     """, StringComparison.Ordinal));
             }
+            if (withRequests)
+                File.AppendAllText(Path.Combine(fixture, "A.cshtml"), """
+
+                    <form method="post"></form>
+                    <script>
+                    function sendRequest() {
+                        var xhr = new XMLHttpRequest();
+                        xhr.open("POST", "?handler=Save", true);
+                        xhr.send();
+                    }
+                    </script>
+                    """);
             if (boundary)
             {
                 var declarations = Enumerable.Range(1, 2047).Select(i =>
@@ -198,6 +211,10 @@ internal static class RazorSwitch
                 var page = Field<RazorSourceFile>("razorSource");
                 Check(page.ModelName == "Fixture.UnavailableModel" && page.AnnotationInput?.Complete == false,
                     "named PageModel is missing; remaining inputs were read");
+                if (withRequests)
+                    Check((Call("ActiveRazorProofReason") as string)
+                        == "razor-authored-js-raw-value-independent-request-v1",
+                        "only the selected function has exact evidence for this page with requests");
                 if (unresolvedSave)
                 {
                     Edit(first.Id, "mark");

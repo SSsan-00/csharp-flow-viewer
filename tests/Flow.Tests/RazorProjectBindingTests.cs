@@ -200,6 +200,47 @@ public sealed class RazorProjectBindingTests
                 var changed = Capture(rawReopened, graph with { Edges = graph.Edges.Skip(1).ToArray() });
                 Assert.IsEmpty(AnnotationMatcher.RestorePersistedLocalRazor(record, changed, proof, "raw", 1, rawReason, "analyzer").Roots.Marked);
             }
+            const string requestMarkup = """
+
+                <form method="post"></form>
+                <script>
+                function sendRequest() {
+                    var xhr = new XMLHttpRequest();
+                    xhr.open("POST", "?handler=Save", true);
+                    xhr.send();
+                }
+                </script>
+                """;
+            const string independentReason = "razor-authored-js-raw-value-independent-request-v1";
+            await File.WriteAllTextAsync(pagePath, mixed + requestMarkup);
+            var withRequests = await Load(pagePath);
+            var independent = withRequests.Entries.Single(entry => entry.Name == "first");
+            var independentGraph = withRequests.Analyze(independent.Id);
+            Assert.IsTrue(independentGraph.IsExactRazorRawValueCandidate, "the value-slot graph itself is already proven");
+            Assert.IsTrue(withRequests.Entries.Any(entry => entry.Name == "submit"), "the form contributes a request candidate");
+            Assert.IsTrue(withRequests.Analyze(-1).Edges.Any(edge => edge.Label == "JavaScript 内のHTTP候補"),
+                "the separate XHR is actually indexed");
+            Assert.IsNull(withRequests.ExactLocalAnnotationReason(-1, withRequests.Analyze(-1)),
+                "the page overview still contains unresolved server context");
+            Assert.AreEqual(independentReason, withRequests.ExactLocalAnnotationReason(independent.Id, independentGraph),
+                "unrelated browser and form requests may not discard exact evidence for the selected function");
+            await File.WriteAllTextAsync(pagePath, mixed.Replace("function first() {",
+                "function first() { sendRequest();\n", StringComparison.Ordinal) + requestMarkup);
+            var callsRequest = await Load(pagePath);
+            var caller = callsRequest.Entries.Single(entry => entry.Name == "first");
+            var callerGraph = callsRequest.Analyze(caller.Id);
+            var sender = callsRequest.Entries.Single(entry => entry.Name == "sendRequest");
+            Assert.IsTrue(callerGraph.Nodes.Any(node => node.TargetMethod == sender.Id
+                || node.CallTargets?.Any(target => target.Method == sender.Id) == true),
+                "the sender is a verified direct call target");
+            Assert.IsNull(callsRequest.ExactLocalAnnotationReason(caller.Id, callerGraph),
+                "a function calling the recognized sender is not independent");
+            await File.WriteAllTextAsync(pagePath, mixed + requestMarkup + "\n@Html.Raw(Model.Script)");
+            var extraOutput = await Load(pagePath);
+            var unverified = extraOutput.Entries.Single(entry => entry.Name == "first");
+            Assert.IsNull(extraOutput.ExactLocalAnnotationReason(unverified.Id, extraOutput.Analyze(unverified.Id)),
+                "unrelated requests do not permit unverified output");
+
             foreach (var (registration, allowed) in new[]
             {
                 ("$('#target').on('click', first);", true),

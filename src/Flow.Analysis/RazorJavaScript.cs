@@ -1254,6 +1254,8 @@ public sealed class RazorJavaScript
     }
 
     internal MethodEntry? GetEntry(int id) => data.GetValueOrDefault(id)?.Entry;
+    internal bool IsDeclaredFunction(int id) => data.TryGetValue(id, out var entry)
+        && entry.Body is not (null or JsProgram) && entry.Entry.NavigationSource != entry.Entry.Source;
     internal bool HasSourceOnlyDefinitions => sourceOnlyDefinitions.Count > 0;
 
     internal record CallSite(string? Name, SourceRange Source, MethodEntry Owner, FlowTarget? Target,
