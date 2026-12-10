@@ -371,8 +371,37 @@ public partial class MainWindow
             }
             if (differences.Count != 0) text += "\n\nこの図の保存記録との違い： " + string.Join("、", differences.Order(StringComparer.Ordinal));
         }
+        if (DescribeActiveRazorHold() is { } detail) text += "\n\nこの図の復元保留： " + detail;
         System.Windows.MessageBox.Show(this, text, "注釈の復元結果", System.Windows.MessageBoxButton.OK,
             System.Windows.MessageBoxImage.Information);
+    }
+
+    // Report only fixed labels for the selected diagram. Never display source text, hashes or paths.
+    private string? DescribeActiveRazorHold()
+    {
+        if (sourceReview is not { } review || review.Loaded.Razor is not { } razor || method is not { } entry
+            || annotationFiles is not { } files || diagram is not { } graph
+            || review.Restored.GetValueOrDefault(entry.Id)?.LocalOutcomes.ContainsKey(nameof(AnnotationDisposition.Insufficient)) != true
+            || ActiveAnchors() is not { } current) return null;
+
+        var recordId = LocalRecordId(current);
+        if (files.State.Diagrams.GetValueOrDefault(recordId) is not { } saved
+            || saved.Marked is not { Length: > 0 } && saved.GrayRoots is not { Length: > 0 })
+            return "現在の図と完全一致するローカルのマーク記録がありません。";
+
+        if (project?.Notices.Count > 0)
+            return "プロジェクトの読込に注意事項があり、解析の文脈を確定できません。";
+
+        if (graph.IsPartial || !current.Scope.Complete && !razor.CanRestoreExactLocalAnnotation(entry.Id))
+        {
+            if (ActiveRazorProofReason() is not { } reason)
+                return "このRazor候補図には、再起動後に照合できる解析証跡を作れません。";
+            if (!files.State.RazorEdits.TryGetValue(recordId, out var proof))
+                return "保存記録に明示編集の証跡がありません。";
+            if (!proof.Verifies(recordId, saved, files.State.Revision, reason, razorProofAnalyzer))
+                return "保存時の編集証跡が、現在の解析方式または保存記録と一致しません。";
+        }
+        return "保存した位置・到達性・対象ごとの編集証跡のいずれかを確認できません。";
     }
 
     private async Task RestoreReviewAnnotationsAsync(SourceReview review, MethodEntry entry, PreparedFlow flow, string key)
