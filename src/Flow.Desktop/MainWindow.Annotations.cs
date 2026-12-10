@@ -9,7 +9,6 @@ namespace Flow.Desktop;
 
 public partial class MainWindow
 {
-    private sealed record AnnotationFile(int Version, string Diagram, NodeAnnotations Annotations);
     private readonly Dictionary<string, NodeAnnotations> annotationHistory = new();
     private readonly SourceAnnotationColorizer editorAnnotations = new();
     private (FlowDiagram Graph, HashSet<string> Roots, Task<HashSet<string>> Work)? grayCalculation;
@@ -28,7 +27,8 @@ public partial class MainWindow
     {
         if (graph is null) return null;
         using var timing = FlowTiming.Log.Measure("annotation-key");
-        return Pre63AnnotationRescue.DiagramKey(title, entry, graph);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{title}\n{entry.Signature}\n{entry.Source.Offset}\n{graph}")));
     }
 
     private void OpenAnnotationsMenu(object sender, RoutedEventArgs args)
@@ -190,14 +190,20 @@ public partial class MainWindow
         var previous = files;
         var before = annotationHistory.ToDictionary(item => item.Key, item => new NodeAnnotations
             { Marked = new(item.Value.Marked), GrayRoots = new(item.Value.GrayRoots) });
-        files = files with { State = files.State.CopyForEdit(), Legacy = [.. files.Legacy], Imports = [.. files.Imports] };
-        annotationFiles = files;
         try
         {
-            var hash = ArchiveAnnotationFile(files.Store, files.State, path);
-            files.Legacy.RemoveAll(item => item.OriginalHash == hash);
+            var bytes = File.ReadAllBytes(path);
+            if (ReadV2Export(bytes) is not { } imported)
+            {
+                SetStatus("現行形式（v2）の注釈JSONを選んでください。旧形式は読み込めません。", true);
+                return;
+            }
+            files = files with { State = files.State.CopyForEdit(), Imports = [.. files.Imports] };
+            var hash = files.Store.ArchiveOriginal(bytes);
+            files.State.Originals.Add(hash);
             files.Imports.RemoveAll(item => item.Hash == hash);
-            ReadOriginalAnnotations(files, hash, files.Store.ReadOriginal(hash));
+            files.Imports.Add(new(hash, imported));
+            annotationFiles = files;
             RegisterPendingReceipts(files);
             review.SavedRecords = null;
             review.Restored.Clear();
@@ -206,8 +212,7 @@ public partial class MainWindow
             var revision = annotationRevision;
             var displayed = diagramRevision;
             var selection = (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction);
-            // The imported artifact can contain several owners. Commit their prepared
-            // roots and receipts together after the current file aggregate has published.
+            // Commit the imported roots and receipts together after the current file aggregate has published.
             var result = await ReadReviewSnapshotAsync(review, revision, review.RevisionToken);
             if (result is null || closed || !ReferenceEquals(sourceReview, review) || displayed != diagramRevision || revision != annotationRevision) return;
             var restored = selection == (Editor.CaretOffset, Editor.SelectionStart, Editor.SelectionLength, selectedNode, viewportInteraction)

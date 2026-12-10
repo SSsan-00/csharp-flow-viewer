@@ -20,17 +20,11 @@ public sealed class HeldAnnotationEvidenceTests
         var nodes = new List<FlowNode> { new("start", NodeKind.Start, "", null), condition, audit, write,
             new("end", NodeKind.End, "", null) };
         var edges = new List<FlowEdge> { new("start", "guard"), new("guard", audit.Id, "True"), new("guard", write.Id, "False") };
-        if (before)
-        {
-            nodes.Add(Node("ret1", "return true;", NodeKind.Transfer));
-            nodes.Add(Node("ret2", "return false;", NodeKind.Transfer));
-            edges.AddRange([new(audit.Id, "ret1"), new(write.Id, "ret2"), new("ret1", "end"), new("ret2", "end")]);
-        }
-        else edges.AddRange([new(audit.Id, "end"), new(write.Id, "end")]);
+        edges.AddRange([new(audit.Id, "end"), new(write.Id, "end")]);
         var scope = new AnnotationScope("project", "test.cs", "C#", "Release", "net9.0", "all",
             new string('D', 64), AnnotationMatcher.InputHash(Source), true);
         return AnnotationMatcher.Prepare(scope, new("F(bool)", 0, Source.Length, "method"),
-            before ? AnnotationMatcher.Pre63Projection : AnnotationMatcher.Projection, new string(before ? 'A' : 'B', 64),
+            AnnotationMatcher.Projection, new string(before ? 'A' : 'B', 64),
             Source, new(nodes, edges, []));
     }
 
@@ -38,17 +32,17 @@ public sealed class HeldAnnotationEvidenceTests
     public void MixedRootsRetainOnlyUnresolvedOldIdsAndTheirGraph()
     {
         var current = Graph(before: false);
-        var old = AnnotationMatcher.Capture(Graph(before: true), new() { Marked = ["a", "ret1"], GrayRoots = ["w", "ret2"] },
-            "ret1", OldView);
+        var old = AnnotationMatcher.Capture(Graph(before: true), new() { Marked = ["a", "missing-mark"], GrayRoots = ["w", "missing-gray"] },
+            "missing-selection", OldView);
         var match = AnnotationMatcher.Match(old, current);
         CollectionAssert.AreEqual(new[] { "new-a" }, match.Roots.Marked.ToArray());
         CollectionAssert.AreEqual(new[] { "new-w" }, match.Roots.GrayRoots.ToArray());
         Assert.IsNull(match.Selected);
         var held = HeldAnnotationEvidence.From(old, match);
         Assert.IsNotNull(held);
-        CollectionAssert.AreEqual(new[] { "ret1" }, held.Marked);
-        CollectionAssert.AreEqual(new[] { "ret2" }, held.GrayRoots);
-        Assert.AreEqual("ret1", held.Selected);
+        CollectionAssert.AreEqual(new[] { "missing-mark" }, held.Marked);
+        CollectionAssert.AreEqual(new[] { "missing-gray" }, held.GrayRoots);
+        Assert.AreEqual("missing-selection", held.Selected);
         Assert.AreEqual(OldView, held.Viewport);
         Assert.AreEqual(old.Scope, held.Scope);
         Assert.AreEqual(old.Owner, held.Owner);

@@ -12,17 +12,10 @@ public partial class MainWindow
     private string? fileStatePath;
     private PreviewViewport? viewport;
 
-    private void ApplyFileState(string statePath, FileViewState? state, OpenedAnnotations? opened)
+    private void ApplyFileState(string statePath, OpenedAnnotations? opened)
     {
         fileStatePath = statePath;
         annotationFiles = opened;
-        // Benchmarks and in-memory reloads may supply an exact-v1 snapshot without a file.
-        // Durable v2 state is restored by the entry producer after context validation.
-        if (state is not null && project is null && opened?.View is null)
-            foreach (var (key, annotations) in state.Annotations)
-                if (annotations is { Marked: { } marked, GrayRoots: { } roots }
-                    && !marked.Any(string.IsNullOrEmpty) && !roots.Any(string.IsNullOrEmpty))
-                    annotationHistory[key] = annotations;
     }
 
     private string GetFileStatePath(ProjectFile file)
@@ -55,7 +48,6 @@ public partial class MainWindow
             var next = files.State.CopyForEdit();
             var view = CaptureFileState() with { Annotations = [], Node = null, Viewport = null };
             var active = next.ActiveDiagram;
-            var legacyView = files.LegacyViewHash;
             var savedViewport = false;
             // If a close or reload races with restore, keep the committed anchor selection
             // and roots. An explicit edit materializes the current entry before it is saved.
@@ -64,7 +56,6 @@ public partial class MainWindow
                 && ActiveAnchors() is { } current)
             {
                 active = LocalRecordId(current);
-                legacyView = null;
                 var capture = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(),
                     importedView is null ? selectedNode?.Id : importedView.Node,
                     importedView is null ? CompatibleViewport() : importedView.Viewport);
@@ -73,7 +64,7 @@ public partial class MainWindow
                     UpdateRazorEditEvidence(next, active, current, capture, explicitTargets);
                 savedViewport = current.Scope.Complete && !capture.Partial && capture.Viewport is not null;
             }
-            if (method is null) (active, legacyView) = (null, null);
+            if (method is null) active = null;
             if (next.ActiveDiagram is { } previous && previous != active && next.Diagrams[previous] is
                 { Marked.Length: 0, GrayRoots.Length: 0, Selected: null } old
                 && (old.Viewport is null || previous == sourceReview?.CompatibleViewportRecord))
@@ -82,8 +73,8 @@ public partial class MainWindow
                 next.RazorEdits.Remove(previous);
             }
             using var timing = FlowTiming.Log.Measure("annotation-migration-save");
-            var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view, LegacyViewHash = legacyView });
-            annotationFiles = files with { State = committed, LegacyViewHash = legacyView };
+            var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view });
+            annotationFiles = files with { State = committed };
             if (explicitTargets is not null && sourceReview is { } updated) updated.SavedRecords = null;
             if (savedViewport && sourceReview is { } showing) showing.CompatibleViewportRecord = active;
             return true;
@@ -151,15 +142,8 @@ public partial class MainWindow
                 Editor.ScrollToVerticalOffset(state.SourceScroll);
         }
 
-        if (AnnotationKey is not { } key) return;
-        if (annotationFiles is { } files && (files.State.ActiveDiagram is not null || files.LegacyViewHash is not null))
+        if (AnnotationKey is not null && annotationFiles?.State.ActiveDiagram is not null)
             RestoreAnchoredViewAsync();
-        else if (project is null && state.Diagram == key && annotationFiles?.State.View is null)
-        {
-            viewport = state.Viewport is { IsValid: true } saved ? saved : null;
-            if (state.Node is { } id && nodes.TryGetValue(id, out var node))
-                SelectNode(node, navigateSource: false);
-        }
     }
 
     private async void RestoreAnchoredViewAsync()

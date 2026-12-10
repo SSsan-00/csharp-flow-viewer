@@ -125,6 +125,8 @@ internal static partial class Program
                 : FileViewState.Read(inputPath) ?? throw new InvalidDataException("Generate baseline annotation files with density 'seed' first.");
             var savedSha = saved is null ? null : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(inputPath)));
             var roots = saved?.Annotations.Values.Sum(annotations => annotations.Marked.Count + annotations.GrayRoots.Count) ?? 0;
+            if (saved is not null)
+                foreach (var (key, annotation) in saved.Annotations) Get<Dictionary<string, NodeAnnotations>>("annotationHistory")[key] = annotation;
             Invoke("ApplyLoadedFile", file, loaded, Path.Combine(root,"unused-state.json"), saved);
             Set("fileStatePath", null);
             window.Measure(new Size(1200,760));

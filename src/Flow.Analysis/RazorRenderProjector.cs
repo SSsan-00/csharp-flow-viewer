@@ -29,8 +29,6 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     internal static bool IsControl(StatementSyntax statement) => statement is IfStatementSyntax or ForStatementSyntax
         or CommonForEachStatementSyntax or WhileStatementSyntax or DoStatementSyntax or SwitchStatementSyntax;
 
-    private readonly bool pre63 = Pre63Projection.Active;
-
     public string? Project(SourceRange pageSource, IReadOnlyList<StatementSyntax>? selectedControls = null,
         string? sharedStart = null)
     {
@@ -38,7 +36,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         var first = selectedControls is null
             ? Visit(document.ServerCode, End, null, null)
             : ProjectSelected(selectedControls);
-        if (first == End && (pre63 || nodes.Count == initialCount)) return null;
+        if (first == End && nodes.Count == initialCount) return null;
         var start = sharedStart ?? Start;
         if (sharedStart is null)
             nodes.Add(new FlowNode(start, NodeKind.Start, "サーバー側描画", pageSource));
@@ -80,7 +78,6 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         if (statement is BlockSyntax block) return Sequence(block.Statements, next, breakTo, continueTo);
         if (statement is ReturnStatementSyntax returning)
         {
-            if (pre63) return Transfer("return", End);
             return TransferMarkers.ReturnCallsFunction(returning.Expression, token) ? Transfer(returning.ToString(), End) : End;
         }
         if (statement is ThrowStatementSyntax) return Transfer("throw", End);
@@ -93,7 +90,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             return boundary;
         }
         if (statement is BreakStatementSyntax && breakTo is not null)
-            return pre63 ? Transfer("break", breakTo) : breakTo;
+            return breakTo;
         if (statement is ContinueStatementSyntax && continueTo is not null) return Transfer("continue", continueTo);
 
         if (!IsControl(statement)) return next;
@@ -255,7 +252,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                 var prefixSpan = TextSpan.FromBounds(interior.Start, end);
                 var continuation = next;
                 next = SplitOutput(prefixSpan, next, prefix: true);
-                if (!pre63 && allowConditionalData && next != continuation
+                if (allowConditionalData && next != continuation
                     && statements is [IfStatementSyntax { Else: null }]
                     && interior.Length <= MaxGeneratedScriptLength && outputNodes < MaxOutputNodes)
                     AddNestedConditionalCandidate(interior, next, scriptSlot);
@@ -333,7 +330,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                     remaining, token, document, unfoldMixedLoop, hasIterationLineBreak, allowConditionalData)
                 : javaScript.AnalyzeGeneratedBranch(start, document.Html.Substring(range.Start, range.Length), source,
                     remaining, token, hasIterationLineBreak: hasIterationLineBreak, splitPrefix: splitPrefix,
-                    hasTrailingOutputLineBreak: !pre63 && !splitPrefix
+                    hasTrailingOutputLineBreak: !splitPrefix
                         && document.HasRenderedLineBreak(range.End, span.End)
                         && document.HasOnlyRenderedLineBreaks(range));
             if (branch is { ExactRawValueProjection: true, ClientFlow: { } raw } && raw.Nodes.Count <= remaining)
