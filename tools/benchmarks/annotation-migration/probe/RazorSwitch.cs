@@ -30,6 +30,8 @@ internal static class RazorSwitch
             </script>
             """;
         var rawValues = stage?.StartsWith("razor-raw-values-", StringComparison.Ordinal) == true;
+        var mixedValues = stage?.StartsWith("razor-raw-values-mixed-", StringComparison.Ordinal) == true;
+        var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
         var unresolvedSave = stage == "razor-unresolved-model-save" || rawValues && stage!.EndsWith("-save", StringComparison.Ordinal);
         var unresolvedReopen = stage == "razor-unresolved-model-reopen" || rawValues && stage!.EndsWith("-reopen", StringComparison.Ordinal);
         var unresolvedHeld = stage == "razor-unresolved-model-changed" || rawValues && stage!.EndsWith("-changed", StringComparison.Ordinal);
@@ -117,10 +119,10 @@ internal static class RazorSwitch
                     ? source.Replace("@page", "@page\n@model MissingPageModel\n<script src=\"/external.js\"></script>\n<script src=\"/missing.js\"></script>")
                         .Replace("function firstCheck() {}", "")
                     : rawValues ? source.Replace("@page", "@page\n@model Fixture.UnavailableModel")
-                        .Replace("function review() {", """
+                        .Replace("function review() {", $$"""
                             function review() {
                             @if (Model.Enabled) {
-                            @:if (status === "@Html.Raw(Model.Value)") {
+                            @:if (status === "{{comparisonValue}}") {
                             @:    handle(@Html.Raw(Json.Serialize(Model.Number)));
                             @:}
                             }
@@ -185,7 +187,7 @@ internal static class RazorSwitch
             Check(callReturn || graph.IsPartial == (overview || rawValues) && graph.IncompleteAnnotationEvidence == rawValues &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (rawValues
-                ? """status === "@Html.Raw(Model.Value)" """
+                ? $$"""status === "{{comparisonValue}}" """
                     .TrimEnd()
                 : overview ? "onclick → firstCheck()" : "firstCheck()"));
             var second = graph.Nodes.Single(n => n.Label == (rawValues

@@ -403,12 +403,12 @@ public sealed class RazorJavaScript
                     return dynamicOutput.HasOnlyQuotedReferences(range, range);
                 }).ToArray()
             : [];
-        var rawValues = allowConditionalData && !unfoldMixedLoop && !splitPrefix && nestedSlot is null
+        var valueSlots = allowConditionalData && !unfoldMixedLoop && !splitPrefix && nestedSlot is null
             && scope is not null && dynamicOutput is not null
-            ? RawValueSlots(root).Where(ContainsRazor)
-                .Where(value => dynamicOutput.IsRawValueSlot(Range(unit, value), value is StringLiteral))
-                .DistinctBy(value => value.Start).ToArray()
+            ? CandidateValueSlots(root).Where(ContainsRazor).ToArray()
             : [];
+        var rawValues = valueSlots.Where(value => dynamicOutput!.IsRawValueSlot(Range(unit, value), value is StringLiteral))
+            .DistinctBy(value => value.Start).ToArray();
         var rawValueCandidate = rawValues.Length > 0
             && OnlyValuesIn(root.Start, root.End, quotedValues.Concat(rawValues).OrderBy(value => value.Start));
         var rawDirectTests = rawValueCandidate ? Descendants(root).OfType<IfStatement>()
@@ -437,14 +437,19 @@ public sealed class RazorJavaScript
             && graph.Nodes.Any(node => node.Kind is NodeKind.Call or NodeKind.Transfer);
         if (splitPrefix && !IsCompletePrefix()) return null;
         var flow = conditions && unresolvedTail is null || standalone ? graph : null;
+        // For saved marks, cover the full emitted fragment, not only the parsed AST body.
+        // A quoted Razor reference can join a verified Raw value only in the same bounded
+        // value slots. A dynamic member name, callee or unparsed suffix is still not evidence.
         var exactRawProjection = rawValueCandidate && flow is { IsPartial: false }
-            && unresolvedTail is null && continuedCallEnd < 0 && OnlyValuesIn(0, text.Length, rawValues);
+            && unresolvedTail is null && continuedCallEnd < 0
+            && OnlyValuesIn(0, text.Length, rawValues.Concat(valueSlots.OfType<StringLiteral>()
+                .Where(quotedValues.Contains)).DistinctBy(value => value.Start).OrderBy(value => value.Start));
         if (rawValueCandidate && flow is not null)
             flow = flow with { IsPartial = true };
         return new(flow, nestedSlot is not null || rawValueCandidate || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping),
             exactRawProjection);
 
-        IEnumerable<Expression> RawValueSlots(JsProgram program)
+        IEnumerable<Expression> CandidateValueSlots(JsProgram program)
         {
             foreach (var node in Descendants(program))
             {

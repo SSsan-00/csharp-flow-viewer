@@ -72,7 +72,8 @@ internal static class Program
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;
         }
-        if (stage is "razor-raw-values-function-save" or "razor-raw-values-function-reopen" or "razor-raw-values-function-changed")
+        if (stage is "razor-raw-values-function-save" or "razor-raw-values-function-reopen" or "razor-raw-values-function-changed"
+            or "razor-raw-values-mixed-save" or "razor-raw-values-mixed-reopen" or "razor-raw-values-mixed-changed")
         {
             await RazorSwitch.RunAsync(input, output, overview: false, stage, seeds);
             return;

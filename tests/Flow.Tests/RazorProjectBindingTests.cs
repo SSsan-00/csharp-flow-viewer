@@ -134,6 +134,9 @@ public sealed class RazorProjectBindingTests
             var unknownSelected = unknownSibling.Entries.Single(entry => entry.Name == "first");
             Assert.IsNull(unknownSibling.ExactLocalAnnotationReason(unknownSelected.Id, unknownSibling.Analyze(unknownSelected.Id)),
                 "arbitrary sibling output cannot pass the page witness");
+            var mixed = raw.Replace("@Html.Raw(Model.Value)", "@Model.Value", StringComparison.Ordinal);
+            var mixedDynamicMember = mixed.Replace("apply(@Html.Raw(Json.Serialize(Model.Number)));",
+                """window["@Model.Member"](); apply(@Html.Raw(Json.Serialize(Model.Number)));""", StringComparison.Ordinal);
             foreach (var (candidate, expected) in new (string, string?)[]
             {
                 (named, "razor-overview-closed-conditionals-model-not-found-v1"),
@@ -142,6 +145,9 @@ public sealed class RazorProjectBindingTests
                 (named.Replace("<button", "@if (Model.Check()) {\n<button").Replace("</button>", "</button>\n}"), null),
                 (named + "\n@Html.Raw(Model.Script)", null),
                 (raw, rawReason),
+                (mixed, rawReason),
+                (mixed.Replace("@Model.Value", "@Model.GetValue()", StringComparison.Ordinal), null),
+                (mixedDynamicMember, null),
                 (raw.Replace("status === \"@Html.Raw(Model.Value)\"", "@Html.Raw(Json.Serialize(Model.Enabled))"), rawReason),
                 (raw + "\n@Html.Raw(Model.Script)", null),
                 (raw + "\n<script src=\"/missing.js\"></script>", null),
