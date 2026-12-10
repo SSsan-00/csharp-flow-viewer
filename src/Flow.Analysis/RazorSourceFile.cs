@@ -140,9 +140,14 @@ public sealed class RazorSourceFile
     public string? ExactLocalAnnotationReason(int entryId, FlowDiagram graph)
     {
         if (graph is { IsExactRazorRawValueCandidate: true, IsPartial: true } && HasRawCandidateInputEvidence
-            && HasDeterministicBrowserBindings(graph) && requests.Count == 0 && javaScript.Requests.Count == 0
-            && !javaScript.HasUnresolvedRegistration)
-            return "razor-authored-js-raw-value-candidate-v1";
+            && HasDeterministicBrowserBindings(graph) && !javaScript.HasUnresolvedRegistration)
+        {
+            var scriptRequests = javaScript.Requests;
+            if (requests.Count == 0 && scriptRequests.Count == 0)
+                return "razor-authored-js-raw-value-candidate-v1";
+            if (IsIndependentRawFunction(entryId, graph, scriptRequests))
+                return "razor-authored-js-raw-value-independent-request-v1";
+        }
         if (graph.IncompleteAnnotationEvidence || !HasDeterministicBrowserBindings(graph)
             || entryId != -1 && graph.IsPartial) return null;
         var complete = AnnotationInput?.Complete == true;
@@ -162,6 +167,29 @@ public sealed class RazorSourceFile
             !requests.ContainsKey(entryId) && !javaScript.Requests.Any(request => request.OwnerEntryId == entryId))
             return "razor-browser-no-model-v1";
         return null;
+    }
+
+    // Forms and other script entries remain outside this snapshot. Never use this
+    // exception for the overview, an inline handler, a transfer or a diagram that
+    // contains a recognized sender/callback. The page input evidence is still exact.
+    private bool IsIndependentRawFunction(int entryId, FlowDiagram graph, IReadOnlyList<RazorJavaScriptRequest> scriptRequests)
+    {
+        if (IsInlineEvent(entryId) || !javaScript.IsDeclaredFunction(entryId)
+            || javaScript.GetEntry(entryId) is not { } entry || graph.Nodes.Any(node => node.Kind == NodeKind.Transfer))
+            return false;
+
+        var requestEntries = new HashSet<int>();
+        foreach (var request in scriptRequests)
+        {
+            if (!request.IsResolved || request.OwnerEntryId == entryId || request.CallbackEntryIds.Contains(entryId)
+                || IsPageSource(request.Source) && request.Source.Offset >= entry.Source.Offset
+                    && request.Source.Offset < entry.Source.Offset + entry.Source.Length)
+                return false;
+            requestEntries.Add(request.OwnerEntryId);
+            requestEntries.UnionWith(request.CallbackEntryIds);
+        }
+        return !graph.Nodes.Any(node => node.TargetMethod is int id && requestEntries.Contains(id)
+            || node.CallTargets?.Any(target => requestEntries.Contains(target.Method)) == true);
     }
 
     private static bool HasDeterministicBrowserBindings(FlowDiagram graph) =>
@@ -267,8 +295,7 @@ public sealed class RazorSourceFile
 
     private bool HasRawOverviewEvidence(CancellationToken token)
     {
-        if (!HasRawCandidateInputEvidence || requests.Count != 0 || javaScript.HasUnresolvedRegistration
-            || javaScript.Requests.Count != 0) return false;
+        if (!HasRawCandidateInputEvidence || javaScript.HasUnresolvedRegistration) return false;
         // The selected function cannot account for Raw slots in sibling functions.
         // Require the same closed proof as the page overview, once per loaded page.
         if (Volatile.Read(ref rawOverviewEvidence) == 0) BuildOverview(token);
