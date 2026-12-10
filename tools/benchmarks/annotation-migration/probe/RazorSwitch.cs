@@ -212,7 +212,7 @@ internal static class RazorSwitch
                 Check(page.ModelName == "Fixture.UnavailableModel" && page.AnnotationInput?.Complete == false,
                     "named PageModel is missing; remaining inputs were read");
                 if (withRequests)
-                    Check(page.ExactLocalAnnotationReason(Field<MethodEntry>("method").Id, graph)
+                    Check((Call("ActiveRazorProofReason") as string)
                         == "razor-authored-js-raw-value-independent-request-v1",
                         "only the selected function has exact evidence for this page with requests");
                 if (unresolvedSave)
