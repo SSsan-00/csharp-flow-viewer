@@ -72,6 +72,11 @@ internal static class Program
             await RazorSwitch.RunAsync(input, output, overview: true, stage, seeds);
             return;
         }
+        if (stage is "razor-raw-values-function-save" or "razor-raw-values-function-reopen" or "razor-raw-values-function-changed")
+        {
+            await RazorSwitch.RunAsync(input, output, overview: false, stage, seeds);
+            return;
+        }
         if (stage is "search-save" or "search-reopen" or "search-invalid-regex")
         {
             await SearchRestart.RunAsync(stage, input, output, seeds);
