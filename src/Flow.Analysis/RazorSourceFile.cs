@@ -153,10 +153,13 @@ public sealed class RazorSourceFile
                 return "razor-authored-js-raw-value-independent-request-v1";
         }
         // An explicit mark on the authored output site is not proof of what C# emitted.
-        // The matcher only restores that site and never grants proof to generated children.
-        if (graph.IsPartial && graph.IncompleteAnnotationEvidence && HasAuthoredOutputInputEvidence
+        // The matcher accepts only source anchors or independently parsed literal JS candidates,
+        // not inferred values/handlers or unobserved opaque generated statements.
+        if (graph.IsPartial && HasAuthoredOutputInputEvidence
             && HasDeterministicBrowserBindings(graph) && !javaScript.HasUnresolvedRegistration
-            && (graph.HasOpaqueRazorScriptOutput && graph.Nodes.Any(node => node is
+            && (graph.HasSourceAnchoredClientProjection
+                    && (graph.IncompleteAnnotationEvidence || !javaScript.HasOnlyProjectionNotices)
+                || graph.HasOpaqueRazorScriptOutput && graph.Nodes.Any(node => node is
                     { Kind: NodeKind.Condition, SyntaxRole: "if", GeneratedFrom: null })
                 || graph.Nodes.Any(node => node.SyntaxRole == RazorEditEvidence.AuthoredOutputRole)))
             return RazorEditEvidence.AuthoredOutputReason;
@@ -319,6 +322,7 @@ public sealed class RazorSourceFile
         return flow with { Nodes = nodes, Edges = edges, Notices = notices,
             IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence,
             HasOpaqueRazorScriptOutput = rendering.HasOpaqueScriptOutput,
+            HasSourceAnchoredClientProjection = rendering.HasSourceAnchoredClientProjection && !otherPartial,
             IsExactRazorRawValueCandidate = !otherPartial && !flow.IncompleteAnnotationEvidence
                 && rendering.CanReplayRawValues && (document.HasOnlyClosedConditionals(rendering.RawValueOutputs)
                     || HasRawOverviewEvidence(token)) };
@@ -462,6 +466,8 @@ public sealed class RazorSourceFile
         {
             IncompleteAnnotationEvidence = rendering.IsTruncated || rendering.IncompleteAnnotationEvidence
                 || visibleEntries.Length + visibleBindings.Length > 200 || javaScript.Requests.Count > 50,
+            HasSourceAnchoredClientProjection = rendering.HasSourceAnchoredClientProjection
+                && visibleEntries.Length + visibleBindings.Length <= 200 && javaScript.Requests.Count <= 50,
             HasOpaqueRazorScriptOutput = rendering.HasOpaqueScriptOutput
                 && visibleEntries.Length + visibleBindings.Length <= 200 && javaScript.Requests.Count <= 50,
             IsExactRazorRawValueCandidate = rendering.CanReplayRawValues && visibleEntries.Length + visibleBindings.Length <= 200

@@ -37,6 +37,9 @@ public sealed class PreparedAnnotationDiagram
         Graph = graph;
         Text = text;
         Index = new AnnotationVertexIndex(state.Vertices);
+        if (graph.HasSourceAnchoredClientProjection)
+            SourceAnchoredClientNodes = graph.Nodes.Where(node => node.IsSourceAnchoredClientProjection)
+                .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
     }
 
     internal AnchoredDiagramState State { get; }
@@ -44,6 +47,7 @@ public sealed class PreparedAnnotationDiagram
     internal string Text { get; }
     internal int TextLength => Text.Length;
     internal AnnotationVertexIndex Index { get; }
+    internal HashSet<string>? SourceAnchoredClientNodes { get; }
     public AnnotationScope Scope => State.Scope;
     public AnnotationOwner Owner => State.Owner;
     public string LayoutHash => State.LayoutHash;

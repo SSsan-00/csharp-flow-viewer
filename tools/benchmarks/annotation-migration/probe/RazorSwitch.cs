@@ -36,7 +36,8 @@ internal static class RazorSwitch
         var windowOnload = stage?.StartsWith("razor-opaque-window-onload-", StringComparison.Ordinal) == true;
         var onloadCall = stage?.StartsWith("razor-opaque-onload-call-", StringComparison.Ordinal) == true;
         var opaqueMixed = onloadCall || windowOnload || legacyLoad || stage?.StartsWith("razor-opaque-mixed-", StringComparison.Ordinal) == true;
-        var opaqueOutput = opaqueMixed || stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
+        var sourceProvenance = stage?.StartsWith("razor-source-provenance-", StringComparison.Ordinal) == true;
+        var opaqueOutput = sourceProvenance || opaqueMixed || stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
         var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
         var unresolvedSave = stage == "razor-unresolved-model-save" || (rawValues || opaqueOutput) && stage!.EndsWith("-save", StringComparison.Ordinal);
         var unresolvedReopen = stage == "razor-unresolved-model-reopen" || (rawValues || opaqueOutput) && stage!.EndsWith("-reopen", StringComparison.Ordinal);
@@ -174,6 +175,15 @@ internal static class RazorSwitch
                         @:@Html.Raw(Model.BuildScript(Model.Status))
                         }
                         """, StringComparison.Ordinal));
+                if (sourceProvenance)
+                {
+                    var path = Path.Combine(fixture, "A.cshtml");
+                    var razor = File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal).Replace(
+                        "@:@Html.Raw(Model.BuildScript(Model.Status))\n}",
+                        "@:@Html.Raw(Model.BuildScript(Model.Status))\n} else {\n@:if (ready) {\n@:    draw();\n@:}\n}",
+                        StringComparison.Ordinal);
+                    File.WriteAllText(path, razor + "\n<script>window.onload = unknownHandler(runtimeFlag);</script>\n");
+                }
                 if (opaqueMixed)
                 {
                     var path = Path.Combine(fixture, "A.cshtml");
@@ -281,6 +291,10 @@ internal static class RazorSwitch
                 var condition = graph.Nodes.Single(node => node.Kind == NodeKind.Condition
                     && node.SyntaxRole == "if" && node.GeneratedFrom is null && node.Label == "Model.Enabled");
                 var other = graph.Nodes.Single(node => node.Label == "firstCheck()");
+                FlowNode[] authoredJs = sourceProvenance
+                    ? [graph.Nodes.Single(node => node.GeneratedFrom is not null && node.Kind == NodeKind.Condition),
+                        graph.Nodes.Single(node => node.GeneratedFrom is not null && node.Label == "draw()")]
+                    : [];
                 Check(Call("ActiveRazorProofReason") as string == "razor-authored-opaque-output-mark-v1",
                     "the exact source site can record an explicit mark");
                 if (unresolvedSave)
@@ -297,25 +311,43 @@ internal static class RazorSwitch
                     await Open("A.cshtml");
                     Check(Roots().Marked.Count == 0 && !HasColor(condition.Source!, true),
                         "a cleared Razor condition stays cleared after another file round trip");
+                    if (sourceProvenance)
+                    {
+                        var generatedCall = authoredJs[^1];
+                        Edit(generatedCall.Id, "mark");
+                        await Open("B.cshtml");
+                        await Open("A.cshtml");
+                        Check(Roots().Marked.SetEquals([generatedCall.Id]) && HasColor(generatedCall.Source!, true)
+                            && !HasColor(mark.Source!, true), "literal JS mark alone survives a file round trip");
+                        Edit(generatedCall.Id, "clear");
+                        await Open("B.cshtml");
+                        await Open("A.cshtml");
+                        Check(Roots().Marked.Count == 0 && !HasColor(generatedCall.Source!, true),
+                            "cleared literal JS mark stays cleared");
+                    }
                     Edit(condition.Id, "mark");
                     Edit(mark.Id, "mark");
+                    foreach (var candidate in authoredJs) Edit(candidate.Id, "mark");
                     Edit(other.Id, "mark");
                 }
                 var expected = !unresolvedHeld;
-                string[] expectedMarks = unresolvedSave ? [condition.Id, mark.Id, other.Id]
-                    : !expected ? [] : opaqueMixed ? [condition.Id] : [condition.Id, mark.Id];
+                var expectedJs = expected ? authoredJs.Select(node => node.Id).ToArray() : Array.Empty<string>();
+                string[] expectedMarks = unresolvedSave ? [condition.Id, mark.Id, other.Id, .. expectedJs]
+                    : !expected ? [] : opaqueMixed ? [condition.Id, .. expectedJs] : [condition.Id, mark.Id, .. expectedJs];
                 Check(Roots().Marked.SetEquals(expectedMarks) && Roots().GrayRoots.Count == 0,
                     "only the authored condition and Raw site recover; no browser call or gray is replayed");
                 var expectOutputMark = expected && (unresolvedSave || !opaqueMixed);
                 await Program.Wait(() => HasColor(mark.Source!, true) == expectOutputMark
-                    && HasColor(condition.Source!, true) == expected && Field<bool>("rendered") && !ReviewUpdating(),
+                    && HasColor(condition.Source!, true) == expected
+                    && authoredJs.All(node => HasColor(node.Source!, true) == expected)
+                    && Field<bool>("rendered") && !ReviewUpdating(),
                     "authored Razor source colors and SVG ready");
                 var browser = Field<WebView2CompositionControl>("Web").CoreWebView2;
                 var query = $$"""
                     (() => {
                         const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
                         return {{JsonSerializer.Serialize(new[] { new { id = mark.Id, expected = expectOutputMark },
-                            new { id = condition.Id, expected } })}}.every(({ id, expected }) => {
+                            new { id = condition.Id, expected } }.Concat(authoredJs.Select(node => new { id = node.Id, expected })))}}.every(({ id, expected }) => {
                             const node = nodes.find(n => n.dataset.flowId === id);
                             return !!node && node.classList.contains('marked') === expected;
                         });

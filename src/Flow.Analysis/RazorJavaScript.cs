@@ -367,7 +367,7 @@ public sealed class RazorJavaScript
         return new RazorJavaScriptProjector(this, entry, token, omitBrowserDetails);
     }
 
-    internal sealed record GeneratedBranch(FlowDiagram? ClientFlow, bool IsUncertain, bool ExactRawValueProjection);
+    internal sealed record GeneratedBranch(FlowDiagram? ClientFlow, bool IsUncertain, bool ExactRawValueProjection, bool IsLiteralSourceProjection);
 
     internal GeneratedBranch? AnalyzeGeneratedBranch(int controlStart, string text, SourceRange source, int maxNodes,
         CancellationToken token, RazorMarkupDocument? dynamicOutput = null, bool unfoldMixedLoop = false,
@@ -468,7 +468,8 @@ public sealed class RazorJavaScript
         if (rawValueCandidate && flow is not null)
             flow = flow with { IsPartial = true };
         return new(flow, nestedSlot is not null || rawValueCandidate || graph.IsPartial || flow is null && !root.Body.All(IsBookkeeping),
-            exactRawProjection);
+            exactRawProjection, dynamicOutput is null && nestedSlot is null && changeHandlers.Count == 0
+                && flow is { IsPartial: false } && continuedCallEnd < 0);
 
         IEnumerable<Expression> CandidateValueSlots(JsProgram program)
         {
@@ -1111,13 +1112,12 @@ public sealed class RazorJavaScript
         bindings.Add(binding);
         if (xhr is not null && target is int handlerId && xhr.RegisterCallback(handlerId))
             callbacksDirty = true;
-        // In window.onload = createHandler(args), createHandler is called now. Its return
-        // value is not the call target. Keep the browser binding unresolved; only the
-        // separate exact authored Razor mark path may ignore this lifecycle warning.
-        var knownLoadInvocation = globalLoad && registration is AssignmentExpression
-            && handler is CallExpression { Optional: false, Callee: Identifier callee }
-            && ResolveFunctionReference(callee, scope) is not null;
-        var environmentNotice = globalLoad && (target is not null || knownLoadInvocation)
+        // A simple assignment to the global window.onload does not establish a browser
+        // callback, even if a call on the right is known. This lifecycle notice can
+        // only be ignored by the exact, source-anchored Razor mark path.
+        var isLoadCallResult = registration is AssignmentExpression
+            && handler is CallExpression { Optional: false, Callee: Identifier };
+        var environmentNotice = globalLoad && (isLoadCallResult || target is not null)
             ? NoticeKind.GlobalLoad : NoticeKind.Event;
         if (target is null) Notice($"L{Range(unit, registration).Line}: {eventName}の関数を一意に特定できません。", environmentNotice);
         if (legacy) Notice($"L{Range(unit, registration).Line}: {eventName}の旧式イベント登録は実行環境やライブラリの対応確認が必要です。", environmentNotice);

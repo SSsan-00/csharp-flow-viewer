@@ -23,6 +23,9 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
     public bool IsTruncated { get; private set; }
     private bool otherIncompleteEvidence;
     private bool sawOpaqueScriptOutput;
+    private bool sawSourceAnchoredClientProjection;
+    private bool outputBudgetExceeded;
+    internal bool HasSourceAnchoredClientProjection => sawSourceAnchoredClientProjection && !IsTruncated && !outputBudgetExceeded;
     internal bool HasOpaqueScriptOutput => sawOpaqueScriptOutput && !IsTruncated;
     public bool IncompleteAnnotationEvidence => otherIncompleteEvidence || RawValueOutputs.Count > 0;
     internal bool CanReplayRawValues => !otherIncompleteEvidence && !IsTruncated && RawValueOutputs.Count > 0;
@@ -277,6 +280,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             if (outputNodes < MaxOutputNodes)
                 return OutputNode(part, continuation, controlStart: prefix ? scriptSlot : null, splitPrefix: prefix);
             skippedOutput |= document.RenderedOutput(part) is not null;
+            outputBudgetExceeded |= skippedOutput;
             otherIncompleteEvidence |= skippedOutput;
             return continuation;
         }
@@ -320,6 +324,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         var authoredRawOutput = scriptOutput && dynamic && !splitPrefix && controlStart.HasValue
             && range.Length <= MaxGeneratedScriptLength && document.IsStandaloneRawOutput(range);
         var exactRawValue = false;
+        var sourceAnchoredClientProjection = false;
         if (scriptOutput && controlStart is int start && outputNodes < MaxOutputNodes
             && (range.Length <= MaxGeneratedScriptLength || dynamic && unfoldMixedLoop)
             && (!dynamic || !splitPrefix && (unfoldMixedLoop || allowConditionalData
@@ -338,6 +343,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                     hasTrailingOutputLineBreak: !splitPrefix
                         && document.HasRenderedLineBreak(range.End, span.End)
                         && document.HasOnlyRenderedLineBreaks(range));
+            outputBudgetExceeded |= branch?.ClientFlow?.Nodes.Count > remaining;
             if (branch is { ExactRawValueProjection: true, ClientFlow: { } raw } && raw.Nodes.Count <= remaining)
             {
                 RawValueOutputs.Add(source);
@@ -349,14 +355,24 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             if (branch?.ClientFlow is { } graph && graph.Nodes.Count <= remaining)
             {
                 authoredRawOutput = false;
-                AddClientAlternative(id, graph, new GeneratedSource(start, source.Offset, source.Length));
+                // The authored literal fragment is an analyzable static candidate.
+                // Neither a dynamic value slot nor a Razor/parser recovery is proof here.
+                sourceAnchoredClientProjection = branch.IsLiteralSourceProjection && !branch.IsUncertain
+                    && graph.Nodes.All(node => node.Kind != NodeKind.Exception && !node.IsDefinitionCandidate
+                        && !node.RequiresRuntimeDispatch && (node.CallTargets?.Count ?? 0) <= 1);
+                sawSourceAnchoredClientProjection |= sourceAnchoredClientProjection;
+                AddClientAlternative(id, graph, new GeneratedSource(start, source.Offset, source.Length),
+                    sourceAnchoredClientProjection);
                 if (!dynamic && !graph.IsPartial) label = "生成JS";
             }
             else if (branch is { ClientFlow: null, IsUncertain: false })
                 label = "生成JS";
         }
         else if (scriptOutput && controlStart.HasValue)
+        {
+            outputBudgetExceeded |= outputNodes >= MaxOutputNodes;
             otherIncompleteEvidence = true;
+        }
         // A branch range may cover several statements or a whole <script> tag.
         // It is not a single markable Raw site, but the enclosing source condition
         // still belongs to this exact diagram. Never certify the emitted JS here.
@@ -369,7 +385,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         if (splitOutput) outputNodes++;
         nodes.Add(new FlowNode(id, NodeKind.Junction, label, source)
         {
-            SyntaxRole = authoredRawOutput && label == "生成JS（未確定）" ? RazorEditEvidence.AuthoredOutputRole : null
+            SyntaxRole = authoredRawOutput && label == "生成JS（未確定）" ? RazorEditEvidence.AuthoredOutputRole : null,
+            IsSourceAnchoredClientProjection = sourceAnchoredClientProjection
         });
         bodies.Add((span, id));
         edges.Add(new FlowEdge(id, next));
@@ -386,13 +403,15 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         return "描画: " + preview;
     }
 
-    private void AddClientAlternative(string id, FlowDiagram graph, GeneratedSource origin)
+    private void AddClientAlternative(string id, FlowDiagram graph, GeneratedSource origin,
+        bool sourceAnchoredClientProjection = false)
     {
         var start = graph.Nodes.Single(node => node.Kind == NodeKind.Start);
         var prefix = id + "_candidate_";
         outputNodes += graph.Nodes.Count;
         foreach (var node in graph.Nodes.Where(node => node != start))
             nodes.Add(node with { Id = prefix + node.Id, GeneratedFrom = origin,
+                IsSourceAnchoredClientProjection = sourceAnchoredClientProjection,
                 Label = node.Kind == NodeKind.End ? "JS断片の終了" : node.Label });
         foreach (var edge in graph.Edges)
             edges.Add(edge.From == start.Id

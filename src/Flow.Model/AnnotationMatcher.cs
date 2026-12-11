@@ -92,14 +92,17 @@ public static partial class AnnotationMatcher
         }
     }
 
-    // The source condition is reviewable without proving what its branch emits.
-    // Never replay a browser candidate, or a mark whose upstream colors reach one.
+    // Immutable source candidates can be reviewed without establishing browser execution.
+    // Do not propagate a restored mark to an uncertified generated/browser predecessor.
     public static bool CanReplayAuthoredRazorMark(PreparedAnnotationDiagram current, string id) =>
         current.Index.ById.TryGetValue(id, out var vertex) && current.Index.Unique(vertex)
         && (IsAuthoredRazorCondition(vertex) || vertex is
-            { Kind: NodeKind.Junction, Anchor: { SyntaxRole: RazorEditEvidence.AuthoredOutputRole, GeneratedFrom: null } })
+            { Kind: NodeKind.Junction, Anchor: { SyntaxRole: RazorEditEvidence.AuthoredOutputRole, GeneratedFrom: null } }
+            || vertex is { Kind: NodeKind.Condition or NodeKind.Call, Anchor.GeneratedFrom: not null }
+                && current.SourceAnchoredClientNodes?.Contains(id) == true)
         && new NodeAnnotations { Marked = [id] }.VisibleMarks(current.Graph)
-            .All(visible => visible == id || CanColorUpstream(current.Index.ById[visible]));
+            .All(visible => visible == id || current.Index.ById.TryGetValue(visible, out var ancestor)
+                && (CanColorUpstream(ancestor) || current.SourceAnchoredClientNodes?.Contains(visible) == true));
 
     private static bool IsAuthoredRazorCondition(AnnotationVertex vertex) =>
         vertex is { Kind: NodeKind.Condition, Anchor: { SyntaxRole: "if", GeneratedFrom: null } };

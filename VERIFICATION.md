@@ -682,3 +682,19 @@ AvalonEdit・実WebView2で確認します。
 Windows CIの `razor-opaque-onload-call-{save,reopen,changed}` は、引数で
 ハンドラーの候補が変わる合成例で、ファイル往復、解除、独立プロセスでの
 復元と入力変更時の保留を実WPF・AvalonEdit・実WebView2で検査します。
+
+### 元のRazor・Raw出力境界・ソースに記述されたJS候補の区別
+
+グローバル `window.onload = foo(引数)` の戻り値が解決不能でも、元のRazor
+ノード、単独の `Html.Raw` 出力箇所、`@:` など元ソースから完全に構文解析できた
+リテラルJSの分岐・呼び出しは、既存の完全一致照合を使って明示マークだけを
+復元します。候補の図はブラウザーの実行を保証せず、イベントの注意は残ります。
+生成JSに証拠のある頂点は解析時に付けた情報を再計算し、保存データからは採用しません。
+マークが遡って証拠のないJS頂点を着色する場合も保留します。
+
+`SameRazorSourceReopensConditionRawSiteAndLiteralJavaScriptWithoutCertifyingBrowserBindings`
+は四つの明示ルートの復元と、非対象ブラウザー処理、候補証拠の喪失、ソース変更、
+外部スクリプトの未取得での保留を照合します。Windows CI の
+`razor-source-provenance-{save,reopen,changed}` は三種類を実WPF・AvalonEdit・
+実WebView2で確認します。業務HTMLをレンダーした観測や StringBuilder などが
+実行時に作る任意のJSの復元は、この検証・変更には含まれません。
