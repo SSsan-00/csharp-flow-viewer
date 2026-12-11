@@ -261,14 +261,31 @@ internal sealed class RazorMarkupDocument
             && expressions[index] == expression && IsRawOutput(expression);
     }
 
-    // The search uses original spans captured by Razor, never a substring match
-    // in JavaScript or markup. A parenthesized transition need not start at '@'.
-    internal bool ContainsRawExpression(TextSpan span)
+    // Only a whole Raw output line qualifies. Raw used as a JS operand or ordinary
+    // text mentioning Html.Raw does not turn the surrounding block into evidence.
+    internal bool ContainsStandaloneRawExpression(TextSpan output, SourceRange script)
     {
+        var start = Math.Max(output.Start, script.Offset);
+        var end = Math.Min(output.End, script.Offset + script.Length);
+        if (start >= end) return false;
+        var span = TextSpan.FromBounds(start, end);
         var index = expressions.BinarySearch(span, ByStart);
         if (index < 0) index = ~index;
         for (; index < expressions.Count && expressions[index].Start < span.End; index++)
-            if (span.Contains(expressions[index]) && IsRawOutput(expressions[index])) return true;
+        {
+            var expression = expressions[index];
+            if (!span.Contains(expression)) continue;
+            var line = source.Lines.GetLineFromPosition(expression.Start);
+            var lineEnd = Math.Min(line.End, script.Offset + script.Length);
+            if (expression.End > lineEnd) continue;
+            var lineStart = Math.Max(line.Start, script.Offset);
+            var prefix = source.ToString(TextSpan.FromBounds(lineStart, expression.Start)).AsSpan().Trim();
+            var suffix = source.ToString(TextSpan.FromBounds(expression.End, lineEnd)).AsSpan().Trim();
+            if (prefix.StartsWith("@:", StringComparison.Ordinal)) prefix = prefix[2..].TrimStart();
+            var exact = prefix.SequenceEqual("@") && (suffix.IsEmpty || suffix.SequenceEqual(";"))
+                || prefix.SequenceEqual("@(") && (suffix.SequenceEqual(")") || suffix.SequenceEqual(");"));
+            if (exact && IsRawOutput(expression)) return true;
+        }
         return false;
     }
 

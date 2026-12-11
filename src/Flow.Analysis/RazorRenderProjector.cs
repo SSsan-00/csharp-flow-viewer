@@ -361,7 +361,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         // It is not a single markable Raw site, but the enclosing source condition
         // still belongs to this exact diagram. Never certify the emitted JS here.
         if (dynamic && !exactRawValue && range.Length <= MaxGeneratedScriptLength
-            && scripts.Any(script => IntersectsRawExpression(range, script.Source)))
+            && scripts.Any(script => document.ContainsStandaloneRawExpression(range, script.Source)))
         {
             sawOpaqueScriptOutput = true;
             otherIncompleteEvidence = true;
@@ -374,13 +374,6 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         bodies.Add((span, id));
         edges.Add(new FlowEdge(id, next));
         return id;
-    }
-
-    private bool IntersectsRawExpression(TextSpan output, SourceRange script)
-    {
-        var start = Math.Max(output.Start, script.Offset);
-        var end = Math.Min(output.End, script.Offset + script.Length);
-        return start < end && document.ContainsRawExpression(TextSpan.FromBounds(start, end));
     }
 
     private string MarkupLabel(TextSpan range, bool dynamic)
