@@ -1449,6 +1449,14 @@ public sealed class ExternalJavaScriptTests
     [DataRow("window.onload += ready;", false)]
     [DataRow("window.onload = ready; receiver.onload = ready;", false)]
     [DataRow("window.onload = ready; window.attachEvent('onLOAD', ready);", true)]
+    [DataRow("function factory() { return ready; } window.onload = factory();", true)]
+    [DataRow("function setup() { ready(); } window.onload = setup();", true)]
+    [DataRow("function factory(flag) { return flag ? ready : other; } window.onload = factory(runtimeFlag);", true)]
+    [DataRow("function factory() { return ready; } const window = receiver; window.onload = factory();", false)]
+    [DataRow("function factory() { return ready; } window.onload += factory();", false)]
+    [DataRow("function factory() { return ready; } window.attachEvent('onload', factory());", false)]
+    [DataRow("function factory() { return ready; } window.onload = factory?.();", false)]
+    [DataRow("function factory() { return ready; } if (runtimeFlag) factory = unknown; window.onload = factory();", false)]
     public async Task GlobalLoadOnlyAllowsExplicitAuthoredRazorMarks(string registration, bool canRestore)
     {
         using var tree = new Files();
@@ -1483,6 +1491,9 @@ public sealed class ExternalJavaScriptTests
             if (registration.Contains("attachEvent", StringComparison.Ordinal))
                 Assert.Contains(notice => notice.Contains("旧式イベント登録", StringComparison.Ordinal), page.Notices);
             Assert.Contains(notice => notice.Contains("イベント対象の要素", StringComparison.Ordinal), page.Notices);
+            if (registration.Contains("window.onload = factory(", StringComparison.Ordinal)
+                || registration.Contains("window.onload = setup(", StringComparison.Ordinal))
+                Assert.Contains(notice => notice.Contains("loadの関数を一意に特定できません", StringComparison.Ordinal), page.Notices);
             Assert.DoesNotContain(node => node.Label.Contains("LOAD", StringComparison.OrdinalIgnoreCase), graph.Nodes);
             var state = new AnnotationScope(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path,
                 "Razor", "Debug", "net9.0", "", page.AnnotationInput.Dependencies!, page.AnnotationInput.InputHash, false);

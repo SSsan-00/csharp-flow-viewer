@@ -137,7 +137,7 @@ public sealed class RazorSourceFile
         && scriptNotices.Count == 0 && !hasBaseHref;
     internal bool HasOnlyRawCandidateProjectionNotices => HasCompleteRazorMarkupAndScripts && javaScript.HasOnlyProjectionNotices;
     internal bool HasOnlyAuthoredOutputProjectionNotices => HasCompleteRazorMarkupAndScripts
-        && javaScript.HasOnlyProjectionAndLegacyLoadNotices;
+        && javaScript.HasOnlyProjectionAndGlobalLoadNotices;
 
     // The page-wide graph is a static overview by design. Only accept that kind of partial
     // graph, not a parser failure, truncated graph, or uncertain request/binding.
