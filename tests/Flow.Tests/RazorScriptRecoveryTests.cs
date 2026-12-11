@@ -101,6 +101,21 @@ public sealed class RazorScriptRecoveryTests
         Assert.Contains(notice => notice.Contains("JavaScript構文エラー", StringComparison.Ordinal), page.Notices);
     }
 
+    [TestMethod]
+    [DataRow("<script>const item = ;</script>", "JavaScript構文エラー")]
+    [DataRow("<script type=\"module\">import '/fixture-private-name.js';</script>",
+        "静的importの参照先を解決できない")]
+    [DataRow("<script>eval(runtimeInput);</script>", "evalによる名前の変更を解決できない")]
+    [DataRow("<script>const item = ;</script><script type=\"module\">import '/fixture-private-name.js';</script>",
+        "JavaScript構文エラー、静的importの参照先を解決できない")]
+    public void AnnotationHoldIdentifiesTheJavaScriptBlockerWithoutExposingSource(string source, string reason)
+    {
+        var page = new RazorSourceFile(source, Path.GetFullPath("Index.cshtml"));
+        var graph = page.Analyze(-1);
+        Assert.AreEqual($"JavaScriptを照合できません（{reason}）。", page.ExactLocalAnnotationHoldDetail(graph));
+        Assert.IsNull(page.ExactLocalAnnotationReason(-1, graph), "more detail must not grant restoration");
+    }
+
     private static RazorSourceFile Page(string script) => new($$"""
         <select onchange="reload();"></select>
         <script language="javascript">

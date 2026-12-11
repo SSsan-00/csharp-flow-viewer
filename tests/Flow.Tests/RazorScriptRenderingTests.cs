@@ -698,6 +698,8 @@ public sealed class RazorScriptRenderingTests
         Condition(graph, "Model.Enabled");
         Assert.DoesNotContain(node => node.Kind == NodeKind.Transfer && !IsRender(node.Id), graph.Nodes);
         Assert.Contains(notice => notice.Contains("独立したJavaScript文として確定できません", StringComparison.Ordinal), graph.Notices);
+        Assert.AreEqual("JavaScriptを照合できません（Razorが生成するJavaScriptの文の境界を確定できない）。",
+            page.ExactLocalAnnotationHoldDetail(graph));
     }
 
     [TestMethod]

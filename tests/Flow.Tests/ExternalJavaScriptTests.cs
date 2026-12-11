@@ -1429,6 +1429,62 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
+    [DataRow("window.attachEvent('onLOAD', ready);", true)]
+    [DataRow("document.attachEvent('onload', ready);", true)]
+    [DataRow("window.attachEvent('onLOAD', notDeclared);", false)]
+    [DataRow("window.attachEvent('onclick', ready);", false)]
+    [DataRow("window.attachEvent(eventName, ready);", false)]
+    [DataRow("receiver.attachEvent('onLOAD', ready);", false)]
+    [DataRow("const window = receiver; window.attachEvent('onLOAD', ready);", false)]
+    [DataRow("window.attachEvent('onLOAD', ready); receiver.attachEvent('onLOAD', ready);", false)]
+    [DataRow("window.attachEvent('onLOAD', ready); eval(other);", false)]
+    [DataRow("window.attachEvent('onLOAD', ready);</script><script type=\"module\">import './missing.js';", false)]
+    public async Task LegacyLoadOnlyAllowsExplicitAuthoredRazorMarks(string registration, bool canRestore)
+    {
+        using var tree = new Files();
+        var path = tree.Add("Pages/Index.cshtml", $$"""
+            @page
+            @model Fixture.UnavailableModel
+            <script>
+            function ready() {}
+            {{registration}}
+            </script>
+            <script>
+            function review() {
+            @if (Model.Enabled) {
+            @:@(Html.Raw(Model.BuildScript(Model.Status)));
+            @:afterRender();
+            }
+            browserWork();
+            }
+            </script>
+            """);
+        using var session = tree.Open(path);
+        var page = await ReadPage(session);
+        foreach (var entry in page.Entries.Where(e => e.Name is "ページ全体" or "review"))
+        {
+            var graph = page.Analyze(entry.Id);
+            var authored = Assert.ContainsSingle(graph.Nodes.Where(n => n.Kind == NodeKind.Condition
+                && n.SyntaxRole == "if" && n.GeneratedFrom is null && n.Label == "Model.Enabled"));
+            Assert.AreEqual(canRestore ? RazorEditEvidence.AuthoredOutputReason : null,
+                page.ExactLocalAnnotationReason(entry.Id, graph));
+            Assert.IsFalse(page.AnnotationInput!.Complete, "uncertain browser lifecycles are not full dependency evidence");
+            if (!canRestore) continue;
+            Assert.Contains(notice => notice.Contains("旧式イベント登録", StringComparison.Ordinal), page.Notices);
+            Assert.Contains(notice => notice.Contains("イベント対象の要素", StringComparison.Ordinal), page.Notices);
+            Assert.DoesNotContain(node => node.Label.Contains("LOAD", StringComparison.OrdinalIgnoreCase), graph.Nodes);
+            var state = new AnnotationScope(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path,
+                "Razor", "Debug", "net9.0", "", page.AnnotationInput.Dependencies!, page.AnnotationInput.InputHash, false);
+            var owner = new AnnotationOwner(entry.Signature, entry.Source.Offset, entry.Source.Length, page.AnnotationRole(entry.Id));
+            var prepared = AnnotationMatcher.Prepare(state, owner, AnnotationMatcher.Projection,
+                AnnotationMatcher.InputHash("layout"), page.Text, graph);
+            Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorMark(prepared, authored.Id));
+            foreach (var node in graph.Nodes.Where(node => node.Label is "browserWork()" or "生成JS（未確定）"))
+                Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorMark(prepared, node.Id));
+        }
+    }
+
+    [TestMethod]
     public async Task RawOutputSpellingsIncludeTheAuthoredConditionWrappingAScriptTag()
     {
         using var tree = new Files();
