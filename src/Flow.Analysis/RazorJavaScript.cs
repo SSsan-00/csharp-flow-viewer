@@ -36,8 +36,29 @@ public sealed class RazorJavaScript
     private readonly List<MethodEntry> entries = [];
     private readonly Dictionary<int, Scope?> generatedStatementScopes = [];
     private readonly List<string> notices = [];
-    private readonly HashSet<string> projectionNotices = [];
-    internal bool HasOnlyProjectionNotices => notices.All(projectionNotices.Contains);
+    private enum NoticeKind { Projection, Syntax, RazorBoundary, Import, AnalysisLimit, DynamicScope, Event, LegacyGlobalLoad, Request, Other }
+    private readonly Dictionary<string, NoticeKind> noticeKinds = [];
+    internal bool HasOnlyProjectionNotices => notices.All(notice => noticeKinds[notice] == NoticeKind.Projection);
+    internal bool HasOnlyProjectionAndLegacyLoadNotices => notices.All(notice =>
+        noticeKinds[notice] is NoticeKind.Projection or NoticeKind.LegacyGlobalLoad);
+
+    internal string AnnotationHoldDetail()
+    {
+        // Use only fixed labels: normal diagnostics may include local paths or identifiers.
+        var reasons = notices.Select(notice => noticeKinds[notice] switch
+        {
+            NoticeKind.Syntax => "JavaScript構文エラー",
+            NoticeKind.RazorBoundary => "Razorが生成するJavaScriptの文の境界を確定できない",
+            NoticeKind.Import => "静的importの参照先を解決できない",
+            NoticeKind.AnalysisLimit => "JavaScriptの解析上限に達した",
+            NoticeKind.DynamicScope => "evalによる名前の変更を解決できない",
+            NoticeKind.Event or NoticeKind.LegacyGlobalLoad => "JavaScriptのイベント登録を確定できない",
+            NoticeKind.Request => "JavaScriptのHTTP送信を確定できない",
+            NoticeKind.Projection => null,
+            _ => "その他のJavaScript解析の未確認箇所"
+        }).OfType<string>().Distinct(StringComparer.Ordinal);
+        return $"JavaScriptを照合できません（{string.Join("、", reasons)}）。";
+    }
     private readonly List<RazorJavaScriptBinding> bindings = [];
     private readonly List<RazorJavaScriptRequest> requests = [];
     private readonly Dictionary<int, EntryData> data = [];
@@ -214,7 +235,7 @@ public sealed class RazorJavaScript
             var target = dependency?.Source.FilePath is { } importedPath
                 ? moduleExports.GetValueOrDefault(importedPath) : null;
             if (target is null)
-                Notice($"L{Range(unit, import).Line}: 静的インポートをローカルのJavaScriptへ解決できません: {import.Source.Value}");
+                Notice($"L{Range(unit, import).Line}: 静的インポートをローカルのJavaScriptへ解決できません: {import.Source.Value}", NoticeKind.Import);
             foreach (var specifier in import.Specifiers)
             {
                 var name = specifier.Local.Name;
@@ -685,7 +706,7 @@ public sealed class RazorJavaScript
     {
         if (fragment.ContainsRazorCode)
         {
-            Notice($"L{fragment.Source.Line}: Razorを含むJavaScriptは生成結果と動的な値を確定できません。抽出した処理は候補です。", projectionOnly: true);
+            Notice($"L{fragment.Source.Line}: Razorを含むJavaScriptは生成結果と動的な値を確定できません。抽出した処理は候補です。", NoticeKind.Projection);
         }
         try
         {
@@ -702,7 +723,7 @@ public sealed class RazorJavaScript
             }
             catch (ParseErrorException error)
             {
-                Notice($"L{fragment.Source.Line + Math.Max(0, error.LineNumber - 1)}: JavaScript構文エラー ({error.Error.Code})。");
+                Notice($"L{fragment.Source.Line + Math.Max(0, error.LineNumber - 1)}: JavaScript構文エラー ({error.Error.Code})。", NoticeKind.Syntax);
                 if (inline || fragment.IsModule) return null;
                 if (renderingSlots is { Count: > 0 } generatedSlots)
                 {
@@ -715,7 +736,7 @@ public sealed class RazorJavaScript
                 recovery = JavaScriptRecovery.TryParse(fragment.Text, error.Error, token);
                 if (recovery is null) return null;
                 root = recovery.Program;
-                Notice($"L{fragment.Source.Line}: 構文エラー箇所を補って静的な定義と呼び出しのみを解析しました。");
+                Notice($"L{fragment.Source.Line}: 構文エラー箇所を補って静的な定義と呼び出しのみを解析しました。", NoticeKind.Syntax);
             }
             if (renderingSlots is { Count: > 0 } slots)
             {
@@ -732,7 +753,7 @@ public sealed class RazorJavaScript
                     }
                     else
                     {
-                        Notice($"L{fragment.Source.Line}: Razor生成部分の境界を独立したJavaScript文として確定できません。");
+                        Notice($"L{fragment.Source.Line}: Razor生成部分の境界を独立したJavaScript文として確定できません。", NoticeKind.RazorBoundary);
                         if (canOfferLocalDefinition) IndexDefinitionCandidates(root, slots, statementSlots);
                         return null;
                     }
@@ -770,7 +791,7 @@ public sealed class RazorJavaScript
         }
         catch (InsufficientExecutionStackException)
         {
-            Notice($"L{fragment.Source.Line}: JavaScriptの入れ子が深いため解析できません。");
+            Notice($"L{fragment.Source.Line}: JavaScriptの入れ子が深いため解析できません。", NoticeKind.AnalysisLimit);
             return null;
         }
     }
@@ -844,7 +865,7 @@ public sealed class RazorJavaScript
         bool canTrackGeneratedScope = true)
     {
         token.ThrowIfCancellationRequested();
-        if (depth > 128) { Notice("JavaScriptの入れ子が深いため、一部の宣言とイベントを省略しました。"); return; }
+        if (depth > 128) { Notice("JavaScriptの入れ子が深いため、一部の宣言とイベントを省略しました。", NoticeKind.AnalysisLimit); return; }
         scopes[node] = scope;
         owners[node] = scope.OwnerEntryId;
         if (RazorBrowserCalls.StandaloneFocus(node) is { } focus) standaloneFocus.Add(focus);
@@ -978,7 +999,7 @@ public sealed class RazorJavaScript
         {
             scope.Dynamic = true;
             globals.Dynamic = true;
-            Notice($"L{Range(unit, node).Line}: evalによる名前の変更は解決できません。");
+            Notice($"L{Range(unit, node).Line}: evalによる名前の変更は解決できません。", NoticeKind.DynamicScope);
         }
     }
 
@@ -1034,11 +1055,17 @@ public sealed class RazorJavaScript
             if (eventName is null)
             {
                 HasUnresolvedRegistration = true;
-                Notice($"L{Range(unit, call).Line}: 動的なイベント名は解決できません。");
+                Notice($"L{Range(unit, call).Line}: 動的なイベント名は解決できません。", NoticeKind.Event);
                 return;
             }
-            if (method == "attachEvent" && eventName.StartsWith("on", StringComparison.Ordinal)) eventName = eventName[2..];
-            AddBinding(selector, eventName, args[1], call, unit, scope, conditional: nested, legacy: method == "attachEvent",
+            var legacy = method == "attachEvent";
+            if (legacy && eventName.StartsWith("on", StringComparison.Ordinal)) eventName = eventName[2..];
+            // The page overview hides lifecycle registrations. A known global LOAD handler
+            // may be irrelevant to an authored Razor mark, but never proves browser execution.
+            var globalLoad = legacy && eventName.Equals("load", StringComparison.OrdinalIgnoreCase)
+                && (member.Object is Identifier { Name: "window" } && !scope.IsDeclared("window")
+                    || IsDocument(member.Object, scope));
+            AddBinding(selector, eventName, args[1], call, unit, scope, conditional: nested, legacy: legacy, globalLoad: globalLoad,
                 xhr: member.Object is Identifier client ? scope.FindXhr(client.Name) : null);
             return;
         }
@@ -1074,7 +1101,7 @@ public sealed class RazorJavaScript
     }
 
     private void AddBinding(string selector, string eventName, Expression handler, Node registration,
-        ScriptUnit unit, Scope scope, bool delegated = false, bool conditional = false, bool legacy = false, XhrState? xhr = null)
+        ScriptUnit unit, Scope scope, bool delegated = false, bool conditional = false, bool legacy = false, XhrState? xhr = null, bool globalLoad = false)
     {
         var target = functions.TryGetValue(handler, out var function) ? function.Entry.Id
             : ResolveFunctionReference(handler, scope);
@@ -1083,9 +1110,10 @@ public sealed class RazorJavaScript
         bindings.Add(binding);
         if (xhr is not null && target is int handlerId && xhr.RegisterCallback(handlerId))
             callbacksDirty = true;
-        if (target is null) Notice($"L{Range(unit, registration).Line}: {eventName}の関数を一意に特定できません。");
-        if (legacy) Notice($"L{Range(unit, registration).Line}: {eventName}の旧式イベント登録は実行環境やライブラリの対応確認が必要です。");
-        if (selector == "動的な要素") Notice($"L{Range(unit, registration).Line}: イベント対象の要素を静的に特定できません。");
+        if (target is null) Notice($"L{Range(unit, registration).Line}: {eventName}の関数を一意に特定できません。", NoticeKind.Event);
+        var environmentNotice = globalLoad && target is not null ? NoticeKind.LegacyGlobalLoad : NoticeKind.Event;
+        if (legacy) Notice($"L{Range(unit, registration).Line}: {eventName}の旧式イベント登録は実行環境やライブラリの対応確認が必要です。", environmentNotice);
+        if (selector == "動的な要素") Notice($"L{Range(unit, registration).Line}: イベント対象の要素を静的に特定できません。", environmentNotice);
     }
 
     private void FindRequest(CallExpression call, ScriptUnit unit, Scope scope)
@@ -1106,7 +1134,7 @@ public sealed class RazorJavaScript
             if (call.Arguments.Count > 2 && call.Arguments[2] is not BooleanLiteral)
             {
                 usage.AsyncKnown = false;
-                Notice($"L{Range(unit, call).Line}: XMLHttpRequestの非同期指定が動的です。");
+                Notice($"L{Range(unit, call).Line}: XMLHttpRequestの非同期指定が動的です。", NoticeKind.Request);
             }
         }
         else if (method == "send")
@@ -1122,8 +1150,8 @@ public sealed class RazorJavaScript
             requests.Add(request);
             requestClients.Add(xhr);
             callbacksDirty = true;
-            if (!resolved) Notice($"L{request.Source.Line}: XMLHttpRequestのメソッドまたはURLを確定できません。");
-            if (xhr.Legacy) Notice($"L{request.Source.Line}: ActiveXObjectを使うHTTP送信は旧IE向けの候補です。");
+            if (!resolved) Notice($"L{request.Source.Line}: XMLHttpRequestのメソッドまたはURLを確定できません。", NoticeKind.Request);
+            if (xhr.Legacy) Notice($"L{request.Source.Line}: ActiveXObjectを使うHTTP送信は旧IE向けの候補です。", NoticeKind.Request);
         }
     }
 
@@ -1313,10 +1341,13 @@ public sealed class RazorJavaScript
         CompleteCallbacks();
         return requests[index];
     }
-    internal void Notice(string message, bool projectionOnly = false)
+    private void Notice(string message, NoticeKind kind)
     {
         var notice = "解析は部分的 · " + message;
-        if (projectionOnly) projectionNotices.Add(notice);
+        // The same text may come from two registrations on one source line.
+        // A notice is eligible only if all occurrences have the same classification.
+        if (!noticeKinds.TryAdd(notice, kind) && noticeKinds[notice] != kind)
+            noticeKinds[notice] = NoticeKind.Other;
         if (!notices.Contains(notice)) notices.Add(notice);
     }
 

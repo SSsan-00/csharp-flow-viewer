@@ -39,6 +39,7 @@ internal static class PageModelResolver
         }
 
         var canIsolateRawProjection = notices.Count == 0 && page.HasOnlyRawCandidateProjectionNotices;
+        var canIsolateAuthoredOutput = notices.Count == 0 && page.HasOnlyAuthoredOutputProjectionNotices;
         var canIsolateModelFailure = notices.Count == 0 && page.Notices.Count == 0;
         var model = ResolveModel(compilation, page, file, notices, token, out var declaredTypeNotFound);
         var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
@@ -52,8 +53,10 @@ internal static class PageModelResolver
         // A directive could not be resolved is not the same as no directive was supplied.
         page.VerifiedModelAbsence = page.MissingPageModelOnly && page.ModelName is null;
         page.DeclaredModelTypeNotFound = page.MissingPageModelOnly && declaredTypeNotFound;
-        page.HasRawCandidateInputEvidence = canIsolateRawProjection && compilationHash is not null
+        var exactInputs = compilationHash is not null
             && (notices.Count == 0 || model is null && notices.Count == 1 && (declaredTypeNotFound || page.ModelName is null));
+        page.HasRawCandidateInputEvidence = canIsolateRawProjection && exactInputs;
+        page.HasAuthoredOutputInputEvidence = canIsolateAuthoredOutput && exactInputs;
         return page;
 
         void CaptureInput(string? compilationHash)

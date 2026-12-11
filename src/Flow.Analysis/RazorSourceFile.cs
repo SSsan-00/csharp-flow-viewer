@@ -131,9 +131,13 @@ public sealed class RazorSourceFile
     internal bool VerifiedModelAbsence { get; set; }
     internal bool DeclaredModelTypeNotFound { get; set; }
     internal bool HasRawCandidateInputEvidence { get; set; }
+    internal bool HasAuthoredOutputInputEvidence { get; set; }
     private int rawOverviewEvidence;
-    internal bool HasOnlyRawCandidateProjectionNotices => document.Notices.Count == 0 && markup.Notices.Count == 0
-        && scriptNotices.Count == 0 && !hasBaseHref && javaScript.HasOnlyProjectionNotices;
+    private bool HasCompleteRazorMarkupAndScripts => document.Notices.Count == 0 && markup.Notices.Count == 0
+        && scriptNotices.Count == 0 && !hasBaseHref;
+    internal bool HasOnlyRawCandidateProjectionNotices => HasCompleteRazorMarkupAndScripts && javaScript.HasOnlyProjectionNotices;
+    internal bool HasOnlyAuthoredOutputProjectionNotices => HasCompleteRazorMarkupAndScripts
+        && javaScript.HasOnlyProjectionAndLegacyLoadNotices;
 
     // The page-wide graph is a static overview by design. Only accept that kind of partial
     // graph, not a parser failure, truncated graph, or uncertain request/binding.
@@ -150,7 +154,7 @@ public sealed class RazorSourceFile
         }
         // An explicit mark on the authored output site is not proof of what C# emitted.
         // The matcher only restores that site and never grants proof to generated children.
-        if (graph.IsPartial && graph.IncompleteAnnotationEvidence && HasRawCandidateInputEvidence
+        if (graph.IsPartial && graph.IncompleteAnnotationEvidence && HasAuthoredOutputInputEvidence
             && HasDeterministicBrowserBindings(graph) && !javaScript.HasUnresolvedRegistration
             && (graph.HasOpaqueRazorScriptOutput && graph.Nodes.Any(node => node is
                     { Kind: NodeKind.Condition, SyntaxRole: "if", GeneratedFrom: null })
@@ -188,7 +192,7 @@ public sealed class RazorSourceFile
         if (!HasDeterministicBrowserBindings(graph) || javaScript.HasUnresolvedRegistration)
             return "JavaScriptの呼び出し先またはイベントの結び付けが確定していません。";
         if (!javaScript.HasOnlyProjectionNotices)
-            return "JavaScriptの解析または依存関係に未確認の箇所があります。";
+            return javaScript.AnnotationHoldDetail();
         if (AnnotationInput?.Dependencies is null || !HasRawCandidateInputEvidence && bindingNotices.Count != 0)
             return "Razorのプロジェクト参照またはPageModelの文脈を確認できません。";
         return "この候補図には、入力と同じと照合できる復元対象を特定できません。";
@@ -262,6 +266,7 @@ public sealed class RazorSourceFile
         VerifiedModelAbsence = false;
         DeclaredModelTypeNotFound = false;
         HasRawCandidateInputEvidence = false;
+        HasAuthoredOutputInputEvidence = false;
         Volatile.Write(ref rawOverviewEvidence, 0);
         bindingNotices.Clear();
         if (notices is not null) bindingNotices.AddRange(notices);
