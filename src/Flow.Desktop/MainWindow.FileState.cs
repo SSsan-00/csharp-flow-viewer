@@ -102,8 +102,16 @@ public partial class MainWindow
             marks.Remove(id);
             gray.Remove(id);
             if (current.AnchorFor(id) is null) continue;
-            if (capture.Marked.Contains(id, StringComparer.Ordinal)) marks.Add(id);
-            if (capture.GrayRoots.Contains(id, StringComparer.Ordinal)) gray.Add(id);
+            if (reason == RazorEditEvidence.AuthoredOutputReason)
+            {
+                if (capture.Marked.Contains(id, StringComparer.Ordinal)
+                    && AnnotationMatcher.CanReplayAuthoredRazorOutputMark(current, id)) marks.Add(id);
+            }
+            else
+            {
+                if (capture.Marked.Contains(id, StringComparer.Ordinal)) marks.Add(id);
+                if (capture.GrayRoots.Contains(id, StringComparer.Ordinal)) gray.Add(id);
+            }
         }
         marks.IntersectWith(capture.Marked);
         gray.IntersectWith(capture.GrayRoots);

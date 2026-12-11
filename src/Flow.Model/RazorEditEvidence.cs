@@ -5,6 +5,8 @@ public sealed record RazorEditEvidence(int Version, long SavedRevision, string R
     string Digest, string[] Marked, string[] Gray)
 {
     private const int CurrentVersion = 1;
+    public const string AuthoredOutputReason = "razor-authored-opaque-output-mark-v1";
+    public const string AuthoredOutputRole = "razor-authored-opaque-output";
 
     public static RazorEditEvidence? Capture(string recordId, AnchoredDiagramState saved, long nextRevision,
         string reason, string analyzer, IEnumerable<string> marked, IEnumerable<string> gray)
@@ -23,6 +25,7 @@ public sealed record RazorEditEvidence(int Version, long SavedRevision, string R
     private bool HasRootsIn(AnchoredDiagramState saved) =>
         Marked is not null && Gray is not null && Marked.Length + Gray.Length > 0
         && saved.Marked is not null && saved.GrayRoots is not null
+        && (Reason != AuthoredOutputReason || Gray.Length == 0)
         && Marked.All(id => !string.IsNullOrEmpty(id)) && Gray.All(id => !string.IsNullOrEmpty(id))
         && Marked.Distinct(StringComparer.Ordinal).Count() == Marked.Length
         && Gray.Distinct(StringComparer.Ordinal).Count() == Gray.Length

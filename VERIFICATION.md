@@ -586,3 +586,20 @@ Windows CI の `razor-raw-values-mixed-requests-{save,reopen,changed}` は別プ
 マークとグレー、AvalonEdit・WebView2 の表示、入力変更後の保留を確認する。
 `ignore-related-request` 変異は直接の送信先を含む図を保留する検査に対応する。
 実案件の入力は使用していない。
+
+## 実行時に生成される JS の出力箇所へのマーク
+
+基準 `63b15bf`。合成入力で、引数と条件によって StringBuilder が作る
+JS を `Html.Raw` で挿し込む場合に、生成内容を確定できないことを確認した。
+この変更は、たとえ出力内容を解析できなくても、確実に同じと照合できる
+Razor ソースの出力位置への明示マークだけを復元する。実行時の JS 文・
+呼び出し、同じ図の別ノード、グレーアウトはこの証跡で復元しない。
+実行時の出力を確定済みとは表示せず、候補のノード・辺・集計規則は変えない。
+保存時と復元時の両方で対象と上流の着色範囲を検査し、既存の完全一致、
+保存リビジョン、解除記録、解析入力・依存関係、解析器契約もそのまま照合する。
+
+`OpaqueRawOutputRestoresOnlyTheExplicitSourceMark` は通常移行の拒否、
+別ノードと灰色の不許可、依存変更・未取得での保留を確認する。
+Windows CI の `razor-opaque-output-{save,reopen,changed}` は独立した
+WPF プロセスを使い、AvalonEdit と WebView2 の着色、C# 生成関数変更時の保留を確認する。
+合成データのみ使用。値・条件・外部状態次第で変わる JS の個別ノードは未対応。

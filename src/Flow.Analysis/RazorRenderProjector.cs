@@ -315,6 +315,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         var scriptOutput = scripts.Any(script => script.Source.Offset <= range.Start
             && range.End <= script.Source.Offset + script.Source.Length);
         var label = scriptOutput ? "生成JS（未確定）" : MarkupLabel(range, dynamic);
+        var authoredRawOutput = scriptOutput && dynamic && !splitPrefix && controlStart.HasValue
+            && range.Length <= MaxGeneratedScriptLength && document.IsStandaloneRawOutput(range);
         if (scriptOutput && controlStart is int start && outputNodes < MaxOutputNodes
             && (range.Length <= MaxGeneratedScriptLength || dynamic && unfoldMixedLoop)
             && (!dynamic || !splitPrefix && (unfoldMixedLoop || allowConditionalData
@@ -340,6 +342,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                 otherIncompleteEvidence = true;
             if (branch?.ClientFlow is { } graph && graph.Nodes.Count <= remaining)
             {
+                authoredRawOutput = false;
                 AddClientAlternative(id, graph, new GeneratedSource(start, source.Offset, source.Length));
                 if (!dynamic && !graph.IsPartial) label = "生成JS";
             }
@@ -349,7 +352,10 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         else if (scriptOutput && controlStart.HasValue)
             otherIncompleteEvidence = true;
         if (splitOutput) outputNodes++;
-        nodes.Add(new FlowNode(id, NodeKind.Junction, label, source));
+        nodes.Add(new FlowNode(id, NodeKind.Junction, label, source)
+        {
+            SyntaxRole = authoredRawOutput && label == "生成JS（未確定）" ? RazorEditEvidence.AuthoredOutputRole : null
+        });
         bodies.Add((span, id));
         edges.Add(new FlowEdge(id, next));
         return id;

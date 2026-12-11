@@ -32,10 +32,11 @@ internal static class RazorSwitch
         var rawValues = stage?.StartsWith("razor-raw-values-", StringComparison.Ordinal) == true;
         var mixedValues = stage?.StartsWith("razor-raw-values-mixed-", StringComparison.Ordinal) == true;
         var withRequests = stage?.StartsWith("razor-raw-values-mixed-requests-", StringComparison.Ordinal) == true;
+        var opaqueOutput = stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
         var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
-        var unresolvedSave = stage == "razor-unresolved-model-save" || rawValues && stage!.EndsWith("-save", StringComparison.Ordinal);
-        var unresolvedReopen = stage == "razor-unresolved-model-reopen" || rawValues && stage!.EndsWith("-reopen", StringComparison.Ordinal);
-        var unresolvedHeld = stage == "razor-unresolved-model-changed" || rawValues && stage!.EndsWith("-changed", StringComparison.Ordinal);
+        var unresolvedSave = stage == "razor-unresolved-model-save" || (rawValues || opaqueOutput) && stage!.EndsWith("-save", StringComparison.Ordinal);
+        var unresolvedReopen = stage == "razor-unresolved-model-reopen" || (rawValues || opaqueOutput) && stage!.EndsWith("-reopen", StringComparison.Ordinal);
+        var unresolvedHeld = stage == "razor-unresolved-model-changed" || (rawValues || opaqueOutput) && stage!.EndsWith("-changed", StringComparison.Ordinal);
         var callReturn = stage == "razor-call-return";
         var bench = benchmarkLines != 0;
         var benchHeld = bench && stage!.Contains("-held-", StringComparison.Ordinal);
@@ -69,8 +70,13 @@ internal static class RazorSwitch
                     Path.Combine(output, "profile", "last-project.json"));
                 if (unresolvedHeld)
                 {
-                    var path = Path.Combine(fixture, "A.cshtml");
-                    File.AppendAllText(path, "\n<p>Unchanged offsets; changed input.</p>");
+                    if (opaqueOutput)
+                    {
+                        var generator = Path.Combine(fixture, "A.cshtml.cs");
+                        File.WriteAllText(generator, File.ReadAllText(generator)
+                            .Replace("if (isReady) secondCheck();", "if (!isReady) secondCheck();", StringComparison.Ordinal));
+                    }
+                    else File.AppendAllText(Path.Combine(fixture, "A.cshtml"), "\n<p>Unchanged offsets; changed input.</p>");
                 }
             }
             if (tombstone)
@@ -138,6 +144,33 @@ internal static class RazorSwitch
                 }
                 File.WriteAllText(Path.Combine(fixture, "B.cshtml"), source);
             }
+            if (opaqueOutput)
+            {
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml.cs"), """
+                    using System.Text;
+                    namespace Fixture;
+                    public sealed class DynamicPage : Microsoft.AspNetCore.Mvc.RazorPages.PageModel
+                    {
+                        public string Status { get; } = "initial";
+                        public bool Enabled { get; } = true;
+                        public string BuildScript(string status)
+                        {
+                            var builder = new StringBuilder("firstCheck();");
+                            if (status == "initial")
+                                builder.Append("if (isReady) secondCheck();");
+                            return builder.ToString();
+                        }
+                    }
+                    """);
+                File.WriteAllText(Path.Combine(fixture, "A.cshtml"), source
+                    .Replace("@page", "@page\n@model Fixture.DynamicPage", StringComparison.Ordinal)
+                    .Replace("function review() {", """
+                        function review() {
+                        @if (Model.Enabled) {
+                        @:@Html.Raw(Model.BuildScript(Model.Status))
+                        }
+                        """, StringComparison.Ordinal));
+            }
             if (rawValues && !overview)
             {
                 var file = Path.Combine(fixture, "A.cshtml");
@@ -197,6 +230,40 @@ internal static class RazorSwitch
             var graph = Field<FlowDiagram>("diagram");
             if (rawValues) Check(overview ? Field<MethodEntry>("method").Id == -1 : Field<MethodEntry>("method").Name == "review",
                 "startup reopens the intended Razor function or overview");
+            if (opaqueOutput)
+            {
+                const string role = "razor-authored-opaque-output";
+                Check(Field<MethodEntry>("method").Name == "review", "startup opens the authored function");
+                Check(graph.IncompleteAnnotationEvidence, "StringBuilder JS has no certified client instructions");
+                // SyntaxRole already exists on the historical probe model.
+                var mark = graph.Nodes.Single(node => node.SyntaxRole == role);
+                var other = graph.Nodes.Single(node => node.Label == "firstCheck()");
+                Check(Call("ActiveRazorProofReason") as string == "razor-authored-opaque-output-mark-v1",
+                    "the exact source site can record an explicit mark");
+                if (unresolvedSave) { Edit(mark.Id, "mark"); Edit(other.Id, "mark"); }
+                var expected = !unresolvedHeld;
+                string[] expectedMarks = unresolvedSave ? [mark.Id, other.Id] : expected ? [mark.Id] : [];
+                Check(Roots().Marked.SetEquals(expectedMarks) && Roots().GrayRoots.Count == 0,
+                    "only the authored Raw site is recovered; no other mark or gray is replayed");
+                await Program.Wait(() => HasColor(mark.Source!, true) == expected && Field<bool>("rendered") && !ReviewUpdating(),
+                    "authored Raw source color and SVG ready");
+                var browser = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                var query = $$"""
+                    (() => {
+                        const node = [...document.querySelectorAll('#graph [data-flow-id]')]
+                            .find(n => n.dataset.flowId === {{JsonSerializer.Serialize(mark.Id)}});
+                        return !!node && node.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}};
+                    })()
+                    """;
+                var timeout = DateTime.UtcNow.AddSeconds(15);
+                while (await browser.ExecuteScriptAsync(query).WaitAsync(TimeSpan.FromSeconds(5)) != "true")
+                {
+                    Check(DateTime.UtcNow < timeout, "WebView2 agrees with the exact authored mark");
+                    await Task.Delay(25);
+                }
+                Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                return;
+            }
             Check(callReturn || graph.IsPartial == (overview || rawValues) && graph.IncompleteAnnotationEvidence == rawValues &&
                 graph.Notices.Any(n => n.Contains("@model", StringComparison.Ordinal)), "expected Razor view and PageModel diagnostic");
             var first = graph.Nodes.Single(n => n.Label == (rawValues
