@@ -1301,7 +1301,7 @@ public sealed class ExternalJavaScriptTests
     [DataRow("@{ var builder = new System.Text.StringBuilder(); builder.Append(\"if (enabled) refresh();\"); }",
         "builder.ToString()")]
     [DataRow("", "Model.BuildScript(Model.Status)")]
-    public async Task OpaqueRawOutputRestoresOnlyTheExplicitSourceMark(string serverCode, string expression)
+    public async Task OpaqueRawOutputRestoresOnlyExplicitAuthoredRazorMarks(string serverCode, string expression)
     {
         using var tree = new Files();
         var path = tree.Add("Pages/Index.cshtml", $$"""
@@ -1323,6 +1323,8 @@ public sealed class ExternalJavaScriptTests
         var graph = page.Analyze(entry.Id);
         Assert.IsTrue(graph.IsPartial && graph.IncompleteAnnotationEvidence);
         var output = Assert.ContainsSingle(graph.Nodes.Where(n => n.SyntaxRole == RazorEditEvidence.AuthoredOutputRole));
+        var condition = Assert.ContainsSingle(graph.Nodes.Where(n => n.Kind == NodeKind.Condition
+            && n.SyntaxRole == "if" && n.GeneratedFrom is null && n.Label == "Model.Enabled"));
         var call = Assert.ContainsSingle(graph.Nodes.Where(n => n.Label == "draw()"));
         var reason = page.ExactLocalAnnotationReason(entry.Id, graph);
         Assert.AreEqual(RazorEditEvidence.AuthoredOutputReason, reason);
@@ -1334,8 +1336,8 @@ public sealed class ExternalJavaScriptTests
             AnnotationMatcher.Prepare(context, owner, AnnotationMatcher.Projection,
                 AnnotationMatcher.InputHash("layout"), source.Text, diagram);
         var before = Prepare(page, graph, scope);
-        Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorOutputMark(before, output.Id));
-        Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorOutputMark(before, call.Id));
+        Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorMark(before, output.Id));
+        Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorMark(before, call.Id));
         var saved = AnnotationMatcher.Capture(before, new() { Marked = [output.Id, call.Id] }, null, null);
         // Even a well-formed receipt with an unrelated root cannot apply that root.
         var proof = RazorEditEvidence.Capture("record", saved, 1, reason!, "test", [output.Id, call.Id], [])!;
@@ -1348,6 +1350,17 @@ public sealed class ExternalJavaScriptTests
             scope with { Dependencies = AnnotationMatcher.InputHash("changed dependency") });
         Assert.IsEmpty(AnnotationMatcher.RestorePersistedLocalRazor(saved, changed, proof,
             "record", 1, reason!, "test").Roots.Marked);
+        // The authored C# condition is reviewable independently of the emitted JS.
+        // Restoring it must not restore a browser call or mark the output below it.
+        var conditionOnly = AnnotationMatcher.Capture(before, new() { Marked = [condition.Id, call.Id] }, null, null);
+        var explicitCondition = RazorEditEvidence.Capture("condition", conditionOnly, 1, reason!, "test",
+            [condition.Id, call.Id], [])!;
+        var restoredCondition = AnnotationMatcher.RestorePersistedLocalRazor(conditionOnly, after,
+            explicitCondition, "condition", 1, reason!, "test");
+        CollectionAssert.AreEquivalent(new[] { condition.Id }, restoredCondition.Roots.Marked.ToArray());
+        Assert.IsFalse(restoredCondition.Roots.VisibleMarks(reopened.Analyze(entry.Id)).Contains(output.Id));
+        Assert.IsEmpty(AnnotationMatcher.RestorePersistedLocalRazor(conditionOnly, changed,
+            explicitCondition, "condition", 1, reason!, "test").Roots.Marked);
         var withGray = AnnotationMatcher.Capture(before, new() { GrayRoots = [output.Id] }, null, null);
         Assert.IsNull(RazorEditEvidence.Capture("record", withGray, 1, reason!, "test", [], [output.Id]));
         await File.AppendAllTextAsync(path, "\n<script src=\"/missing.js\"></script>");

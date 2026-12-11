@@ -105,7 +105,7 @@ public partial class MainWindow
             if (reason == RazorEditEvidence.AuthoredOutputReason)
             {
                 if (capture.Marked.Contains(id, StringComparer.Ordinal)
-                    && AnnotationMatcher.CanReplayAuthoredRazorOutputMark(current, id)) marks.Add(id);
+                    && AnnotationMatcher.CanReplayAuthoredRazorMark(current, id)) marks.Add(id);
             }
             else
             {

@@ -237,28 +237,51 @@ internal static class RazorSwitch
                 Check(graph.IncompleteAnnotationEvidence, "StringBuilder JS has no certified client instructions");
                 // SyntaxRole already exists on the historical probe model.
                 var mark = graph.Nodes.Single(node => node.SyntaxRole == role);
+                var condition = graph.Nodes.Single(node => node.Kind == NodeKind.Condition
+                    && node.SyntaxRole == "if" && node.GeneratedFrom is null && node.Label == "Model.Enabled");
                 var other = graph.Nodes.Single(node => node.Label == "firstCheck()");
                 Check(Call("ActiveRazorProofReason") as string == "razor-authored-opaque-output-mark-v1",
                     "the exact source site can record an explicit mark");
-                if (unresolvedSave) { Edit(mark.Id, "mark"); Edit(other.Id, "mark"); }
+                if (unresolvedSave)
+                {
+                    Edit(condition.Id, "mark");
+                    await Open("B.cshtml");
+                    Check(Roots().Marked.Count == 0 && Paint().Length == 0, "Razor B never receives A's mark");
+                    await Open("A.cshtml");
+                    Check(Roots().Marked.SetEquals([condition.Id]) && HasColor(condition.Source!, true)
+                        && !HasColor(mark.Source!, true),
+                        "authored Razor condition alone survives A→B→A without marking generated output");
+                    Edit(condition.Id, "clear");
+                    await Open("B.cshtml");
+                    await Open("A.cshtml");
+                    Check(Roots().Marked.Count == 0 && !HasColor(condition.Source!, true),
+                        "a cleared Razor condition stays cleared after another file round trip");
+                    Edit(condition.Id, "mark");
+                    Edit(mark.Id, "mark");
+                    Edit(other.Id, "mark");
+                }
                 var expected = !unresolvedHeld;
-                string[] expectedMarks = unresolvedSave ? [mark.Id, other.Id] : expected ? [mark.Id] : [];
+                string[] expectedMarks = unresolvedSave ? [condition.Id, mark.Id, other.Id]
+                    : expected ? [condition.Id, mark.Id] : [];
                 Check(Roots().Marked.SetEquals(expectedMarks) && Roots().GrayRoots.Count == 0,
-                    "only the authored Raw site is recovered; no other mark or gray is replayed");
-                await Program.Wait(() => HasColor(mark.Source!, true) == expected && Field<bool>("rendered") && !ReviewUpdating(),
-                    "authored Raw source color and SVG ready");
+                    "only the authored condition and Raw site recover; no browser call or gray is replayed");
+                await Program.Wait(() => HasColor(mark.Source!, true) == expected
+                    && HasColor(condition.Source!, true) == expected && Field<bool>("rendered") && !ReviewUpdating(),
+                    "authored Razor source colors and SVG ready");
                 var browser = Field<WebView2CompositionControl>("Web").CoreWebView2;
                 var query = $$"""
                     (() => {
-                        const node = [...document.querySelectorAll('#graph [data-flow-id]')]
-                            .find(n => n.dataset.flowId === {{JsonSerializer.Serialize(mark.Id)}});
-                        return !!node && node.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}};
+                        const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
+                        return {{JsonSerializer.Serialize(new[] { mark.Id, condition.Id })}}.every(id => {
+                            const node = nodes.find(n => n.dataset.flowId === id);
+                            return !!node && node.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}};
+                        });
                     })()
                     """;
                 var timeout = DateTime.UtcNow.AddSeconds(15);
                 while (await browser.ExecuteScriptAsync(query).WaitAsync(TimeSpan.FromSeconds(5)) != "true")
                 {
-                    Check(DateTime.UtcNow < timeout, "WebView2 agrees with the exact authored mark");
+                    Check(DateTime.UtcNow < timeout, "WebView2 agrees with the exact authored marks");
                     await Task.Delay(25);
                 }
                 Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
