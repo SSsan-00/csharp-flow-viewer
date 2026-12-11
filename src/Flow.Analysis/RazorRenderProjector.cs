@@ -22,6 +22,8 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
 
     public bool IsTruncated { get; private set; }
     private bool otherIncompleteEvidence;
+    private bool sawOpaqueScriptOutput;
+    internal bool HasOpaqueScriptOutput => sawOpaqueScriptOutput && !IsTruncated;
     public bool IncompleteAnnotationEvidence => otherIncompleteEvidence || RawValueOutputs.Count > 0;
     internal bool CanReplayRawValues => !otherIncompleteEvidence && !IsTruncated && RawValueOutputs.Count > 0;
     internal List<SourceRange> RawValueOutputs { get; } = [];
@@ -317,6 +319,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         var label = scriptOutput ? "生成JS（未確定）" : MarkupLabel(range, dynamic);
         var authoredRawOutput = scriptOutput && dynamic && !splitPrefix && controlStart.HasValue
             && range.Length <= MaxGeneratedScriptLength && document.IsStandaloneRawOutput(range);
+        var exactRawValue = false;
         if (scriptOutput && controlStart is int start && outputNodes < MaxOutputNodes
             && (range.Length <= MaxGeneratedScriptLength || dynamic && unfoldMixedLoop)
             && (!dynamic || !splitPrefix && (unfoldMixedLoop || allowConditionalData
@@ -336,7 +339,10 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
                         && document.HasRenderedLineBreak(range.End, span.End)
                         && document.HasOnlyRenderedLineBreaks(range));
             if (branch is { ExactRawValueProjection: true, ClientFlow: { } raw } && raw.Nodes.Count <= remaining)
+            {
                 RawValueOutputs.Add(source);
+                exactRawValue = true;
+            }
             else if (branch is null || branch.IsUncertain || branch.ClientFlow is { IsPartial: true }
                 || branch.ClientFlow?.Nodes.Count > remaining)
                 otherIncompleteEvidence = true;
@@ -351,6 +357,15 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         }
         else if (scriptOutput && controlStart.HasValue)
             otherIncompleteEvidence = true;
+        // A branch range may cover several statements or a whole <script> tag.
+        // It is not a single markable Raw site, but the enclosing source condition
+        // still belongs to this exact diagram. Never certify the emitted JS here.
+        if (dynamic && !exactRawValue && range.Length <= MaxGeneratedScriptLength
+            && scripts.Any(script => document.ContainsStandaloneRawExpression(range, script.Source)))
+        {
+            sawOpaqueScriptOutput = true;
+            otherIncompleteEvidence = true;
+        }
         if (splitOutput) outputNodes++;
         nodes.Add(new FlowNode(id, NodeKind.Junction, label, source)
         {

@@ -1370,6 +1370,88 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
+    [DataRow("@:@(Html.Raw(Model.BuildScript(Model.Status)))")]
+    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status));")]
+    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status))\n@:@Html.Raw(Model.BuildScript(Model.Other))")]
+    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status))\n@:afterRender();")]
+    public async Task RawOutputSpellingsAndMixedStatementsKeepTheAuthoredRazorCondition(string output)
+    {
+        using var tree = new Files();
+        var path = tree.Add("Pages/Index.cshtml", $$"""
+            @page
+            @model Fixture.UnavailableModel
+            <script>
+            function review() {
+            @if (Model.Enabled) {
+            {{output}}
+            }
+            }
+            </script>
+            """);
+        using var session = tree.Open(path);
+        var page = await ReadPage(session);
+        var entry = page.Entries.Single(e => e.Name == "review");
+        var graph = page.Analyze(entry.Id);
+        Assert.IsTrue(graph.IsPartial && graph.IncompleteAnnotationEvidence);
+        var authored = Assert.ContainsSingle(graph.Nodes.Where(n => n.Kind == NodeKind.Condition
+            && n.SyntaxRole == "if" && n.GeneratedFrom is null && n.Label == "Model.Enabled"));
+        Assert.AreEqual(RazorEditEvidence.AuthoredOutputReason, page.ExactLocalAnnotationReason(entry.Id, graph),
+            string.Join(" / ", graph.Nodes.Select(n => $"{n.Label}:{n.SyntaxRole}:{n.Source?.Length}")));
+        var input = page.AnnotationInput!;
+        var scope = new AnnotationScope(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path,
+            "Razor", "Debug", "net9.0", "", input.Dependencies!, input.InputHash, false);
+        var owner = new AnnotationOwner(entry.Signature, entry.Source.Offset, entry.Source.Length, "script");
+        var current = AnnotationMatcher.Prepare(scope, owner, AnnotationMatcher.Projection,
+            AnnotationMatcher.InputHash("layout"), page.Text, graph);
+        Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorMark(current, authored.Id));
+        var opaque = Assert.ContainsSingle(graph.Nodes.Where(n => n.Label == "生成JS（未確定）"));
+        Assert.IsNull(opaque.SyntaxRole, "a mixed or unrecognized output span is not a standalone mark target");
+        var stored = AnnotationMatcher.Capture(current, new() { Marked = [authored.Id, opaque.Id] }, null, null);
+        var evidence = RazorEditEvidence.Capture("condition", stored, 1, RazorEditEvidence.AuthoredOutputReason,
+            "test", [authored.Id, opaque.Id], [])!;
+        var opened = await ReadPage(session);
+        var reopened = AnnotationMatcher.Prepare(scope with
+        {
+            InputHash = opened.AnnotationInput!.InputHash,
+            Dependencies = opened.AnnotationInput.Dependencies!
+        }, owner, AnnotationMatcher.Projection, current.LayoutHash, opened.Text, opened.Analyze(entry.Id));
+        var replay = AnnotationMatcher.RestorePersistedLocalRazor(stored, reopened, evidence, "condition", 1,
+            RazorEditEvidence.AuthoredOutputReason, "test");
+        CollectionAssert.AreEquivalent(new[] { authored.Id }, replay.Roots.Marked.ToArray());
+        Assert.IsFalse(replay.Roots.VisibleMarks(graph).Contains(opaque.Id),
+            "the unknown output must not be marked by reviewing the authored condition");
+
+        await File.AppendAllTextAsync(path, "\n<script src=\"/missing.js\"></script>");
+        var missing = await ReadPage(session);
+        var held = missing.Analyze(entry.Id);
+        Assert.IsNull(missing.ExactLocalAnnotationReason(entry.Id, held));
+        Assert.AreEqual("外部スクリプトの参照先または取得結果を確認できません。", missing.ExactLocalAnnotationHoldDetail(held));
+    }
+
+    [TestMethod]
+    public async Task RawOutputSpellingsIncludeTheAuthoredConditionWrappingAScriptTag()
+    {
+        using var tree = new Files();
+        var path = tree.Add("Pages/Index.cshtml", """
+            @page
+            @model Fixture.UnavailableModel
+            @if (Model.Enabled) {
+                <script>
+                    @Html.Raw(Model.BuildScript(Model.Status))
+                </script>
+            }
+            """);
+        using var session = tree.Open(path);
+        var page = await ReadPage(session);
+        var graph = page.Analyze(-1);
+        Assert.IsTrue(graph.IsPartial && graph.IncompleteAnnotationEvidence,
+            string.Join(" / ", graph.Nodes.Select(n => $"{n.Label}:{n.SyntaxRole}")));
+        Assert.ContainsSingle(graph.Nodes.Where(n => n.Kind == NodeKind.Condition
+            && n.SyntaxRole == "if" && n.GeneratedFrom is null && n.Label == "Model.Enabled"));
+        Assert.AreEqual(RazorEditEvidence.AuthoredOutputReason, page.ExactLocalAnnotationReason(-1, graph));
+    }
+
+    [TestMethod]
     public async Task InlineChangeFollowsDeferredClassicScriptWithoutTreatingItAsAvailableDuringParsing()
     {
         using var tree = new Files();

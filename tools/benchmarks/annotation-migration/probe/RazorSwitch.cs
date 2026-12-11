@@ -32,7 +32,8 @@ internal static class RazorSwitch
         var rawValues = stage?.StartsWith("razor-raw-values-", StringComparison.Ordinal) == true;
         var mixedValues = stage?.StartsWith("razor-raw-values-mixed-", StringComparison.Ordinal) == true;
         var withRequests = stage?.StartsWith("razor-raw-values-mixed-requests-", StringComparison.Ordinal) == true;
-        var opaqueOutput = stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
+        var opaqueMixed = stage?.StartsWith("razor-opaque-mixed-", StringComparison.Ordinal) == true;
+        var opaqueOutput = opaqueMixed || stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
         var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
         var unresolvedSave = stage == "razor-unresolved-model-save" || (rawValues || opaqueOutput) && stage!.EndsWith("-save", StringComparison.Ordinal);
         var unresolvedReopen = stage == "razor-unresolved-model-reopen" || (rawValues || opaqueOutput) && stage!.EndsWith("-reopen", StringComparison.Ordinal);
@@ -170,6 +171,14 @@ internal static class RazorSwitch
                         @:@Html.Raw(Model.BuildScript(Model.Status))
                         }
                         """, StringComparison.Ordinal));
+                if (opaqueMixed)
+                {
+                    var path = Path.Combine(fixture, "A.cshtml");
+                    File.WriteAllText(path, File.ReadAllText(path).Replace(
+                        "@:@Html.Raw(Model.BuildScript(Model.Status))",
+                        "@:@(Html.Raw(Model.BuildScript(Model.Status)));\n@:afterRender();",
+                        StringComparison.Ordinal));
+                }
             }
             if (rawValues && !overview)
             {
@@ -236,7 +245,9 @@ internal static class RazorSwitch
                 Check(Field<MethodEntry>("method").Name == "review", "startup opens the authored function");
                 Check(graph.IncompleteAnnotationEvidence, "StringBuilder JS has no certified client instructions");
                 // SyntaxRole already exists on the historical probe model.
-                var mark = graph.Nodes.Single(node => node.SyntaxRole == role);
+                var mark = graph.Nodes.Single(node => opaqueMixed
+                    ? node.Label == "生成JS（未確定）" && node.SyntaxRole is null
+                    : node.SyntaxRole == role);
                 var condition = graph.Nodes.Single(node => node.Kind == NodeKind.Condition
                     && node.SyntaxRole == "if" && node.GeneratedFrom is null && node.Label == "Model.Enabled");
                 var other = graph.Nodes.Single(node => node.Label == "firstCheck()");
@@ -262,19 +273,21 @@ internal static class RazorSwitch
                 }
                 var expected = !unresolvedHeld;
                 string[] expectedMarks = unresolvedSave ? [condition.Id, mark.Id, other.Id]
-                    : expected ? [condition.Id, mark.Id] : [];
+                    : !expected ? [] : opaqueMixed ? [condition.Id] : [condition.Id, mark.Id];
                 Check(Roots().Marked.SetEquals(expectedMarks) && Roots().GrayRoots.Count == 0,
                     "only the authored condition and Raw site recover; no browser call or gray is replayed");
-                await Program.Wait(() => HasColor(mark.Source!, true) == expected
+                var expectOutputMark = expected && (unresolvedSave || !opaqueMixed);
+                await Program.Wait(() => HasColor(mark.Source!, true) == expectOutputMark
                     && HasColor(condition.Source!, true) == expected && Field<bool>("rendered") && !ReviewUpdating(),
                     "authored Razor source colors and SVG ready");
                 var browser = Field<WebView2CompositionControl>("Web").CoreWebView2;
                 var query = $$"""
                     (() => {
                         const nodes = [...document.querySelectorAll('#graph [data-flow-id]')];
-                        return {{JsonSerializer.Serialize(new[] { mark.Id, condition.Id })}}.every(id => {
+                        return {{JsonSerializer.Serialize(new[] { new { id = mark.Id, expected = expectOutputMark },
+                            new { id = condition.Id, expected } })}}.every(({ id, expected }) => {
                             const node = nodes.find(n => n.dataset.flowId === id);
-                            return !!node && node.classList.contains('marked') === {{JsonSerializer.Serialize(expected)}};
+                            return !!node && node.classList.contains('marked') === expected;
                         });
                     })()
                     """;
