@@ -33,7 +33,8 @@ internal static class RazorSwitch
         var mixedValues = stage?.StartsWith("razor-raw-values-mixed-", StringComparison.Ordinal) == true;
         var withRequests = stage?.StartsWith("razor-raw-values-mixed-requests-", StringComparison.Ordinal) == true;
         var legacyLoad = stage?.StartsWith("razor-opaque-legacy-load-", StringComparison.Ordinal) == true;
-        var opaqueMixed = legacyLoad || stage?.StartsWith("razor-opaque-mixed-", StringComparison.Ordinal) == true;
+        var windowOnload = stage?.StartsWith("razor-opaque-window-onload-", StringComparison.Ordinal) == true;
+        var opaqueMixed = windowOnload || legacyLoad || stage?.StartsWith("razor-opaque-mixed-", StringComparison.Ordinal) == true;
         var opaqueOutput = opaqueMixed || stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
         var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
         var unresolvedSave = stage == "razor-unresolved-model-save" || (rawValues || opaqueOutput) && stage!.EndsWith("-save", StringComparison.Ordinal);
@@ -181,6 +182,8 @@ internal static class RazorSwitch
                         StringComparison.Ordinal));
                     if (legacyLoad)
                         File.AppendAllText(path, "\n<script>window.attachEvent('onLOAD', secondCheck);</script>\n");
+                    if (windowOnload)
+                        File.AppendAllText(path, "\n<script>window.onload = secondCheck;</script>\n");
                 }
             }
             if (rawValues && !overview)
@@ -253,6 +256,10 @@ internal static class RazorSwitch
                         && graph.Notices.Any(n => n.Contains("イベント対象の要素を静的", StringComparison.Ordinal)),
                         "retains both lifecycle diagnostics without treating the browser as verified");
                 }
+                if (windowOnload)
+                    Check(graph.Notices.Any(n => n.Contains("イベント対象の要素を静的", StringComparison.Ordinal))
+                        && !graph.Notices.Any(n => n.Contains("旧式イベント登録", StringComparison.Ordinal)),
+                        "onload assignment remains a browser candidate and is not a legacy registration");
                 // SyntaxRole already exists on the historical probe model.
                 var mark = graph.Nodes.Single(node => opaqueMixed
                     ? node.Label == "生成JS（未確定）" && node.SyntaxRole is null
