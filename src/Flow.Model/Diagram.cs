@@ -20,6 +20,9 @@ public sealed record FlowNode(string Id, NodeKind Kind, string Label, SourceRang
 {
     public string? SyntaxRole { get; init; }
     public GeneratedSource? GeneratedFrom { get; init; }
+    // Recomputed from parsed literal Razor output, never deserialized as proof.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsSourceAnchoredClientProjection { get; init; }
 }
 
 public sealed record FlowEdge(string From, string To, string? Label = null, bool IsReachable = true);
@@ -35,4 +38,6 @@ public sealed record FlowDiagram(IReadOnlyList<FlowNode> Nodes, IReadOnlyList<Fl
     public bool IsExactRazorRawValueCandidate { get; init; }
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasOpaqueRazorScriptOutput { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasSourceAnchoredClientProjection { get; init; }
 }

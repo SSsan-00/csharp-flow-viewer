@@ -80,7 +80,8 @@ internal static class Program
             or "razor-opaque-mixed-save" or "razor-opaque-mixed-reopen" or "razor-opaque-mixed-changed"
             or "razor-opaque-legacy-load-save" or "razor-opaque-legacy-load-reopen" or "razor-opaque-legacy-load-changed"
             or "razor-opaque-window-onload-save" or "razor-opaque-window-onload-reopen" or "razor-opaque-window-onload-changed"
-            or "razor-opaque-onload-call-save" or "razor-opaque-onload-call-reopen" or "razor-opaque-onload-call-changed")
+            or "razor-opaque-onload-call-save" or "razor-opaque-onload-call-reopen" or "razor-opaque-onload-call-changed"
+            or "razor-source-provenance-save" or "razor-source-provenance-reopen" or "razor-source-provenance-changed")
         {
             await RazorSwitch.RunAsync(input, output, overview: false, stage, seeds);
             return;

@@ -1443,7 +1443,7 @@ public sealed class ExternalJavaScriptTests
     [DataRow("window.onload = function () { ready(); };", true)]
     [DataRow("window['onload'] = ready;", true)]
     [DataRow("window.onload = unknown;", false)]
-    [DataRow("window.onload = chooseHandler();", false)]
+    [DataRow("window.onload = chooseHandler();", true)]
     [DataRow("const window = receiver; window.onload = ready;", false)]
     [DataRow("receiver.onload = ready;", false)]
     [DataRow("window.onload += ready;", false)]
@@ -1456,7 +1456,7 @@ public sealed class ExternalJavaScriptTests
     [DataRow("function factory() { return ready; } window.onload += factory();", false)]
     [DataRow("function factory() { return ready; } window.attachEvent('onload', factory());", false)]
     [DataRow("function factory() { return ready; } window.onload = factory?.();", false)]
-    [DataRow("function factory() { return ready; } if (runtimeFlag) factory = unknown; window.onload = factory();", false)]
+    [DataRow("function factory() { return ready; } if (runtimeFlag) factory = unknown; window.onload = factory();", true)]
     public async Task GlobalLoadOnlyAllowsExplicitAuthoredRazorMarks(string registration, bool canRestore)
     {
         using var tree = new Files();
@@ -1492,7 +1492,8 @@ public sealed class ExternalJavaScriptTests
                 Assert.Contains(notice => notice.Contains("旧式イベント登録", StringComparison.Ordinal), page.Notices);
             Assert.Contains(notice => notice.Contains("イベント対象の要素", StringComparison.Ordinal), page.Notices);
             if (registration.Contains("window.onload = factory(", StringComparison.Ordinal)
-                || registration.Contains("window.onload = setup(", StringComparison.Ordinal))
+                || registration.Contains("window.onload = setup(", StringComparison.Ordinal)
+                || registration.Contains("window.onload = chooseHandler(", StringComparison.Ordinal))
                 Assert.Contains(notice => notice.Contains("loadの関数を一意に特定できません", StringComparison.Ordinal), page.Notices);
             Assert.DoesNotContain(node => node.Label.Contains("LOAD", StringComparison.OrdinalIgnoreCase), graph.Nodes);
             var state = new AnnotationScope(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path,
@@ -1504,6 +1505,72 @@ public sealed class ExternalJavaScriptTests
             foreach (var node in graph.Nodes.Where(node => node.Label is "browserWork()" or "生成JS（未確定）"))
                 Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorMark(prepared, node.Id));
         }
+    }
+
+    [TestMethod]
+    public async Task SameRazorSourceReopensConditionRawSiteAndLiteralJavaScriptWithoutCertifyingBrowserBindings()
+    {
+        using var tree = new Files();
+        var path = tree.Add("Pages/Index.cshtml", """
+            @page
+            @model Fixture.UnavailableModel
+            <script>
+            window.onload = unresolvedFactory(runtimeFlag);
+            </script>
+            <script>
+            function review() {
+            @if (Model.Enabled) {
+            @:@Html.Raw(Model.BuildScript(Model.Status))
+            } else {
+            @:if (ready) {
+            @:    draw();
+            @:}
+            }
+            browserOnly();
+            }
+            </script>
+            """);
+        using var session = tree.Open(path);
+        var page = await ReadPage(session);
+        var entry = page.Entries.Single(e => e.Name == "review");
+        var graph = page.Analyze(entry.Id);
+        Assert.Contains(n => n.Contains("loadの関数を一意に特定できません", StringComparison.Ordinal), page.Notices);
+        Assert.AreEqual(RazorEditEvidence.AuthoredOutputReason, page.ExactLocalAnnotationReason(entry.Id, graph));
+        Assert.IsFalse(page.AnnotationInput!.Complete);
+        var condition = Assert.ContainsSingle(graph.Nodes.Where(n => n.SyntaxRole == "if" && n.Label == "Model.Enabled"));
+        var raw = Assert.ContainsSingle(graph.Nodes.Where(n => n.SyntaxRole == RazorEditEvidence.AuthoredOutputRole));
+        var generatedIf = Assert.ContainsSingle(graph.Nodes.Where(n => n.GeneratedFrom is not null && n.Kind == NodeKind.Condition));
+        var generatedCall = Assert.ContainsSingle(graph.Nodes.Where(n => n.GeneratedFrom is not null && n.Label == "draw()"));
+        var browser = Assert.ContainsSingle(graph.Nodes.Where(n => n.Label == "browserOnly()"));
+        var owner = new AnnotationOwner(entry.Signature, entry.Source.Offset, entry.Source.Length, page.AnnotationRole(entry.Id));
+        PreparedAnnotationDiagram Prepare(RazorSourceFile source, FlowDiagram image) => AnnotationMatcher.Prepare(
+            new(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path, "Razor", "Debug", "net9.0", "",
+                source.AnnotationInput!.Dependencies!, source.AnnotationInput.InputHash, false),
+            owner, AnnotationMatcher.Projection, AnnotationMatcher.InputHash("layout"), source.Text, image);
+        var current = Prepare(page, graph);
+        string[] expected = [condition.Id, raw.Id, generatedIf.Id, generatedCall.Id];
+        var roots = new NodeAnnotations { Marked = expected.Append(browser.Id).ToHashSet() };
+        foreach (var id in expected)
+            Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorMark(current, id), id);
+        Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorMark(current, browser.Id));
+        var saved = AnnotationMatcher.Capture(current, roots, null, null);
+        var proof = RazorEditEvidence.Capture("record", saved, 1, RazorEditEvidence.AuthoredOutputReason,
+            "test", roots.Marked, [])!;
+        var fresh = await ReadPage(session);
+        var freshGraph = fresh.Analyze(entry.Id);
+        AnnotationMatch Restore(PreparedAnnotationDiagram diagram) => AnnotationMatcher.RestorePersistedLocalRazor(saved,
+            diagram, proof, "record", 1, RazorEditEvidence.AuthoredOutputReason, "test");
+        CollectionAssert.AreEquivalent(expected, Restore(Prepare(fresh, freshGraph)).Roots.Marked.ToArray());
+        var noLiteralProof = freshGraph with { Nodes = freshGraph.Nodes.Select(n =>
+            n with { IsSourceAnchoredClientProjection = false }).ToArray() };
+        CollectionAssert.AreEquivalent(new[] { condition.Id, raw.Id },
+            Restore(Prepare(fresh, noLiteralProof)).Roots.Marked.ToArray());
+        await File.WriteAllTextAsync(path, page.Text.Replace("draw();", "other();", StringComparison.Ordinal));
+        var changed = await ReadPage(session);
+        Assert.IsEmpty(Restore(Prepare(changed, changed.Analyze(entry.Id))).Roots.Marked);
+        await File.AppendAllTextAsync(path, "\n<script src='/missing.js'></script>");
+        var missing = await ReadPage(session);
+        Assert.IsNull(missing.ExactLocalAnnotationReason(entry.Id, missing.Analyze(entry.Id)));
     }
 
     [TestMethod]
