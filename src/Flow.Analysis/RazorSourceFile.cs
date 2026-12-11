@@ -148,6 +148,12 @@ public sealed class RazorSourceFile
             if (IsIndependentRawFunction(entryId, graph, scriptRequests))
                 return "razor-authored-js-raw-value-independent-request-v1";
         }
+        // An explicit mark on the authored output site is not proof of what C# emitted.
+        // The matcher only restores that site and never grants proof to generated children.
+        if (graph.IsPartial && graph.IncompleteAnnotationEvidence && HasRawCandidateInputEvidence
+            && HasDeterministicBrowserBindings(graph) && !javaScript.HasUnresolvedRegistration
+            && graph.Nodes.Any(node => node.SyntaxRole == RazorEditEvidence.AuthoredOutputRole))
+            return RazorEditEvidence.AuthoredOutputReason;
         if (graph.IncompleteAnnotationEvidence || !HasDeterministicBrowserBindings(graph)
             || entryId != -1 && graph.IsPartial) return null;
         var complete = AnnotationInput?.Complete == true;

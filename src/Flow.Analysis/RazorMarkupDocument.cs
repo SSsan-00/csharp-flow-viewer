@@ -253,6 +253,14 @@ internal sealed class RazorMarkupDocument
             && !IsDynamic(start, expression.Start - start) && !IsDynamic(expression.End, end - expression.End);
     }
 
+    internal bool IsStandaloneRawOutput(TextSpan span)
+    {
+        if (span.Length < 2 || source[span.Start] != '@') return false;
+        var expression = TextSpan.FromBounds(span.Start + 1, span.End);
+        return expressions.BinarySearch(expression, ByStart) is var index && index >= 0
+            && expressions[index] == expression && IsRawOutput(expression);
+    }
+
     private bool IsRawOutput(TextSpan expression)
     {
         var text = source.ToString(expression);

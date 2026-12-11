@@ -76,6 +76,9 @@ public static partial class AnnotationMatcher
                 return Hold(AnnotationDisposition.Incompatible);
             if (!current.Index.Unique(target)) return Hold(current.Index.Ambiguous(anchor)
                 ? AnnotationDisposition.Ambiguous : AnnotationDisposition.Insufficient);
+            if (evidence?.Reason == RazorEditEvidence.AuthoredOutputReason && kind != AnnotationRootKind.Selection
+                && (kind != AnnotationRootKind.Mark || !CanReplayAuthoredRazorOutputMark(current, target.Id)))
+                return Hold(AnnotationDisposition.Insufficient);
             if (IsStructural(source.Kind) && !sameLayout) return Hold(AnnotationDisposition.Insufficient);
             if (kind != AnnotationRootKind.Selection)
             {
@@ -88,6 +91,16 @@ public static partial class AnnotationMatcher
             return new(id, kind, AnnotationDisposition.Applied, target.Id);
         }
     }
+
+    public static bool CanReplayAuthoredRazorOutputMark(PreparedAnnotationDiagram current, string id) =>
+        current.Index.ById.TryGetValue(id, out var vertex) && current.Index.Unique(vertex)
+        && vertex is { Kind: NodeKind.Junction, Anchor: { SyntaxRole: RazorEditEvidence.AuthoredOutputRole, GeneratedFrom: null } }
+        && new NodeAnnotations { Marked = [id] }.VisibleMarks(current.Graph)
+            .All(visible => visible == id || current.Index.ById[visible] is
+            {
+                Kind: NodeKind.Start or NodeKind.End,
+                Anchor.GeneratedFrom: null
+            } or { Kind: NodeKind.Condition, Anchor: { SyntaxRole: "if", GeneratedFrom: null } });
 
     private static AnnotationDisposition? CheckContract(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
         bool exactLocal, bool editedInSession)

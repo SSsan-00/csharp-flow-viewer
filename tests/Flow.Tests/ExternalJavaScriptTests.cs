@@ -1298,6 +1298,65 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
+    [DataRow("@{ var builder = new System.Text.StringBuilder(); builder.Append(\"if (enabled) refresh();\"); }",
+        "builder.ToString()")]
+    [DataRow("", "Model.BuildScript(Model.Status)")]
+    public async Task OpaqueRawOutputRestoresOnlyTheExplicitSourceMark(string serverCode, string expression)
+    {
+        using var tree = new Files();
+        var path = tree.Add("Pages/Index.cshtml", $$"""
+            @page
+            @model Fixture.UnavailableModel
+            {{serverCode}}
+            <script>
+            function review() {
+                if (status) draw();
+            @if (Model.Enabled) {
+            @:@Html.Raw({{expression}})
+            }
+            }
+            </script>
+            """);
+        using var session = tree.Open(path);
+        var page = await ReadPage(session);
+        var entry = page.Entries.Single(e => e.Name == "review");
+        var graph = page.Analyze(entry.Id);
+        Assert.IsTrue(graph.IsPartial && graph.IncompleteAnnotationEvidence);
+        var output = Assert.ContainsSingle(graph.Nodes.Where(n => n.SyntaxRole == RazorEditEvidence.AuthoredOutputRole));
+        var call = Assert.ContainsSingle(graph.Nodes.Where(n => n.Label == "draw()"));
+        var reason = page.ExactLocalAnnotationReason(entry.Id, graph);
+        Assert.AreEqual(RazorEditEvidence.AuthoredOutputReason, reason);
+        var input = page.AnnotationInput!;
+        var scope = new AnnotationScope(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path,
+            "Razor", "Debug", "net9.0", "", input.Dependencies!, input.InputHash, false);
+        var owner = new AnnotationOwner(entry.Signature, entry.Source.Offset, entry.Source.Length, "script");
+        PreparedAnnotationDiagram Prepare(RazorSourceFile source, FlowDiagram diagram, AnnotationScope context) =>
+            AnnotationMatcher.Prepare(context, owner, AnnotationMatcher.Projection,
+                AnnotationMatcher.InputHash("layout"), source.Text, diagram);
+        var before = Prepare(page, graph, scope);
+        Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorOutputMark(before, output.Id));
+        Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorOutputMark(before, call.Id));
+        var saved = AnnotationMatcher.Capture(before, new() { Marked = [output.Id, call.Id] }, null, null);
+        // Even a well-formed receipt with an unrelated root cannot apply that root.
+        var proof = RazorEditEvidence.Capture("record", saved, 1, reason!, "test", [output.Id, call.Id], [])!;
+        var reopened = await ReadPage(session);
+        var after = Prepare(reopened, reopened.Analyze(entry.Id), scope);
+        Assert.IsEmpty(AnnotationMatcher.Match(saved, after).Roots.Marked);
+        var replay = AnnotationMatcher.RestorePersistedLocalRazor(saved, after, proof, "record", 1, reason!, "test");
+        CollectionAssert.AreEqual(new[] { output.Id }, replay.Roots.Marked.ToArray());
+        var changed = Prepare(reopened, reopened.Analyze(entry.Id),
+            scope with { Dependencies = AnnotationMatcher.InputHash("changed dependency") });
+        Assert.IsEmpty(AnnotationMatcher.RestorePersistedLocalRazor(saved, changed, proof,
+            "record", 1, reason!, "test").Roots.Marked);
+        var withGray = AnnotationMatcher.Capture(before, new() { GrayRoots = [output.Id] }, null, null);
+        Assert.IsNull(RazorEditEvidence.Capture("record", withGray, 1, reason!, "test", [], [output.Id]));
+        await File.AppendAllTextAsync(path, "\n<script src=\"/missing.js\"></script>");
+        var missing = await ReadPage(session);
+        var missingEntry = missing.Entries.Single(e => e.Name == "review");
+        Assert.IsNull(missing.ExactLocalAnnotationReason(missingEntry.Id, missing.Analyze(missingEntry.Id)));
+    }
+
+    [TestMethod]
     public async Task InlineChangeFollowsDeferredClassicScriptWithoutTreatingItAsAvailableDuringParsing()
     {
         using var tree = new Files();
