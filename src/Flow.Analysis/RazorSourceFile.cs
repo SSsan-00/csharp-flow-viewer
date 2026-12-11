@@ -152,7 +152,9 @@ public sealed class RazorSourceFile
         // The matcher only restores that site and never grants proof to generated children.
         if (graph.IsPartial && graph.IncompleteAnnotationEvidence && HasRawCandidateInputEvidence
             && HasDeterministicBrowserBindings(graph) && !javaScript.HasUnresolvedRegistration
-            && graph.Nodes.Any(node => node.SyntaxRole == RazorEditEvidence.AuthoredOutputRole))
+            && (graph.HasOpaqueRazorScriptOutput && graph.Nodes.Any(node => node is
+                    { Kind: NodeKind.Condition, SyntaxRole: "if", GeneratedFrom: null })
+                || graph.Nodes.Any(node => node.SyntaxRole == RazorEditEvidence.AuthoredOutputRole)))
             return RazorEditEvidence.AuthoredOutputReason;
         if (graph.IncompleteAnnotationEvidence || !HasDeterministicBrowserBindings(graph)
             || entryId != -1 && graph.IsPartial) return null;
@@ -173,6 +175,23 @@ public sealed class RazorSourceFile
             !requests.ContainsKey(entryId) && !javaScript.Requests.Any(request => request.OwnerEntryId == entryId))
             return "razor-browser-no-model-v1";
         return null;
+    }
+
+    // This describes eligibility only; no file names, expressions or dependency hashes
+    // are part of the report. Several gates may fail, so report an observed blocker.
+    public string ExactLocalAnnotationHoldDetail(FlowDiagram graph)
+    {
+        if (document.Notices.Count != 0 || markup.Notices.Count != 0)
+            return "Razorの構文解析に未確認の箇所があります。";
+        if (hasBaseHref || scriptNotices.Count != 0)
+            return "外部スクリプトの参照先または取得結果を確認できません。";
+        if (!HasDeterministicBrowserBindings(graph) || javaScript.HasUnresolvedRegistration)
+            return "JavaScriptの呼び出し先またはイベントの結び付けが確定していません。";
+        if (!javaScript.HasOnlyProjectionNotices)
+            return "JavaScriptの解析または依存関係に未確認の箇所があります。";
+        if (AnnotationInput?.Dependencies is null || !HasRawCandidateInputEvidence && bindingNotices.Count != 0)
+            return "Razorのプロジェクト参照またはPageModelの文脈を確認できません。";
+        return "この候補図には、入力と同じと照合できる復元対象を特定できません。";
     }
 
     // Forms and other script entries remain outside this snapshot. Never use this
@@ -294,6 +313,7 @@ public sealed class RazorSourceFile
             notices.Add("サーバー側の描画フローは最大100件の制御構文を表示しています。");
         return flow with { Nodes = nodes, Edges = edges, Notices = notices,
             IncompleteAnnotationEvidence = flow.IncompleteAnnotationEvidence || rendering.IsTruncated || rendering.IncompleteAnnotationEvidence,
+            HasOpaqueRazorScriptOutput = rendering.HasOpaqueScriptOutput,
             IsExactRazorRawValueCandidate = !otherPartial && !flow.IncompleteAnnotationEvidence
                 && rendering.CanReplayRawValues && (document.HasOnlyClosedConditionals(rendering.RawValueOutputs)
                     || HasRawOverviewEvidence(token)) };
@@ -437,6 +457,8 @@ public sealed class RazorSourceFile
         {
             IncompleteAnnotationEvidence = rendering.IsTruncated || rendering.IncompleteAnnotationEvidence
                 || visibleEntries.Length + visibleBindings.Length > 200 || javaScript.Requests.Count > 50,
+            HasOpaqueRazorScriptOutput = rendering.HasOpaqueScriptOutput
+                && visibleEntries.Length + visibleBindings.Length <= 200 && javaScript.Requests.Count <= 50,
             IsExactRazorRawValueCandidate = rendering.CanReplayRawValues && visibleEntries.Length + visibleBindings.Length <= 200
                 && document.HasOnlyClosedConditionals(rendering.RawValueOutputs)
         };

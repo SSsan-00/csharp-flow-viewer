@@ -405,7 +405,8 @@ public partial class MainWindow
         if (graph.IsPartial || !current.Scope.Complete && !razor.CanRestoreExactLocalAnnotation(entry.Id))
         {
             if (ActiveRazorProofReason() is not { } reason)
-                return "このRazor候補図には、再起動後に照合できる解析証跡を作れません。";
+                return "このRazor候補図には照合できる解析証跡を作れません。"
+                    + " 理由: " + razor.ExactLocalAnnotationHoldDetail(graph);
             if (!files.State.RazorEdits.TryGetValue(recordId, out var proof))
                 return "保存記録に明示編集の証跡がありません。";
             if (!proof.Verifies(recordId, saved, files.State.Revision, reason, razorProofAnalyzer))

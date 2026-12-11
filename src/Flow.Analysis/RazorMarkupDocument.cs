@@ -261,6 +261,17 @@ internal sealed class RazorMarkupDocument
             && expressions[index] == expression && IsRawOutput(expression);
     }
 
+    // The search uses original spans captured by Razor, never a substring match
+    // in JavaScript or markup. A parenthesized transition need not start at '@'.
+    internal bool ContainsRawExpression(TextSpan span)
+    {
+        var index = expressions.BinarySearch(span, ByStart);
+        if (index < 0) index = ~index;
+        for (; index < expressions.Count && expressions[index].Start < span.End; index++)
+            if (span.Contains(expressions[index]) && IsRawOutput(expressions[index])) return true;
+        return false;
+    }
+
     private bool IsRawOutput(TextSpan expression)
     {
         var text = source.ToString(expression);

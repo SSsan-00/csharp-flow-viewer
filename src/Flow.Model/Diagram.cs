@@ -33,4 +33,6 @@ public sealed record FlowDiagram(IReadOnlyList<FlowNode> Nodes, IReadOnlyList<Fl
     // A reproducible source projection, not a claim about the emitted JavaScript.
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsExactRazorRawValueCandidate { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasOpaqueRazorScriptOutput { get; init; }
 }
