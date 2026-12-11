@@ -77,7 +77,7 @@ public static partial class AnnotationMatcher
             if (!current.Index.Unique(target)) return Hold(current.Index.Ambiguous(anchor)
                 ? AnnotationDisposition.Ambiguous : AnnotationDisposition.Insufficient);
             if (evidence?.Reason == RazorEditEvidence.AuthoredOutputReason && kind != AnnotationRootKind.Selection
-                && (kind != AnnotationRootKind.Mark || !CanReplayAuthoredRazorOutputMark(current, target.Id)))
+                && (kind != AnnotationRootKind.Mark || !CanReplayAuthoredRazorMark(current, target.Id)))
                 return Hold(AnnotationDisposition.Insufficient);
             if (IsStructural(source.Kind) && !sameLayout) return Hold(AnnotationDisposition.Insufficient);
             if (kind != AnnotationRootKind.Selection)
@@ -92,15 +92,20 @@ public static partial class AnnotationMatcher
         }
     }
 
-    public static bool CanReplayAuthoredRazorOutputMark(PreparedAnnotationDiagram current, string id) =>
+    // The source condition is reviewable without proving what its branch emits.
+    // Never replay a browser candidate, or a mark whose upstream colors reach one.
+    public static bool CanReplayAuthoredRazorMark(PreparedAnnotationDiagram current, string id) =>
         current.Index.ById.TryGetValue(id, out var vertex) && current.Index.Unique(vertex)
-        && vertex is { Kind: NodeKind.Junction, Anchor: { SyntaxRole: RazorEditEvidence.AuthoredOutputRole, GeneratedFrom: null } }
+        && (IsAuthoredRazorCondition(vertex) || vertex is
+            { Kind: NodeKind.Junction, Anchor: { SyntaxRole: RazorEditEvidence.AuthoredOutputRole, GeneratedFrom: null } })
         && new NodeAnnotations { Marked = [id] }.VisibleMarks(current.Graph)
-            .All(visible => visible == id || current.Index.ById[visible] is
-            {
-                Kind: NodeKind.Start or NodeKind.End,
-                Anchor.GeneratedFrom: null
-            } or { Kind: NodeKind.Condition, Anchor: { SyntaxRole: "if", GeneratedFrom: null } });
+            .All(visible => visible == id || CanColorUpstream(current.Index.ById[visible]));
+
+    private static bool IsAuthoredRazorCondition(AnnotationVertex vertex) =>
+        vertex is { Kind: NodeKind.Condition, Anchor: { SyntaxRole: "if", GeneratedFrom: null } };
+
+    private static bool CanColorUpstream(AnnotationVertex vertex) =>
+        IsAuthoredRazorCondition(vertex) || vertex is { Kind: NodeKind.Start or NodeKind.End, Anchor.GeneratedFrom: null };
 
     private static AnnotationDisposition? CheckContract(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
         bool exactLocal, bool editedInSession)
