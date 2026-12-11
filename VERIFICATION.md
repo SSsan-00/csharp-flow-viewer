@@ -668,3 +668,17 @@ AvalonEditと実WebView2の色を検査します。業務ソースは使用し�
 `razor-opaque-window-onload-{save,reopen,changed}` は旧式登録を含まない合成
 ページで、ファイル往復、解除、独立プロセスでの復元と変更時の保留を実WPF・
 AvalonEdit・実WebView2で確認します。
+
+### `window.onload = foo(args)` の戻り値が未確定な場合
+
+基準 `ed6d755` では、関数を返す場合、値を返さない初期化関数の場合、
+引数で戻り値が分岐する場合の3例で、確認対象のRazor明示マークが保留されました。
+未シャドーのグローバル `window.onload` への単純代入で、右辺が静的に同定できる
+直接呼び出しの場合に限り、元ソースの明示マーク用の完全一致照合を許可します。
+呼び出し先と戻り値のハンドラーは別物として扱い、後者を未確定のまま表示します。
+呼び出し先の再束縛・不明、複合代入、シャドー、オプショナル呼び出し、
+旧式 `attachEvent` の引数内の呼び出しは保留します。
+
+Windows CIの `razor-opaque-onload-call-{save,reopen,changed}` は、引数で
+ハンドラーの候補が変わる合成例で、ファイル往復、解除、独立プロセスでの
+復元と入力変更時の保留を実WPF・AvalonEdit・実WebView2で検査します。

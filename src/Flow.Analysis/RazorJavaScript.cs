@@ -39,7 +39,7 @@ public sealed class RazorJavaScript
     private enum NoticeKind { Projection, Syntax, RazorBoundary, Import, AnalysisLimit, DynamicScope, Event, GlobalLoad, Request, Other }
     private readonly Dictionary<string, NoticeKind> noticeKinds = [];
     internal bool HasOnlyProjectionNotices => notices.All(notice => noticeKinds[notice] == NoticeKind.Projection);
-    internal bool HasOnlyProjectionAndLegacyLoadNotices => notices.All(notice =>
+    internal bool HasOnlyProjectionAndGlobalLoadNotices => notices.All(notice =>
         noticeKinds[notice] is NoticeKind.Projection or NoticeKind.GlobalLoad);
 
     internal string AnnotationHoldDetail()
@@ -1111,8 +1111,15 @@ public sealed class RazorJavaScript
         bindings.Add(binding);
         if (xhr is not null && target is int handlerId && xhr.RegisterCallback(handlerId))
             callbacksDirty = true;
-        if (target is null) Notice($"L{Range(unit, registration).Line}: {eventName}の関数を一意に特定できません。", NoticeKind.Event);
-        var environmentNotice = globalLoad && target is not null ? NoticeKind.GlobalLoad : NoticeKind.Event;
+        // In window.onload = createHandler(args), createHandler is called now. Its return
+        // value is not the call target. Keep the browser binding unresolved; only the
+        // separate exact authored Razor mark path may ignore this lifecycle warning.
+        var knownLoadInvocation = globalLoad && registration is AssignmentExpression
+            && handler is CallExpression { Optional: false, Callee: Identifier callee }
+            && ResolveFunctionReference(callee, scope) is not null;
+        var environmentNotice = globalLoad && (target is not null || knownLoadInvocation)
+            ? NoticeKind.GlobalLoad : NoticeKind.Event;
+        if (target is null) Notice($"L{Range(unit, registration).Line}: {eventName}の関数を一意に特定できません。", environmentNotice);
         if (legacy) Notice($"L{Range(unit, registration).Line}: {eventName}の旧式イベント登録は実行環境やライブラリの対応確認が必要です。", environmentNotice);
         if (selector == "動的な要素") Notice($"L{Range(unit, registration).Line}: イベント対象の要素を静的に特定できません。", environmentNotice);
     }
