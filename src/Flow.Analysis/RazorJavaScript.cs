@@ -36,11 +36,11 @@ public sealed class RazorJavaScript
     private readonly List<MethodEntry> entries = [];
     private readonly Dictionary<int, Scope?> generatedStatementScopes = [];
     private readonly List<string> notices = [];
-    private enum NoticeKind { Projection, Syntax, RazorBoundary, Import, AnalysisLimit, DynamicScope, Event, LegacyGlobalLoad, Request, Other }
+    private enum NoticeKind { Projection, Syntax, RazorBoundary, Import, AnalysisLimit, DynamicScope, Event, GlobalLoad, Request, Other }
     private readonly Dictionary<string, NoticeKind> noticeKinds = [];
     internal bool HasOnlyProjectionNotices => notices.All(notice => noticeKinds[notice] == NoticeKind.Projection);
     internal bool HasOnlyProjectionAndLegacyLoadNotices => notices.All(notice =>
-        noticeKinds[notice] is NoticeKind.Projection or NoticeKind.LegacyGlobalLoad);
+        noticeKinds[notice] is NoticeKind.Projection or NoticeKind.GlobalLoad);
 
     internal string AnnotationHoldDetail()
     {
@@ -52,7 +52,7 @@ public sealed class RazorJavaScript
             NoticeKind.Import => "静的importの参照先を解決できない",
             NoticeKind.AnalysisLimit => "JavaScriptの解析上限に達した",
             NoticeKind.DynamicScope => "evalによる名前の変更を解決できない",
-            NoticeKind.Event or NoticeKind.LegacyGlobalLoad => "JavaScriptのイベント登録を確定できない",
+            NoticeKind.Event or NoticeKind.GlobalLoad => "JavaScriptのイベント登録を確定できない",
             NoticeKind.Request => "JavaScriptのHTTP送信を確定できない",
             NoticeKind.Projection => null,
             _ => "その他のJavaScript解析の未確認箇所"
@@ -1021,7 +1021,9 @@ public sealed class RazorJavaScript
                 AddBinding(Selector(member.Object, scope) ?? "動的な要素", property[2..], assignment.Right,
                     assignment, unit, scope, conditional: conditionalNodes.Contains(node) || scope.Parent is not null
                         || unit.ContainsRazor || unit.Recovery is not null,
-                    xhr: member.Object is Identifier client ? scope.FindXhr(client.Name) : null);
+                    xhr: member.Object is Identifier client ? scope.FindXhr(client.Name) : null,
+                    globalLoad: property == "onload" && assignment.Operator == Operator.Assignment
+                        && IsGlobalWindow(member.Object, scope));
             }
         }
     }
@@ -1063,8 +1065,7 @@ public sealed class RazorJavaScript
             // The page overview hides lifecycle registrations. A known global LOAD handler
             // may be irrelevant to an authored Razor mark, but never proves browser execution.
             var globalLoad = legacy && eventName.Equals("load", StringComparison.OrdinalIgnoreCase)
-                && (member.Object is Identifier { Name: "window" } && !scope.IsDeclared("window")
-                    || IsDocument(member.Object, scope));
+                && (IsGlobalWindow(member.Object, scope) || IsDocument(member.Object, scope));
             AddBinding(selector, eventName, args[1], call, unit, scope, conditional: nested, legacy: legacy, globalLoad: globalLoad,
                 xhr: member.Object is Identifier client ? scope.FindXhr(client.Name) : null);
             return;
@@ -1111,7 +1112,7 @@ public sealed class RazorJavaScript
         if (xhr is not null && target is int handlerId && xhr.RegisterCallback(handlerId))
             callbacksDirty = true;
         if (target is null) Notice($"L{Range(unit, registration).Line}: {eventName}の関数を一意に特定できません。", NoticeKind.Event);
-        var environmentNotice = globalLoad && target is not null ? NoticeKind.LegacyGlobalLoad : NoticeKind.Event;
+        var environmentNotice = globalLoad && target is not null ? NoticeKind.GlobalLoad : NoticeKind.Event;
         if (legacy) Notice($"L{Range(unit, registration).Line}: {eventName}の旧式イベント登録は実行環境やライブラリの対応確認が必要です。", environmentNotice);
         if (selector == "動的な要素") Notice($"L{Range(unit, registration).Line}: イベント対象の要素を静的に特定できません。", environmentNotice);
     }
@@ -1189,6 +1190,9 @@ public sealed class RazorJavaScript
             return "#" + elementId;
         return null;
     }
+
+    private static bool IsGlobalWindow(Expression expression, Scope scope) =>
+        expression is Identifier { Name: "window" } && !scope.IsDeclared("window");
 
     internal static bool IsDocument(Expression expression, Scope scope) =>
         expression is Identifier { Name: "document" } && !scope.IsDeclared("document")

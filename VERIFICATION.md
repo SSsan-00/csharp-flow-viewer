@@ -655,3 +655,16 @@ Windows `razor-opaque-mixed-{save,reopen,changed}` は既存の WPF 試験を使
 Windows CIの `razor-opaque-legacy-load-{save,reopen,changed}` は、
 実WPFのファイル往復、解除、独立プロセスでの照合、入力の変更による保留、
 AvalonEditと実WebView2の色を検査します。業務ソースは使用していません。
+
+### `window.onload` の代入を含むRazor候補図
+
+前段の旧式 `attachEvent` とは別に、グローバル `window.onload = handler` を
+検証しました。未シャドーの受信側、単純代入、一意なハンドラーを要求し、
+元ソースの明示マークだけを既存の完全一致照合へ渡します。未知の受信側、
+複合代入、動的なハンドラーは元の保留を維持し、生成JSや実行有無は確定しません。
+
+基準 `45a13ce` では名前付き関数、匿名関数、文字列添字、旧式登録との混在の
+4件が復元理由を作れず失敗しました。Windows CIの
+`razor-opaque-window-onload-{save,reopen,changed}` は旧式登録を含まない合成
+ページで、ファイル往復、解除、独立プロセスでの復元と変更時の保留を実WPF・
+AvalonEdit・実WebView2で確認します。

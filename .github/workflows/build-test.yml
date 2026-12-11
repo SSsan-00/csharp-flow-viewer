@@ -109,7 +109,7 @@ jobs:
           $root = (Get-Location).Path
           $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
           $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
-          foreach ($scenario in 'razor-unresolved-model', 'razor-raw-values', 'razor-raw-values-function', 'razor-raw-values-mixed', 'razor-raw-values-mixed-requests', 'razor-opaque-output', 'razor-opaque-mixed', 'razor-opaque-legacy-load') {
+          foreach ($scenario in 'razor-unresolved-model', 'razor-raw-values', 'razor-raw-values-function', 'razor-raw-values-mixed', 'razor-raw-values-mixed-requests', 'razor-opaque-output', 'razor-opaque-mixed', 'razor-opaque-legacy-load', 'razor-opaque-window-onload') {
             $saved = Join-Path $env:RUNNER_TEMP ($scenario + '-' + [guid]::NewGuid())
             foreach ($stage in 'save', 'reopen', 'changed') {
               $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }

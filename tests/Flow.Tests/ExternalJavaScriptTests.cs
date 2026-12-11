@@ -1439,7 +1439,17 @@ public sealed class ExternalJavaScriptTests
     [DataRow("window.attachEvent('onLOAD', ready); receiver.attachEvent('onLOAD', ready);", false)]
     [DataRow("window.attachEvent('onLOAD', ready); eval(other);", false)]
     [DataRow("window.attachEvent('onLOAD', ready);</script><script type=\"module\">import './missing.js';", false)]
-    public async Task LegacyLoadOnlyAllowsExplicitAuthoredRazorMarks(string registration, bool canRestore)
+    [DataRow("window.onload = ready;", true)]
+    [DataRow("window.onload = function () { ready(); };", true)]
+    [DataRow("window['onload'] = ready;", true)]
+    [DataRow("window.onload = unknown;", false)]
+    [DataRow("window.onload = chooseHandler();", false)]
+    [DataRow("const window = receiver; window.onload = ready;", false)]
+    [DataRow("receiver.onload = ready;", false)]
+    [DataRow("window.onload += ready;", false)]
+    [DataRow("window.onload = ready; receiver.onload = ready;", false)]
+    [DataRow("window.onload = ready; window.attachEvent('onLOAD', ready);", true)]
+    public async Task GlobalLoadOnlyAllowsExplicitAuthoredRazorMarks(string registration, bool canRestore)
     {
         using var tree = new Files();
         var path = tree.Add("Pages/Index.cshtml", $$"""
@@ -1470,7 +1480,8 @@ public sealed class ExternalJavaScriptTests
                 page.ExactLocalAnnotationReason(entry.Id, graph));
             Assert.IsFalse(page.AnnotationInput!.Complete, "uncertain browser lifecycles are not full dependency evidence");
             if (!canRestore) continue;
-            Assert.Contains(notice => notice.Contains("旧式イベント登録", StringComparison.Ordinal), page.Notices);
+            if (registration.Contains("attachEvent", StringComparison.Ordinal))
+                Assert.Contains(notice => notice.Contains("旧式イベント登録", StringComparison.Ordinal), page.Notices);
             Assert.Contains(notice => notice.Contains("イベント対象の要素", StringComparison.Ordinal), page.Notices);
             Assert.DoesNotContain(node => node.Label.Contains("LOAD", StringComparison.OrdinalIgnoreCase), graph.Nodes);
             var state = new AnnotationScope(Path.Combine(Path.GetDirectoryName(path)!, "Test.csproj"), path,
