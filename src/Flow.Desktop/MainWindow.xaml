@@ -197,7 +197,6 @@
                       <Separator/>
                       <MenuItem Header="注釈を JSON に書き出す…" Click="ExportAnnotations"/>
                       <MenuItem Header="注釈を JSON から読み込む…" Click="ImportAnnotations"/>
-                      <MenuItem x:Name="PreviousReviewMenu" Header="前回の図をマーク付きで表示…" Click="ShowPreviousReview"/>
                       <MenuItem Header="ファイルの注釈復元結果…" Click="ShowMigrationReport"/>
                     </ContextMenu>
                   </Button.ContextMenu>

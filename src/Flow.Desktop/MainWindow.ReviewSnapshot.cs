@@ -65,29 +65,50 @@ public partial class MainWindow
             current.Scope.Complete ? loaded.Razor?.AnnotationInput?.EquivalentDependencies : null);
     }
 
-    private SavedReviewDiagram? PreviousReview()
-    {
-        var snapshots = annotationFiles?.State.ReviewSnapshots;
-        if (snapshots is not { Count: > 0 }) return null;
-        var signature = method?.Signature;
-        var current = ActiveAnchors();
-        // Prefer an earlier input for the current diagram if one exists. Do not confuse
-        // the archive with annotations already restored onto the live analysis.
-        return snapshots.Values.Where(snapshot => snapshot.Witness is
-                { Scope: not null, Owner: not null, Marked: not null, GrayRoots: not null } witness
-                && (witness.Marked.Length != 0 || witness.GrayRoots.Length != 0))
-            .OrderByDescending(snapshot => snapshot.Witness.Owner.Signature == signature)
-            .ThenByDescending(snapshot => current is not null && snapshot.Witness.Scope.InputHash != current.Scope.InputHash)
-            .ThenByDescending(snapshot => snapshot.Revision).FirstOrDefault();
-    }
+    private ReviewSnapshotWindow? previousReviewWindow;
 
-    private void ShowPreviousReview(object sender, RoutedEventArgs args)
+    private KeyValuePair<string, SavedReviewDiagram> PreviousReview(string? signature) =>
+        annotationFiles?.State.ReviewSnapshots
+            .Where(pair => pair.Value?.Witness is { Scope: not null, Owner: not null } witness
+                && (signature is null || witness.Owner.Signature == signature))
+            .OrderByDescending(pair => pair.Value.Revision).FirstOrDefault() ?? default;
+
+    private async void ShowPreviousReviewByDefault(MethodEntry? entry)
     {
-        if (PreviousReview() is not { } snapshot || snapshot.MakePreview() is not { } preview)
-        {
-            SetStatus("このファイルに表示できる前回の図はありません。");
+        if (PreviousReview(entry?.Signature) is not { Value: { } saved } previous
+            || saved.Witness is not { Marked: not null, GrayRoots: not null } witness
+            || witness.Marked.Length + witness.GrayRoots.Length == 0)
             return;
+
+        var generation = diagramRevision;
+        var revision = annotationRevision;
+        var review = sourceReview;
+        if (entry is not null && review is not null)
+        {
+            try { await ReadReviewEntryAsync(review, entry, review.RevisionToken); }
+            catch (OperationCanceledException) { return; }
+            catch (Exception error) { System.Diagnostics.Trace.TraceWarning("Saved review: {0}", error.GetType().Name); }
         }
-        new ReviewSnapshotWindow(this, snapshot.Witness.Owner.Signature, preview.Graph, preview.Roots, !dark).ShowDialog();
+        // A later file, method or annotation edit must win over a delayed restore.
+        if (closed || !IsLoaded || diagramRevision != generation || annotationRevision != revision
+            || !ReferenceEquals(sourceReview, review)) return;
+
+        // When the editable diagram already shows the saved roots, there is nothing
+        // missing to display. Otherwise show the saved diagram without applying its
+        // nodes to the current source, and without blocking work in the main window.
+        if (review is not null && ActiveAnchors() is { } current
+            && previous.Key == ReviewKey(current, review.Loaded)
+            && AnnotationKey is { } key && annotationHistory.GetValueOrDefault(key) is { } roots
+            && roots.Marked.IsSupersetOf(witness.Marked) && roots.GrayRoots.IsSupersetOf(witness.GrayRoots))
+            return;
+
+        if (saved.MakePreview() is not { } preview) return;
+        var window = new ReviewSnapshotWindow(this, witness.Owner.Signature, preview.Graph, preview.Roots, !dark);
+        previousReviewWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(previousReviewWindow, window)) previousReviewWindow = null;
+        };
+        window.Show();
     }
 }
