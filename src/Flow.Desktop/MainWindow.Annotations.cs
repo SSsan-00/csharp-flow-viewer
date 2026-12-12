@@ -80,10 +80,10 @@ public partial class MainWindow
     {
         if (AnnotationKey is not { } key) return;
         MaterializeActiveAnnotations();
-        if (!annotationHistory.TryGetValue(key, out var annotations)) return;
+        var annotations = annotationHistory.GetValueOrDefault(key) ?? new NodeAnnotations();
         var targets = gray ? annotations.GrayRoots : annotations.Marked;
         var label = gray ? "グレーアウト" : "マーク";
-        if (targets.Count == 0)
+        if (targets.Count == 0 && (gray || !HasActiveSourceMarks()))
         {
             SetStatus($"この図に{label}はありません。");
             return;
@@ -99,14 +99,14 @@ public partial class MainWindow
     {
         if (key != AnnotationKey) return false;
         MaterializeActiveAnnotations();
-        if (!annotationHistory.TryGetValue(key, out var annotations)) return false;
+        var annotations = annotationHistory.GetValueOrDefault(key) ?? new NodeAnnotations();
         var targets = gray ? annotations.GrayRoots : annotations.Marked;
         var edited = targets.ToArray();
         foreach (var id in edited) RecordEdit(key, id, clear: true);
         targets.Clear();
         InvalidateUnannotatedEntry(key);
         ShowAnnotations();
-        return SaveEditedAnnotations(edited);
+        return CommitFileState(null, edited, clearSourceMarks: !gray);
     }
 
     private async void ShowAnnotations()

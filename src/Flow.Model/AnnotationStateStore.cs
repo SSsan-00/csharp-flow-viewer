@@ -16,6 +16,20 @@ public sealed record MigrationReceipt(string OriginalHash, string Diagram, strin
         FileViewState.Key("migration-receipt-v1", originalHash, diagram, node, kind);
 }
 
+// A user's explicit source review, not a receipt for a matching execution graph.
+public sealed record StoredSourceMark(string InputHash, string Owner, int Offset, int Length, bool Marked)
+{
+    [JsonIgnore] public string Key => CreateKey(InputHash, Owner, Offset, Length);
+
+    public static string CreateKey(string inputHash, string owner, int offset, int length) =>
+        FileViewState.Key("source-mark.v1", inputHash, owner,
+            offset.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    public bool Fits(string inputHash, int textLength) =>
+        InputHash == inputHash && Offset >= 0 && Length > 0 && Length <= textLength - Offset;
+}
+
 public sealed record PersistedAnnotationState
 {
     [JsonRequired] public int Version { get; init; } = 2;
@@ -30,6 +44,7 @@ public sealed record PersistedAnnotationState
     [JsonRequired] public HashSet<string> Originals { get; init; } = [];
     [JsonRequired] public Dictionary<string, string> LegacyProofs { get; init; } = [];
     public Dictionary<string, RazorEditEvidence> RazorEdits { get; init; } = [];
+    public Dictionary<string, StoredSourceMark> SourceMarks { get; init; } = [];
 
     // The hash describes the bytes we actually read, including unknown or externally changed data.
     [JsonIgnore] public string? CommittedHash { get; internal init; }
@@ -38,7 +53,8 @@ public sealed record PersistedAnnotationState
     public PersistedAnnotationState CopyForEdit() => this with
     {
         Diagrams = new(Diagrams), Receipts = new(Receipts), EditedTargets = new(EditedTargets),
-        Originals = new(Originals), LegacyProofs = new(LegacyProofs), RazorEdits = new(RazorEdits)
+        Originals = new(Originals), LegacyProofs = new(LegacyProofs), RazorEdits = new(RazorEdits),
+        SourceMarks = new(SourceMarks)
     };
 }
 
@@ -165,6 +181,9 @@ public sealed class AnnotationStateStore
             || state.View is { Version: not 1 } or { Annotations: null }
             || state.Diagrams is null || state.Receipts is null || state.EditedTargets is null
             || state.Originals is null || state.LegacyProofs is null || state.RazorEdits is null
+            || state.SourceMarks is null || state.SourceMarks.Any(pair => pair.Value is not { } mark
+                || !IsHash(mark.InputHash) || !IsHash(mark.Owner) || mark.Offset < 0 || mark.Length <= 0
+                || mark.Offset > int.MaxValue - mark.Length || pair.Key != mark.Key)
             || state.Diagrams.Any(pair => string.IsNullOrEmpty(pair.Key) || pair.Value is null)
             || state.ActiveDiagram is { } active && !state.Diagrams.ContainsKey(active)
             || state.LegacyViewHash is { } legacyView && !state.Originals.Contains(legacyView)

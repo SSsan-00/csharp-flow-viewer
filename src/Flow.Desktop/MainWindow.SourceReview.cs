@@ -19,6 +19,8 @@ public partial class MainWindow
         public ProjectFile File { get; }
         public LoadedSource Loaded { get; }
         public int TextLength { get; }
+        private string? sourceMarkInputHash;
+        public string SourceMarkInputHash => sourceMarkInputHash ??= AnnotationMatcher.InputHash(Loaded.Text);
         public Dictionary<int, UnannotatedEntry> Entries { get; } = [];
         public Dictionary<int, Task<UnannotatedEntry>> Pending { get; } = [];
         public ReviewSnapshotWork? Snapshot { get; set; }
@@ -80,6 +82,7 @@ public partial class MainWindow
         var savedPaintKeys = annotationHistory.Where(item => item.Value.Marked.Count > 0 || item.Value.GrayRoots.Count > 0)
             .Select(item => item.Key).ToHashSet();
         sourceReview = new(file, loaded, Editor.Document.TextLength, lifetime.Token, savedPaintKeys);
+        if (annotationFiles?.State.SourceMarks.Count > 0) RefreshSourceAnnotations();
         UpdateReviewCoverage(sourceReview);
     }
 
