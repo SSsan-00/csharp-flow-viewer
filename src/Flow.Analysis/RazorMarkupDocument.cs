@@ -263,8 +263,9 @@ internal sealed class RazorMarkupDocument
 
     // Only a whole Raw output line qualifies. Raw used as a JS operand or ordinary
     // text mentioning Html.Raw does not turn the surrounding block into evidence.
-    internal bool ContainsStandaloneRawExpression(TextSpan output, SourceRange script)
+    internal bool ContainsStandaloneRawExpression(TextSpan output, SourceRange script, out bool onlyDynamicExpression)
     {
+        onlyDynamicExpression = false;
         var start = Math.Max(output.Start, script.Offset);
         var end = Math.Min(output.End, script.Offset + script.Length);
         if (start >= end) return false;
@@ -284,7 +285,10 @@ internal sealed class RazorMarkupDocument
             if (prefix.StartsWith("@:", StringComparison.Ordinal)) prefix = prefix[2..].TrimStart();
             var exact = prefix.SequenceEqual("@") && (suffix.IsEmpty || suffix.SequenceEqual(";"))
                 || prefix.SequenceEqual("@(") && (suffix.SequenceEqual(")") || suffix.SequenceEqual(");"));
-            if (exact && IsRawOutput(expression)) return true;
+            if (!exact || !IsRawOutput(expression)) continue;
+            onlyDynamicExpression = !IsDynamic(output.Start, expression.Start - output.Start)
+                && !IsDynamic(expression.End, output.End - expression.End);
+            return true;
         }
         return false;
     }

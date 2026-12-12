@@ -177,15 +177,20 @@ public static class ProjectLoader
         properties["Configuration"] = options.Configuration;
         if (options.TargetFramework is { } tfm)
             properties["TargetFramework"] = tfm;
-        var evaluated = await EvaluateAsync(path, properties, token, includeItems: true).ConfigureAwait(false);
-        var intermediatePath = Property(evaluated, "BaseIntermediateOutputPath");
-        var intermediate = string.IsNullOrWhiteSpace(intermediatePath) ? null :
-            Path.GetFullPath(intermediatePath.Replace('\\', Path.DirectorySeparatorChar),
-                Path.GetDirectoryName(Path.GetFullPath(path))!);
         var workspace = MSBuildWorkspace.Create(properties);
         try
         {
-            var project = await workspace.OpenProjectAsync(path, cancellationToken: token).ConfigureAwait(false);
+            // Item evaluation is read-only and independent of the Roslyn workspace.
+            // Both use identical globals; never publish a session until both agree with the requested options.
+            var opening = workspace.OpenProjectAsync(path, cancellationToken: token);
+            var evaluation = EvaluateAsync(path, properties, token, includeItems: true);
+            await Task.WhenAll(opening, evaluation).ConfigureAwait(false);
+            var project = await opening.ConfigureAwait(false);
+            var evaluated = await evaluation.ConfigureAwait(false);
+            var intermediatePath = Property(evaluated, "BaseIntermediateOutputPath");
+            var intermediate = string.IsNullOrWhiteSpace(intermediatePath) ? null :
+                Path.GetFullPath(intermediatePath.Replace('\\', Path.DirectorySeparatorChar),
+                    Path.GetDirectoryName(Path.GetFullPath(path))!);
             var solution = project.Solution;
             foreach (var referenceProject in solution.Projects)
                 solution = solution.WithProjectAnalyzerReferences(referenceProject.Id, []);

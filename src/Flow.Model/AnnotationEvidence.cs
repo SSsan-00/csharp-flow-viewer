@@ -40,6 +40,9 @@ public sealed class PreparedAnnotationDiagram
         if (graph.HasSourceAnchoredClientProjection)
             SourceAnchoredClientNodes = graph.Nodes.Where(node => node.IsSourceAnchoredClientProjection)
                 .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        if (graph.HasOpaqueRazorScriptOutput)
+            AuthoredOpaqueSourceBlocks = graph.Nodes.Where(node => node.IsAuthoredOpaqueSourceBlock)
+                .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
     }
 
     internal AnchoredDiagramState State { get; }
@@ -48,6 +51,7 @@ public sealed class PreparedAnnotationDiagram
     internal int TextLength => Text.Length;
     internal AnnotationVertexIndex Index { get; }
     internal HashSet<string>? SourceAnchoredClientNodes { get; }
+    internal HashSet<string>? AuthoredOpaqueSourceBlocks { get; }
     public AnnotationScope Scope => State.Scope;
     public AnnotationOwner Owner => State.Owner;
     public string LayoutHash => State.LayoutHash;

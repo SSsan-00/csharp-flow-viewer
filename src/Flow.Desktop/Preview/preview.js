@@ -19,7 +19,7 @@
   let generation = 0, version = 0, drag, suppressClick;
   let menuNode, fittedRevision;
   const mermaidTimeoutMs = 5000;
-  let mermaidPending = false;
+  let mermaidPending;
   const originalStyles = new WeakMap();
   const annotationNodes = new Map();
   let appliedMarks = new Set(), appliedGray = new Set();
@@ -68,17 +68,15 @@
     sendZoom();
   }
 
-  async function waitForMermaid(renderPromise) {
-    // Mermaid queues calls internally. Only settlement frees its slot, even if our wait has expired.
-    mermaidPending = true;
-    const result = renderPromise.finally(() => { mermaidPending = false; });
+  function waitForMermaid(renderPromise, { text, theme, diagramRevision }) {
+    // Replaying view state can re-send the same graph while Mermaid is still busy.
+    // Share its original deadline; only actual settlement frees Mermaid's slot.
+    const settled = renderPromise.finally(() => { mermaidPending = undefined; });
     let timer;
-    try {
-      const deadline = new Promise(resolve => { timer = setTimeout(() => resolve(null), mermaidTimeoutMs); });
-      return await Promise.race([result, deadline]);
-    } finally {
-      clearTimeout(timer);
-    }
+    const deadline = new Promise(resolve => { timer = setTimeout(() => resolve(null), mermaidTimeoutMs); });
+    const result = Promise.race([settled, deadline]).finally(() => clearTimeout(timer));
+    mermaidPending = { text, theme, diagramRevision, result };
+    return result;
   }
 
   async function render(message, request) {
@@ -96,15 +94,21 @@
       const { nodes, edges } = message;
       if (!Array.isArray(nodes) || !Array.isArray(edges)) throw new TypeError("Invalid preview graph.");
       let fromMermaid = false;
-      if (message.text && !mermaidPending) {
+      if (message.text) {
         try {
-          window.flowMermaid.initialize({
-            startOnLoad: false, securityLevel: "strict", theme: "base",
-            maxTextSize: 400000, maxEdges: 1400, htmlLabels: false,
-            themeVariables: { ...palettes[message.theme], fontFamily: "Segoe UI, sans-serif", fontSize: "15px" },
-            flowchart: { htmlLabels: false, useMaxWidth: false, curve: "basis", nodeSpacing: 35, rankSpacing: 38 }
-          });
-          const result = await waitForMermaid(window.flowMermaid.render("diagram" + request, message.text));
+          let pending = mermaidPending;
+          if (!pending) {
+            window.flowMermaid.initialize({
+              startOnLoad: false, securityLevel: "strict", theme: "base",
+              maxTextSize: 400000, maxEdges: 1400, htmlLabels: false,
+              themeVariables: { ...palettes[message.theme], fontFamily: "Segoe UI, sans-serif", fontSize: "15px" },
+              flowchart: { htmlLabels: false, useMaxWidth: false, curve: "basis", nodeSpacing: 35, rankSpacing: 38 }
+            });
+            waitForMermaid(window.flowMermaid.render("diagram" + request, message.text), message);
+            pending = mermaidPending;
+          }
+          const result = pending.text === message.text && pending.theme === message.theme
+            && pending.diagramRevision === message.diagramRevision ? await pending.result : null;
           if (request !== generation) return;
           if (result) {
             graph.innerHTML = result.svg;
