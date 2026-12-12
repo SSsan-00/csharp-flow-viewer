@@ -148,7 +148,7 @@ jobs:
           $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
           $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
           $saved = Join-Path $env:RUNNER_TEMP ('flow-review-snapshot-' + [guid]::NewGuid())
-          foreach ($stage in 'save', 'comment', 'clear', 'revert', 'code') {
+          foreach ($stage in 'save', 'unchanged', 'comment', 'clear', 'revert', 'code') {
             $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
             $seeds = if ($stage -eq 'revert') { "$saved-clear" } else { $saved }
             dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "review-snapshot-$stage" $input $output $seeds $env:GITHUB_SHA

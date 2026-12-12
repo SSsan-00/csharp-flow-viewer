@@ -36,6 +36,7 @@ internal static class SavedReviewRestart
         File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
         if (save)
         {
+            File.WriteAllText(Path.Combine(fixture, "Other.cshtml"), "<script>function other() {}</script>");
             using var restore = Process.Start(new ProcessStartInfo("dotnet", "restore Synthetic.csproj")
                 { WorkingDirectory = fixture, UseShellExecute = false })!;
             await restore.WaitForExitAsync();
@@ -62,41 +63,42 @@ internal static class SavedReviewRestart
             if (save) Edit("mark");
             var roots = Field<Dictionary<string, NodeAnnotations>>("annotationHistory");
             var marked = roots.GetValueOrDefault(key)?.Marked.Contains(node.Id) == true;
-            Check(marked == (stage is "save" or "comment" or "clear"), "carry only across the safe source edit: " + stage);
-            var previous = Call("PreviousReview") as SavedReviewDiagram;
-            if (stage == "revert") Check(previous is null, "the archived mark did not revive after clear");
-            else Check(previous?.MakePreview() is { } archived && archived.Graph.Nodes.Any(n =>
-                n.Label == "a()" && archived.Roots.Marked.Contains(n.Id)), "saved previous diagram keeps the mark");
+            Check(marked == (stage is "save" or "unchanged" or "comment" or "clear"), "carry only across the safe source edit: " + stage);
             if (stage == "code")
             {
-                var inspecting = VerifyPreviousWindow();
-                Call("ShowPreviousReview", window, new RoutedEventArgs());
-                await inspecting;
+                await VerifyPreviousWindow();
+                var files = Field<ListBox>("FilesBox");
+                var other = Field<ProjectSession>("project").Files.Single(f => f.Path == Path.Combine(fixture, "Other.cshtml"));
+                var reviewed = Field<ProjectSession>("project").Files.Single(f => f.Path == razor);
+                files.SelectedItem = other;
+                await Program.Wait(() => !Field<bool>("busy") && Field<ProjectFile?>("currentFile") == other,
+                    "open unrelated file without showing the prior review");
+                Check(Field<Window?>("previousReviewWindow") is null, "archive closes on navigation");
+                files.SelectedItem = reviewed;
+                await VerifyPreviousWindow();
             }
+            else Check(Field<Window?>("previousReviewWindow") is null,
+                "do not open a separate window when the live diagram has the marks or the user cleared them");
             if (stage == "clear") Edit("clear");
             Console.WriteLine($"PASS review-snapshot-{stage} PID {Environment.ProcessId}.");
             void Edit(string action) => Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id = node.Id, action }));
             async Task VerifyPreviousWindow()
             {
                 Window? popup = null;
-                try
+                await Program.Wait(() => (popup = Field<Window?>("previousReviewWindow")) is { IsVisible: true },
+                    "automatically open the archived WPF diagram without clicking a menu");
+                Check(window.IsEnabled && popup!.Owner == window, "the archive does not block the live viewer");
+                var web = ((DockPanel)popup!.Content).Children.OfType<WebView2CompositionControl>().Single();
+                var timer = Stopwatch.StartNew();
+                while (timer.Elapsed < TimeSpan.FromSeconds(20))
                 {
-                    await Program.Wait(() => (popup = Application.Current.Windows.Cast<Window>()
-                        .SingleOrDefault(w => w != window && w.Title.Contains("前回の図", StringComparison.Ordinal))) is not null,
-                        "open archived WPF diagram");
-                    var web = ((DockPanel)popup!.Content).Children.OfType<WebView2CompositionControl>().Single();
-                    var timer = Stopwatch.StartNew();
-                    while (timer.Elapsed < TimeSpan.FromSeconds(20))
-                    {
-                        if (web.CoreWebView2 is { } core && await core.ExecuteScriptAsync("""
-                            [...document.querySelectorAll("#graph .node.marked")].some(n =>
-                                (n.getAttribute("aria-label") || n.textContent).includes("a()"))
-                            """).WaitAsync(TimeSpan.FromSeconds(5)) == "true") return;
-                        await Task.Delay(40);
-                    }
-                    throw new InvalidDataException("archived mark was not drawn in WebView2");
+                    if (web.CoreWebView2 is { } core && await core.ExecuteScriptAsync("""
+                        [...document.querySelectorAll("#graph .node.marked")].some(n =>
+                            (n.getAttribute("aria-label") || n.textContent).includes("a()"))
+                        """).WaitAsync(TimeSpan.FromSeconds(5)) == "true") return;
+                    await Task.Delay(40);
                 }
-                finally { popup?.Close(); }
+                throw new InvalidDataException("archived mark was not drawn in WebView2");
             }
         }
         finally { window.Close(); }
