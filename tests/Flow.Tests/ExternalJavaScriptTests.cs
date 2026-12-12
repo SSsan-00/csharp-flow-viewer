@@ -959,6 +959,10 @@ public sealed class ExternalJavaScriptTests
         var chained = await session.ReadJavaScriptAsync(session.Files.Single(f => f.Path == libPath), default, jsContext: linked);
         Assert.AreEqual(initial.Dependencies, chained.AnnotationInput!.Dependencies);
         Assert.AreEqual("function audit() { one(); }", chained.Text);
+        Assert.AreEqual(libPath, chained.AnnotationInput.File);
+        Assert.AreEqual(AnnotationMatcher.InputHash(chained.Text), chained.AnnotationInput.InputHash);
+        Assert.AreNotEqual(initial.InputHash, chained.AnnotationInput.InputHash);
+        Assert.IsFalse(chained.AnnotationInput.Standalone);
 
         await File.WriteAllTextAsync(imports, "@using Omega");
         var reimported = await ReadPage(session);

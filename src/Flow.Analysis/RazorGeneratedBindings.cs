@@ -42,9 +42,7 @@ internal sealed class RazorGeneratedBindings
                 if (target is Identifier identifier)
                 {
                     result.blocked.Add(identifier.Name);
-                    result.changedReceivers.Add(identifier.Name);
-                    if (result.staticInitializers.TryGetValue(identifier.Name, out var declaration) && !ReferenceEquals(node, declaration))
-                        result.staticInitializers.Remove(identifier.Name);
+                    result.InvalidateReceiver(identifier.Name, node);
                 }
                 else if (target is MemberExpression member)
                 {
@@ -52,22 +50,25 @@ internal sealed class RazorGeneratedBindings
                     {
                         if (RazorJavaScript.PropertyName(member) is not { } name) return null;
                         result.blocked.Add(name);
-                        result.changedReceivers.Add(name);
-                        result.staticInitializers.Remove(name);
+                        result.InvalidateReceiver(name);
                     }
                     else if (member.Object is Identifier receiver)
                     {
                         result.blocked.Add(receiver.Name);
                         if (RazorBrowserCalls.CouldOverrideRoutineMethod(member))
-                        {
-                            result.changedReceivers.Add(receiver.Name);
-                            result.staticInitializers.Remove(receiver.Name);
-                        }
+                            result.InvalidateReceiver(receiver.Name);
                     }
                 }
             }
         }
         return result;
+    }
+
+    private void InvalidateReceiver(string name, Node? writer = null)
+    {
+        changedReceivers.Add(name);
+        if (staticInitializers.TryGetValue(name, out var initializer) && !ReferenceEquals(writer, initializer))
+            staticInitializers.Remove(name);
     }
 
     public bool IsUnchanged(string name) => !blocked.Contains(name);
@@ -81,9 +82,9 @@ internal sealed class RazorGeneratedBindings
 
     public bool Allows(Expression callee) => callee switch
     {
-        Identifier name => !blocked.Contains(name.Name),
+        Identifier name => IsUnchanged(name.Name),
         MemberExpression { Object: Identifier receiver } member when RazorJavaScript.PropertyName(member) is { } name
-            => !blocked.Contains(receiver.Name) && (receiver.Name != "window" || !blocked.Contains(name)),
+            => IsUnchanged(receiver.Name) && (receiver.Name != "window" || IsUnchanged(name)),
         _ => false
     };
 }
