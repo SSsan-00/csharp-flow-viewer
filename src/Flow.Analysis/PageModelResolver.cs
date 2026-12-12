@@ -65,8 +65,15 @@ internal static class PageModelResolver
                 imports.Select(import => KeyValuePair.Create(import.Path, import.Text)), local.LoadedScripts,
                 compilationHash, typeof(Acornima.Parser).Module.ModuleVersionId,
                 typeof(Microsoft.AspNetCore.Razor.Language.RazorProjectEngine).Module.ModuleVersionId);
-            page.AnnotationInput = new(file.Path, AnnotationInputEvidence.TextHash(text), dependencies,
-                (!page.IsPage || compilationHash is not null) && page.Notices.Count == 0, false);
+            var complete = (!page.IsPage || compilationHash is not null) && page.Notices.Count == 0;
+            var equivalent = complete ? AnnotationInputEvidence.NormalizeLeadingRazorComment(text) : null;
+            page.AnnotationInput = new(file.Path, AnnotationInputEvidence.TextHash(text), dependencies, complete, false)
+            {
+                EquivalentDependencies = equivalent is null ? null : AnnotationInputEvidence.WebHash(file.Path, equivalent, false,
+                    imports.Select(import => KeyValuePair.Create(import.Path, import.Text)), local.LoadedScripts,
+                    compilationHash, typeof(Acornima.Parser).Module.ModuleVersionId,
+                    typeof(Microsoft.AspNetCore.Razor.Language.RazorProjectEngine).Module.ModuleVersionId)
+            };
         }
     }
 

@@ -721,7 +721,7 @@ public partial class MainWindow : Window
         PreviousUnannotatedButton.IsEnabled = NextUnannotatedButton.IsEnabled = !busy && CurrentEntries.Count > 0;
         ListButton.Content = showList ? "図" : "一覧";
         ListButton.IsEnabled = hasGraph && ready && !previewUnavailable;
-        AnnotationsButton.IsEnabled = hasGraph && !busy;
+        AnnotationsButton.IsEnabled = !busy && (hasGraph || annotationFiles?.State.ReviewSnapshots.Count > 0);
         PreviewSearchButton.IsEnabled = webVisible && rendered;
         ZoomIn.IsEnabled = ZoomOut.IsEnabled = FitButton.IsEnabled = webVisible && rendered;
     }
