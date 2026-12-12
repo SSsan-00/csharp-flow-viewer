@@ -68,6 +68,32 @@ public sealed class AnnotationStateStoreTests
     }
 
     [TestMethod]
+    public void SourceMarkIsLocalToExactTextAndCommittedClearCannotBeUndoneByAStaleWriter()
+    {
+        var store = new AnnotationStateStore(LegacyPath);
+        var originalHash = AnnotationMatcher.InputHash("abcd");
+        var mark = new StoredSourceMark(originalHash, FileViewState.Key("owner"), 1, 2, true);
+        var first = store.Empty();
+        first.SourceMarks.Add(mark.Key, mark);
+        store.Commit(first);
+        var before = store.Read()!;
+        Assert.AreEqual(mark, before.SourceMarks[mark.Key]);
+        Assert.IsTrue(mark.Fits(originalHash, 4));
+        Assert.IsFalse(mark.Fits(AnnotationMatcher.InputHash("abXd"), 4));
+        Assert.IsFalse(mark.Fits(originalHash, 2));
+        var next = before.CopyForEdit();
+        next.SourceMarks[mark.Key] = mark with { Marked = false };
+        store.Commit(next);
+        Assert.ThrowsExactly<IOException>(() => store.Commit(before));
+        Assert.IsFalse(store.Read()!.SourceMarks[mark.Key].Marked);
+
+        var invalid = store.Read()!.CopyForEdit();
+        invalid.SourceMarks.Add("not-this-mark", mark);
+        Assert.ThrowsExactly<JsonException>(() => store.Commit(invalid));
+        Assert.IsFalse(store.Read()!.SourceMarks[mark.Key].Marked);
+    }
+
+    [TestMethod]
     public void AcceptedLegacyTargetStaysBoundAcrossLaterPendingDecisions()
     {
         var store = new AnnotationStateStore(LegacyPath);

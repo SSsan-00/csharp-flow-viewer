@@ -35,12 +35,17 @@ internal static class RazorSwitch
         var legacyLoad = stage?.StartsWith("razor-opaque-legacy-load-", StringComparison.Ordinal) == true;
         var windowOnload = stage?.StartsWith("razor-opaque-window-onload-", StringComparison.Ordinal) == true;
         var onloadCall = stage?.StartsWith("razor-opaque-onload-call-", StringComparison.Ordinal) == true;
-        var opaqueMixed = onloadCall || windowOnload || legacyLoad || stage?.StartsWith("razor-opaque-mixed-", StringComparison.Ordinal) == true;
+        var sourceOnly = stage?.StartsWith("razor-source-only-", StringComparison.Ordinal) == true;
+        var sourceOnlyClear = stage == "razor-source-only-clear";
+        var sourceOnlyCleared = stage == "razor-source-only-cleared";
+        var sourceOnlyChanged = stage == "razor-source-only-changed-source";
+        var opaqueMixed = sourceOnly || onloadCall || windowOnload || legacyLoad || stage?.StartsWith("razor-opaque-mixed-", StringComparison.Ordinal) == true;
         var sourceProvenance = stage?.StartsWith("razor-source-provenance-", StringComparison.Ordinal) == true;
         var opaqueOutput = sourceProvenance || opaqueMixed || stage?.StartsWith("razor-opaque-output-", StringComparison.Ordinal) == true;
         var comparisonValue = mixedValues ? "@Model.Value" : "@Html.Raw(Model.Value)";
         var unresolvedSave = stage == "razor-unresolved-model-save" || (rawValues || opaqueOutput) && stage!.EndsWith("-save", StringComparison.Ordinal);
-        var unresolvedReopen = stage == "razor-unresolved-model-reopen" || (rawValues || opaqueOutput) && stage!.EndsWith("-reopen", StringComparison.Ordinal);
+        var unresolvedReopen = sourceOnlyClear || sourceOnlyCleared || sourceOnlyChanged
+            || stage == "razor-unresolved-model-reopen" || (rawValues || opaqueOutput) && stage!.EndsWith("-reopen", StringComparison.Ordinal);
         var unresolvedHeld = stage == "razor-unresolved-model-changed" || (rawValues || opaqueOutput) && stage!.EndsWith("-changed", StringComparison.Ordinal);
         var callReturn = stage == "razor-call-return";
         var bench = benchmarkLines != 0;
@@ -62,7 +67,7 @@ internal static class RazorSwitch
         var rebuilt = stage == "razor-durable-rebuild-hold";
         var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
             || unresolvedReopen || unresolvedHeld || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || crashAttempt || crashReopen || benchHeld || benchRestored;
-        var fixture = reupgrade || cleared || tombstone || raceReopen || crashReopen ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+        var fixture = reupgrade || cleared || tombstone || raceReopen || crashReopen || sourceOnlyCleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
@@ -73,6 +78,8 @@ internal static class RazorSwitch
             {
                 File.Copy(Path.Combine(seeds!, "profile", "last-project.json"),
                     Path.Combine(output, "profile", "last-project.json"));
+                if (sourceOnlyChanged)
+                    File.AppendAllText(Path.Combine(fixture, "A.cshtml"), "\n<p>Source changed.</p>");
                 if (unresolvedHeld)
                 {
                     if (opaqueOutput)
@@ -105,6 +112,7 @@ internal static class RazorSwitch
                 {
                     var state = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
                     state.Remove("RazorEdits");
+                    state.Remove("SourceMarks"); // Simulate a saved file from before source marks.
                     File.WriteAllText(path, state.ToJsonString());
                 }
             }
@@ -189,7 +197,8 @@ internal static class RazorSwitch
                     var path = Path.Combine(fixture, "A.cshtml");
                     File.WriteAllText(path, File.ReadAllText(path).Replace(
                         "@:@Html.Raw(Model.BuildScript(Model.Status))",
-                        "@:@(Html.Raw(Model.BuildScript(Model.Status)));\n@:afterRender();",
+                        sourceOnly ? "@:@Html.Raw(Model.BuildScript(Model.Status));\n@:@Html.Raw(Model.BuildScript(Model.Status));"
+                            : "@:@(Html.Raw(Model.BuildScript(Model.Status)));\n@:afterRender();",
                         StringComparison.Ordinal));
                     if (legacyLoad)
                         File.AppendAllText(path, "\n<script>window.attachEvent('onLOAD', secondCheck);</script>\n");
@@ -288,6 +297,38 @@ internal static class RazorSwitch
                 var mark = graph.Nodes.Single(node => opaqueMixed
                     ? node.Label == "生成JS（未確定）" && node.SyntaxRole is null
                     : node.SyntaxRole == role);
+                if (sourceOnly)
+                {
+                    if (unresolvedSave)
+                    {
+                        Edit(mark.Id, "mark");
+                        await Open("B.cshtml");
+                        Check(Roots().Marked.Count == 0 && Paint().Length == 0, "another file cannot receive a source mark");
+                        await Open("A.cshtml");
+                    }
+                    var expectedSource = !sourceOnlyCleared && !sourceOnlyChanged;
+                    Check(Roots().Marked.Count == 0 && HasColor(mark.Source!, true) == expectedSource,
+                        "unreplayable diagram mark remains visible at the exact source range only");
+                    await Program.Wait(() => Field<bool>("rendered"), "source-only fixture rendered");
+                    var sourceBrowser = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                    var querySourceOnly = $$"""
+                        [...document.querySelectorAll('#graph [data-flow-id]')]
+                            .find(node => node.dataset.flowId === {{JsonSerializer.Serialize(mark.Id)}})
+                            ?.classList.contains('marked')
+                        """;
+                    var markedSvg = await sourceBrowser.ExecuteScriptAsync(querySourceOnly);
+                    Check(markedSvg == "false", "unknown browser block is not colored by a source-only record: " + markedSvg);
+                    if (sourceOnlyClear)
+                    {
+                        var key = (string)type.GetProperty("AnnotationKey", members)!.GetValue(window)!;
+                        Check(Call("ClearConfirmedAnnotations", key, false) is true,
+                            "clear all reaches source marks even with no diagram roots");
+                        Check(!HasColor(mark.Source!, true), "clear immediately removes the source highlight");
+                        File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
+                    }
+                    Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
+                    return;
+                }
                 var condition = graph.Nodes.Single(node => node.Kind == NodeKind.Condition
                     && node.SyntaxRole == "if" && node.GeneratedFrom is null && node.Label == "Model.Enabled");
                 var other = graph.Nodes.Single(node => node.Label == "firstCheck()");
@@ -355,9 +396,12 @@ internal static class RazorSwitch
                 Check(Roots().Marked.SetEquals(expectedMarks) && Roots().GrayRoots.Count == 0,
                     "exact authored marks recover; no browser call or gray is replayed");
                 var expectOutputMark = expected;
-                await Program.Wait(() => HasColor(mark.Source!, true) == expectOutputMark
-                    && HasColor(condition.Source!, true) == expected
-                    && authoredJs.All(node => HasColor(node.Source!, true) == expected)
+                // This stage changes the C# generator, not the Razor document: only the
+                // graph marks lose their proof. Explicit marks remain on the exact source.
+                var expectSourceMark = expected || unresolvedHeld;
+                await Program.Wait(() => HasColor(mark.Source!, true) == expectSourceMark
+                    && HasColor(condition.Source!, true) == expectSourceMark
+                    && authoredJs.All(node => HasColor(node.Source!, true) == expectSourceMark)
                     && Field<bool>("rendered") && !ReviewUpdating(),
                     "authored Razor source colors and SVG ready");
                 var browser = Field<WebView2CompositionControl>("Web").CoreWebView2;
@@ -630,8 +674,9 @@ internal static class RazorSwitch
                     var original = proof.GetProperty("Analyzer").GetString();
                     var current = typeof(RazorSourceFile).Module.ModuleVersionId.ToString("N");
                     Check(original != current, "the rebuild must have a different analyzer identity");
-                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
-                        "a different analyzer identity must not apply the old roots");
+                    Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0
+                        && HasColor(first.Source!, true) && !HasColor(second.Source!, false),
+                        "a different analyzer identity holds the old diagram roots, not the explicit source mark");
                     var record = state.GetProperty("Diagrams").GetProperty(state.GetProperty("ActiveDiagram").GetString()!);
                     Check(record.GetProperty("Marked").EnumerateArray().Single().GetString() == first.Id
                         && record.GetProperty("GrayRoots").EnumerateArray().Single().GetString() == second.Id,

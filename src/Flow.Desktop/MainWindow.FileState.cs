@@ -40,13 +40,17 @@ public partial class MainWindow
 
     private bool SaveFileState() => CommitFileState(null);
 
-    private bool CommitFileState(RestoredView? importedView, IReadOnlyCollection<string>? explicitTargets = null)
+    private bool CommitFileState(RestoredView? importedView, IReadOnlyCollection<string>? explicitTargets = null,
+        bool clearSourceMarks = false)
     {
         if (fileStatePath is null || !HasSource || annotationFiles is not { } files) return false;
         try
         {
             var next = files.State.CopyForEdit();
             var view = CaptureFileState() with { Annotations = [], Node = null, Viewport = null };
+            if (explicitTargets is not null && method is { } markOwner && AnnotationKey is { } markKey
+                && sourceReview is { } markReview)
+                EditStoredSourceMarks(next, markKey, markReview, markOwner, explicitTargets, clearSourceMarks);
             var active = next.ActiveDiagram;
             var savedViewport = false;
             // If a close or reload races with restore, keep the committed anchor selection
@@ -75,7 +79,12 @@ public partial class MainWindow
             using var timing = FlowTiming.Log.Measure("annotation-migration-save");
             var committed = files.Store.Commit(next with { ActiveDiagram = active, View = view });
             annotationFiles = files with { State = committed };
-            if (explicitTargets is not null && sourceReview is { } updated) updated.SavedRecords = null;
+            if (explicitTargets is not null && sourceReview is { } updated)
+            {
+                updated.SavedRecords = null;
+                if (updated.File.IsRazor && (files.State.SourceMarks.Count != 0 || committed.SourceMarks.Count != 0))
+                    RefreshSourceAnnotations();
+            }
             if (savedViewport && sourceReview is { } showing) showing.CompatibleViewportRecord = active;
             return true;
         }

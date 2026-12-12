@@ -244,6 +244,8 @@ public partial class MainWindow
         var conflicting = appliedRoots.Where(item => !item.Current && !local.Contains(item.Decision.NewId!))
             .GroupBy(item => item.Decision.NewId!).Where(group => group.Select(item => item.Decision.Kind).Distinct().Count() > 1)
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        var sourceOwner = review.File.IsRazor && files.State.SourceMarks.Count > 0
+            ? SourceMarkOwner(review.Loaded, entry) : null;
         var addedImport = false;
         var localOutcomes = new Dictionary<string, int>();
         var insufficientRoots = 0;
@@ -258,6 +260,10 @@ public partial class MainWindow
                     || stable is not null && files.State.EditedTargets.Contains(stable);
                 bool cleared = files.State.EditedTargets.Contains(LocalClearKey(localId, id))
                     || stable is not null && files.State.EditedTargets.Contains(ClearedTargetKey(stable));
+                if (!cleared && kind == AnnotationRootKind.Mark && sourceOwner is not null
+                    && current.AnchorFor(id) is { Offset: >= 0, Length: > 0 } site)
+                    cleared = files.State.SourceMarks.GetValueOrDefault(StoredSourceMark.CreateKey(
+                        review.SourceMarkInputHash, sourceOwner, site.Offset, site.Length)) is { Marked: false };
                 bool conflicts = conflicting.Contains(id) || (!authoritative && local.Contains(id))
                     || kind == AnnotationRootKind.Gray && roots.Marked.Contains(id)
                     || kind == AnnotationRootKind.Mark && roots.GrayRoots.Contains(id);
@@ -382,6 +388,8 @@ public partial class MainWindow
             }
             if (differences.Count != 0) text += "\n\nこの図の保存記録との違い： " + string.Join("、", differences.Order(StringComparer.Ordinal));
         }
+        var sourceMarks = StoredSourceRanges().Distinct().Count();
+        if (sourceMarks > 0) text += $"\n\nソースに保存した明示マーク：{sourceMarks:N0} 箇所。図の照合とは別に表示します。";
         if (DescribeActiveRazorHold() is { } detail) text += "\n\nこの図の復元保留： " + detail;
         System.Windows.MessageBox.Show(this, text, "注釈の復元結果", System.Windows.MessageBoxButton.OK,
             System.Windows.MessageBoxImage.Information);

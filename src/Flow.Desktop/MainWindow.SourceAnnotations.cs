@@ -20,8 +20,65 @@ public partial class MainWindow
     private void RefreshSourceAnnotations()
     {
         using var timing = FlowTiming.Log.Measure("source-redraw-request");
-        editorAnnotations.SetRanges(sourceAnnotationGroups.Values.SelectMany(group => group.Ranges));
+        editorAnnotations.SetRanges(sourceAnnotationGroups.Values.SelectMany(group => group.Ranges).Concat(StoredSourceRanges()));
         Editor.TextArea.TextView.Redraw();
+    }
+
+    private IEnumerable<SourceAnnotationRange> StoredSourceRanges()
+    {
+        if (sourceReview is not { File.IsRazor: true } review
+            || annotationFiles?.State.SourceMarks is not { Count: > 0 } marks) yield break;
+        var hash = review.SourceMarkInputHash;
+        foreach (var mark in marks.Values)
+            if (mark.Marked && mark.Fits(hash, review.TextLength))
+                yield return new(mark.Offset, mark.Length, SourceAnnotationTone.ExplicitMark);
+    }
+
+    private static string SourceMarkOwner(LoadedSource loaded, Flow.Analysis.MethodEntry entry)
+    {
+        var owner = BuildAnnotationOwner(loaded, entry);
+        return FileViewState.Key("source-mark-owner.v1", owner.Signature,
+            owner.Offset.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            owner.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), owner.Origin);
+    }
+
+    private bool HasActiveSourceMarks() =>
+        sourceReview is { File.IsRazor: true } review && method is { } entry
+        && annotationFiles?.State.SourceMarks is { Count: > 0 } marks
+        && HasSourceMarks(marks.Values, review, entry);
+
+    private static bool HasSourceMarks(IEnumerable<StoredSourceMark> marks, SourceReview review, Flow.Analysis.MethodEntry entry)
+    {
+        var owner = SourceMarkOwner(review.Loaded, entry);
+        return marks.Any(mark => mark.Marked && mark.Owner == owner
+            && mark.Fits(review.SourceMarkInputHash, review.TextLength));
+    }
+
+    private static bool IsSourceMarkRange(SourceRange? range, SourceReview review) =>
+        range is { Offset: >= 0, Length: > 0 }
+        && range.Length <= review.TextLength - range.Offset
+        && (range.FilePath is null || string.Equals(range.FilePath, review.File.Path, StringComparison.OrdinalIgnoreCase));
+
+    private void EditStoredSourceMarks(PersistedAnnotationState next, string key, SourceReview review,
+        Flow.Analysis.MethodEntry entry, IReadOnlyCollection<string> targets, bool clearAll)
+    {
+        if (!review.File.IsRazor || annotationDiagramSourceVersion != sourceAnnotationVersion) return;
+        var owner = SourceMarkOwner(review.Loaded, entry);
+        var hash = review.SourceMarkInputHash;
+        if (clearAll)
+            foreach (var (id, mark) in next.SourceMarks.Where(pair => pair.Value.Marked && pair.Value.Owner == owner
+                && pair.Value.Fits(hash, review.TextLength)).ToArray())
+                next.SourceMarks[id] = mark with { Marked = false };
+        var roots = annotationHistory.GetValueOrDefault(key);
+        foreach (var id in targets)
+        {
+            var range = nodes.GetValueOrDefault(id)?.Source;
+            if (!IsSourceMarkRange(range, review)) continue;
+            var mark = new StoredSourceMark(hash, owner, range!.Offset, range.Length, roots?.Marked.Contains(id) == true);
+            // A clear creates a source tombstone only if there was a source mark.
+            if (mark.Marked || next.SourceMarks.ContainsKey(mark.Key))
+                next.SourceMarks[mark.Key] = mark;
+        }
     }
 
     private bool AnnotationRootsMatch(string key, HashSet<string> marks, HashSet<string> grayRoots) =>

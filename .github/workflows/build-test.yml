@@ -117,6 +117,19 @@ jobs:
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
           }
+      - name: Verify marks survive as source ranges when the diagram is not replayable
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-source-only-' + [guid]::NewGuid())
+          foreach ($stage in 'save', 'reopen', 'clear', 'cleared', 'changed-source') {
+            $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
+            $seeds = if ($stage -eq 'cleared') { "$saved-clear" } else { $saved }
+            dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "razor-source-only-$stage" $input $output $seeds $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Verify current annotations across file changes and restart
         shell: pwsh
         run: |
