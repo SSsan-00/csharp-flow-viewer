@@ -55,12 +55,18 @@ public static partial class AnnotationMatcher
         var provenMarks = evidence?.Marked.ToHashSet(StringComparer.Ordinal);
         var provenGray = evidence?.Gray.ToHashSet(StringComparer.Ordinal);
         AnnotationVertexIndex? previous = null;
+        bool? identical = null;
+        bool? coverageIsIdentical = null;
         if (reason is null)
         {
             previous = new(saved.Vertices);
             if (!ValidGraph(saved, previous, current.Text) ||
                 !ValidGraph(current.State, current.Index, current.Text)) reason = AnnotationDisposition.Invalid;
-            else if (exactLocal && !SameDiagram(saved, current)) reason = AnnotationDisposition.InputMismatch;
+            else if (exactLocal)
+            {
+                identical = SameDiagram(saved, current);
+                if (identical == false) reason = AnnotationDisposition.InputMismatch;
+            }
         }
         FlowDiagram? oldGraph = null;
         bool? controlCompatible = null;
@@ -102,11 +108,22 @@ public static partial class AnnotationMatcher
             if (IsStructural(source.Kind) && !sameLayout) return Hold(AnnotationDisposition.Insufficient);
             if (kind != AnnotationRootKind.Selection)
             {
-                oldGraph ??= ToGraph(saved);
-                if (!Covered(source, target, kind, oldGraph, previous, current, token))
-                    return Hold(AnnotationDisposition.ExpandedRange);
-                controlCompatible ??= CompatibleControl(saved, current, previous, token);
-                if (!controlCompatible.Value) return Hold(AnnotationDisposition.Incompatible);
+                // The same validated graph induces the same colored set. If all its
+                // nonstructural vertices have a unique identity, Covered cannot reject
+                // any of them. Ambiguous/partial projections still use the per-root checks.
+                coverageIsIdentical ??= !saved.Partial && saved.Scope.Complete && sameLayout
+                    && saved.Vertices.AsSpan().SequenceEqual(current.State.Vertices)
+                    && saved.Edges.AsSpan().SequenceEqual(current.State.Edges)
+                    && current.State.Vertices.All(v => IsStructural(v.Kind) || current.Index.Unique(v));
+                if (!coverageIsIdentical.Value)
+                {
+                    oldGraph ??= ToGraph(saved);
+                    if (!Covered(source, target, kind, oldGraph, previous, current, token))
+                        return Hold(AnnotationDisposition.ExpandedRange);
+                    controlCompatible ??= (identical ??= SameDiagram(saved, current))
+                        || CompatibleControl(saved, current, previous, token);
+                    if (!controlCompatible.Value) return Hold(AnnotationDisposition.Incompatible);
+                }
             }
             return new(id, kind, AnnotationDisposition.Applied, target.Id);
         }
@@ -214,9 +231,8 @@ public static partial class AnnotationMatcher
     private static bool CompatibleControl(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
         AnnotationVertexIndex previous, CancellationToken token)
     {
-        // For the identical projection, a duplicate elsewhere in the graph need not block an independently
-        // unique root. Compare the complete vertex and edge witnesses before taking this shortcut.
-        if (SameDiagram(saved, current)) return true;
+        // The caller has already ruled out identical witnesses. Compare control
+        // through the unique source anchors rather than presentation node IDs.
         var mapped = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var vertex in saved.Vertices)
         {

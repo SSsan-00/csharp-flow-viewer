@@ -52,6 +52,90 @@ public class AnnotationMatcherTests
     }
 
     [TestMethod]
+    public void EquivalentRazorReplayExhaustsTwoRootEvidenceAndRejectsMismatchedScope()
+    {
+        var scope = Scope with { File = "page.cshtml", Language = "Razor" };
+        var graph = Line(Start, First, Audit, End);
+        var original = Prepare(graph, scope: scope);
+        var changed = scope with { InputHash = new string('D', 64), Dependencies = Layout };
+        var current = Prepare(graph, scope: changed);
+        var equivalent = new string('C', 64);
+        var mismatch = new[]
+        {
+            Prepare(graph, scope: changed with { Project = "different project" }),
+            Prepare(graph, scope: changed with { File = "different.cshtml" }),
+            Prepare(graph, scope: changed with { Configuration = "Release" }),
+            Prepare(graph, scope: changed with { TargetFramework = "net10.0" }),
+            Prepare(graph, scope: changed with { Tracking = "different exclusions" }),
+            Prepare(graph, scope: changed, owner: Owner with { Origin = "different origin" }),
+            Prepare(graph with { IsPartial = true }, scope: changed),
+            Prepare(Line(Start, Audit, First, End), scope: changed)
+        };
+        for (int marks = 0; marks < 4; marks++)
+        for (int explicitMarks = 0; explicitMarks < 4; explicitMarks++)
+        for (int clears = 0; clears < 4; clears++)
+        {
+            var witness = AnnotationMatcher.Capture(original, new() { Marked = [.. Ids(marks)], GrayRoots = [End.Id] },
+                Audit.Id, View);
+            var evidence = new SavedReviewDiagram(1, witness, [], Ids(explicitMarks), Ids(clears), equivalent);
+            var actual = AnnotationMatcher.RestoreReviewMarksAfterSourceEdit(evidence, current, equivalent)!;
+            Assert.IsNotNull(actual);
+            Assert.IsTrue(actual.Roots.Marked.SetEquals(Ids(marks & explicitMarks & ~clears)));
+            Assert.IsEmpty(actual.Roots.GrayRoots);
+            Assert.IsNull(actual.Selected);
+            Assert.IsNull(actual.Viewport);
+            Assert.IsNull(AnnotationMatcher.RestoreReviewMarksAfterSourceEdit(evidence, current, Layout));
+            foreach (var candidate in mismatch)
+                Assert.IsNull(AnnotationMatcher.RestoreReviewMarksAfterSourceEdit(evidence, candidate, equivalent));
+        }
+
+        static string[] Ids(int mask) => [.. new[] { First.Id, Audit.Id }.Where((_, bit) => (mask & (1 << bit)) != 0)];
+    }
+
+    [TestMethod]
+    public void IdenticalMatcherAgreesWithCheckedFallbackForEveryThreeVertexGraph()
+    {
+        FlowNode[] nodes = [Start, First, Audit];
+        var possible = (from a in nodes from b in nodes where a != b select new FlowEdge(a.Id, b.Id)).ToArray();
+        for (int edges = 0; edges < 1 << possible.Length; edges++)
+        {
+            var graph = new FlowDiagram(nodes, possible.Where((_, bit) => (edges & (1 << bit)) != 0).ToArray(), []);
+            var current = Prepare(graph);
+            // Reordering forces the original, per-root verification without altering
+            // flow semantics. Independently check expected roots and conflict decisions.
+            var fallback = Prepare(graph with { Nodes = nodes.Reverse().ToArray(), Edges = graph.Edges.Reverse().ToArray() });
+            for (int first = 0; first < 4; first++)
+            for (int audit = 0; audit < 4; audit++)
+            {
+                var requested = new NodeAnnotations();
+                foreach (var (id, flags) in new[] { (First.Id, first), (Audit.Id, audit) })
+                {
+                    if ((flags & 1) != 0) requested.Marked.Add(id);
+                    if ((flags & 2) != 0) requested.GrayRoots.Add(id);
+                }
+                var saved = AnnotationMatcher.Capture(current, requested, null, null);
+                var fast = AnnotationMatcher.Match(saved, current);
+                var checkedMatch = AnnotationMatcher.Match(saved, fallback);
+                CollectionAssert.AreEqual(checkedMatch.Decisions, fast.Decisions);
+                Assert.IsTrue(fast.Roots.Marked.SetEquals(requested.Marked.Except(requested.GrayRoots)));
+                Assert.IsTrue(fast.Roots.GrayRoots.SetEquals(requested.GrayRoots.Except(requested.Marked)));
+            }
+        }
+    }
+
+    [TestMethod]
+    public void IdenticalDiagramStillRejectsColorSpreadToAnAmbiguousNonRoot()
+    {
+        var clone = First with { Id = "clone" };
+        var graph = Line(Start, First, clone, Audit, End);
+        var current = Prepare(graph);
+        var saved = AnnotationMatcher.Capture(current, new() { Marked = [Audit.Id] }, null, null);
+        var restored = AnnotationMatcher.Match(saved, current);
+        Assert.AreEqual(AnnotationDisposition.ExpandedRange, restored.Decisions.Single().Disposition);
+        Assert.IsEmpty(restored.Roots.Marked);
+    }
+
+    [TestMethod]
     public void IncompleteRazorRestoresOnlyAnExactLocalEditFromTheActiveSession()
     {
         var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
