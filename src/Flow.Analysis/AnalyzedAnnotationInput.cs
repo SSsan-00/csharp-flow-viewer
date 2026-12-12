@@ -5,6 +5,6 @@ public sealed record AnalyzedAnnotationInput(string File, string InputHash, stri
 {
     public string? EquivalentDependencies { get; init; }
 
-    internal AnalyzedAnnotationInput ForScript(JavaScriptSourceFile script) =>
-        this with { File = script.FilePath, InputHash = AnnotationInputEvidence.TextHash(script.Text) };
+    internal AnalyzedAnnotationInput ForScript(string path, string consumedText) =>
+        this with { File = path, InputHash = AnnotationInputEvidence.TextHash(consumedText) };
 }

@@ -308,11 +308,14 @@ public sealed class RazorJavaScript
             && ReferenceEquals(data[target].Unit, module.Unit) ? target : null;
     }
 
-    internal JavaScriptSourceFile? OpenScript(string path,
+    internal JavaScriptSourceFile? OpenScript(string path, AnalyzedAnnotationInput? contextInput = null,
         Func<int, CancellationToken, FlowDiagram>? projectFlow = null)
     {
         if (!externalUnits.TryGetValue(path, out var unit)) return null;
-        return new JavaScriptSourceFile(path, unit.OriginalText, this, projectFlow);
+        return new JavaScriptSourceFile(path, unit.OriginalText, this, projectFlow)
+        {
+            AnnotationInput = contextInput?.ForScript(path, unit.OriginalText)
+        };
     }
 
     internal (int? Method, string? Path) ResolveNavigationTarget(int? id)
@@ -1203,8 +1206,8 @@ public sealed class RazorJavaScript
 
     internal static bool IsDocument(Expression expression, Scope scope) =>
         expression is Identifier { Name: "document" } && !scope.IsDeclared("document")
-        || expression is MemberExpression { Object: Identifier { Name: "window" } } member
-            && !scope.IsDeclared("window") && PropertyName(member) == "document";
+        || expression is MemberExpression member && IsGlobalWindow(member.Object, scope)
+            && PropertyName(member) == "document";
 
     internal static bool IsJQuery(Expression expression, Scope scope, RazorGeneratedBindings? generated = null, int depth = 0)
     {
@@ -1383,13 +1386,13 @@ public sealed class RazorJavaScript
     private static int MappedEnd(ScriptUnit unit, Node node)
     {
         var end = ParsedToProjectedOffset(unit, node.End);
-        var encodedEnd = unit.InlineText?.EncodedOffset(end) ?? end;
+        var encodedEnd = ProjectedToEncodedOffset(unit, end);
         if (!unit.ContainsRazor || end == 0) return encodedEnd;
         var tokenStart = end;
         var start = ParsedToProjectedOffset(unit, node.Start);
         while (tokenStart > start && (char.IsLetterOrDigit(unit.Text[tokenStart - 1])
             || unit.Text[tokenStart - 1] is '_' or '$')) --tokenStart;
-        var encodedStart = unit.InlineText?.EncodedOffset(tokenStart) ?? tokenStart;
+        var encodedStart = ProjectedToEncodedOffset(unit, tokenStart);
         var projected = unit.InlineText?.Encoded ?? unit.Text;
         var length = encodedEnd - encodedStart;
         if (length == 0 || projected.AsSpan(encodedStart, length)
@@ -1400,11 +1403,11 @@ public sealed class RazorJavaScript
         return mappedEnd;
     }
 
-    private static int EncodedOffset(ScriptUnit unit, int offset)
-    {
-        offset = ParsedToProjectedOffset(unit, offset);
-        return unit.InlineText?.EncodedOffset(offset) ?? offset;
-    }
+    private static int EncodedOffset(ScriptUnit unit, int offset) =>
+        ProjectedToEncodedOffset(unit, ParsedToProjectedOffset(unit, offset));
+
+    private static int ProjectedToEncodedOffset(ScriptUnit unit, int offset) =>
+        unit.InlineText?.EncodedOffset(offset) ?? offset;
 
     private static int ParsedToProjectedOffset(ScriptUnit unit, int offset)
     {

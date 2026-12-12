@@ -252,13 +252,9 @@ public sealed class RazorSourceFile
         javaScript.CallSites(null, token).Select(site => inlineLabels.TryGetValue(site.Owner.Id, out var inline)
             ? site with { Source = inline.Source, Owner = IsRegistrationOnly(inline.Name) ? site.Owner : Entries[0] } : site);
 
-    internal JavaScriptSourceFile? OpenScript(string path)
-    {
-        var script = javaScript.OpenScript(path,
+    internal JavaScriptSourceFile? OpenScript(string path) =>
+        javaScript.OpenScript(path, AnnotationInput,
             (id, token) => ConnectJavaScriptRequests(id, javaScript.Analyze(id, token)));
-        if (script is not null) script.AnnotationInput = AnnotationInput?.ForScript(script);
-        return script;
-    }
 
     /// <summary>Bind only declarations belonging to the page's resolved @model type.</summary>
     public void BindHandlers(IReadOnlyList<RazorHandler> pageHandlers, IReadOnlyList<string>? notices = null)

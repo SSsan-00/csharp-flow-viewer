@@ -43,12 +43,8 @@ public sealed class JavaScriptSourceFile
 
     internal IEnumerable<RazorJavaScript.CallSite> CallSites(CancellationToken token) => analyzer.CallSites(null, token);
 
-    internal JavaScriptSourceFile? OpenScript(string path)
-    {
-        var script = analyzer.OpenScript(path, projectFlow);
-        if (script is not null) script.AnnotationInput = AnnotationInput?.ForScript(script);
-        return script;
-    }
+    internal JavaScriptSourceFile? OpenScript(string path) =>
+        analyzer.OpenScript(path, AnnotationInput, projectFlow);
 
     internal static JavaScriptSourceFile Open(RazorJavaScriptFragment fragment, LocalJavaScriptFiles local,
         CancellationToken token, bool collectSourceBrackets)
