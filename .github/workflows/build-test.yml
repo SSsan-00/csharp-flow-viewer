@@ -141,7 +141,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- current-annotations-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
-      - name: Restore the previous marked diagram and carry verified marks after a source edit
+      - name: Restore verified marks on the current diagram without opening another window
         shell: pwsh
         run: |
           $root = (Get-Location).Path

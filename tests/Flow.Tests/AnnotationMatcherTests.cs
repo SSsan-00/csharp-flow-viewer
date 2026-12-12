@@ -32,18 +32,14 @@ public class AnnotationMatcherTests
         AnnotationMatcher.Capture(Prepare(graph, projection), roots ?? new() { Marked = [Audit.Id] }, selection, View);
 
     [TestMethod]
-    public void SavedReviewRemapsIdsAndCarriesOnlyProvenMarksAfterTextEdit()
+    public void SavedReviewCarriesOnlyProvenMarksAfterTextEdit()
     {
         var scope = Scope with { File = "page.cshtml", Language = "Razor" };
         var graph = Line(Start, First, Audit, End);
         var before = Prepare(graph, scope: scope);
         var saved = AnnotationMatcher.Capture(before, new() { Marked = [First.Id, Audit.Id] }, null, null);
         var normalized = new string('C', 64);
-        var snapshot = new SavedReviewDiagram(1, saved, ["start", "first", "audit", "end"], [First.Id], [], normalized);
-        var archive = snapshot.MakePreview()!.Value;
-        CollectionAssert.AreEqual(new[] { "first", "audit" }, archive.Graph.Nodes
-            .Where(n => archive.Roots.Marked.Contains(n.Id)).Select(n => n.Label).ToArray());
-        Assert.IsTrue(archive.Graph.Nodes.All(n => n.Id.StartsWith("review", StringComparison.Ordinal) && n.Source is null));
+        var snapshot = new SavedReviewDiagram(1, saved, [], [First.Id], [], normalized);
         var changed = scope with { InputHash = new string('D', 64), Dependencies = Layout };
         var target = Prepare(graph, scope: changed);
         CollectionAssert.AreEqual(new[] { First.Id },

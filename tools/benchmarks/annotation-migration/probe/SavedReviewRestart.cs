@@ -64,41 +64,44 @@ internal static class SavedReviewRestart
             var roots = Field<Dictionary<string, NodeAnnotations>>("annotationHistory");
             var marked = roots.GetValueOrDefault(key)?.Marked.Contains(node.Id) == true;
             Check(marked == (stage is "save" or "unchanged" or "comment" or "clear"), "carry only across the safe source edit: " + stage);
+            await VerifyCurrentWindow(marked);
             if (stage == "code")
             {
-                await VerifyPreviousWindow();
                 var files = Field<ListBox>("FilesBox");
                 var other = Field<ProjectSession>("project").Files.Single(f => f.Path == Path.Combine(fixture, "Other.cshtml"));
                 var reviewed = Field<ProjectSession>("project").Files.Single(f => f.Path == razor);
                 files.SelectedItem = other;
                 await Program.Wait(() => !Field<bool>("busy") && Field<ProjectFile?>("currentFile") == other,
                     "open unrelated file without showing the prior review");
-                Check(Field<Window?>("previousReviewWindow") is null, "archive closes on navigation");
+                Check(Application.Current.Windows.Count == 1, "opening an unrelated file does not open another window");
                 files.SelectedItem = reviewed;
-                await VerifyPreviousWindow();
+                await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method")?.Name == "review"
+                    && Field<bool>("rendered") && !Updating(), "return to the current diagram");
+                await VerifyCurrentWindow(expectedMark: false);
             }
-            else Check(Field<Window?>("previousReviewWindow") is null,
-                "do not open a separate window when the live diagram has the marks or the user cleared them");
             if (stage == "clear") Edit("clear");
             Console.WriteLine($"PASS review-snapshot-{stage} PID {Environment.ProcessId}.");
             void Edit(string action) => Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id = node.Id, action }));
-            async Task VerifyPreviousWindow()
+            async Task VerifyCurrentWindow(bool expectedMark)
             {
-                Window? popup = null;
-                await Program.Wait(() => (popup = Field<Window?>("previousReviewWindow")) is { IsVisible: true },
-                    "automatically open the archived WPF diagram without clicking a menu");
-                Check(window.IsEnabled && popup!.Owner == window, "the archive does not block the live viewer");
-                var web = ((DockPanel)popup!.Content).Children.OfType<WebView2CompositionControl>().Single();
+                var web = Field<WebView2CompositionControl>("Web");
                 var timer = Stopwatch.StartNew();
                 while (timer.Elapsed < TimeSpan.FromSeconds(20))
                 {
-                    if (web.CoreWebView2 is { } core && await core.ExecuteScriptAsync("""
-                        [...document.querySelectorAll("#graph .node.marked")].some(n =>
-                            (n.getAttribute("aria-label") || n.textContent).includes("a()"))
-                        """).WaitAsync(TimeSpan.FromSeconds(5)) == "true") return;
+                    Check(Application.Current.Windows.Count == 1, "the live viewer never opens an archived window");
+                    if (web.CoreWebView2 is { } core && await core.ExecuteScriptAsync($$"""
+                        [...document.querySelectorAll("#graph .node")].some(n =>
+                            (n.getAttribute("aria-label") || n.textContent).includes("a()")
+                            && n.classList.contains("marked") === {{(expectedMark ? "true" : "false")}})
+                        """).WaitAsync(TimeSpan.FromSeconds(5)) == "true")
+                    {
+                        Check(stage != "code" || Field<FlowDiagram>("diagram").Nodes.Any(n => n.Label.Contains("!ok", StringComparison.Ordinal)),
+                            "the displayed diagram comes from the edited source");
+                        return;
+                    }
                     await Task.Delay(40);
                 }
-                throw new InvalidDataException("archived mark was not drawn in WebView2");
+                throw new InvalidDataException("current marks were not drawn as expected in WebView2");
             }
         }
         finally { window.Close(); }

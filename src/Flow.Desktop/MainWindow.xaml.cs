@@ -200,11 +200,8 @@ public partial class MainWindow : Window
             MethodsBox.ScrollIntoView(entry);
             ApplyFlow(entry, flow, restored: state);
         }
-        else
-        {
-            if (state is not null) RestoreFileState(state);
-            ShowPreviousReviewByDefault(null);
-        }
+        else if (state is not null)
+            RestoreFileState(state);
     }
 
     private void ApplyLoadedFile(ProjectFile file, LoadedSource loaded, string statePath, FileViewState? state)
@@ -309,7 +306,6 @@ public partial class MainWindow : Window
             RestoreFileState(restored);
         RequestRender();
         ShowAnnotations();
-        ShowPreviousReviewByDefault(entry);
         SetStatus(result.IsPartial ? "部分解析 · 診断を確認してください。"
             : $"{result.Nodes.Count:N0} ノード  /  {result.Edges.Count:N0} 遷移" +
                 (source is not null ? "  ·  単純な代入値は図から省略"
@@ -361,7 +357,6 @@ public partial class MainWindow : Window
     {
         ++version;
         ++diagramRevision;
-        previousReviewWindow?.Close();
         diagramSearch = null;
         restoreDiagramSearch = false;
         if (navigationMenu is { } menu) menu.IsOpen = false;
