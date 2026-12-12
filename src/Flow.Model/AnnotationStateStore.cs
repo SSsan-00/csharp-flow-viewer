@@ -45,6 +45,7 @@ public sealed record PersistedAnnotationState
     [JsonRequired] public Dictionary<string, string> LegacyProofs { get; init; } = [];
     public Dictionary<string, RazorEditEvidence> RazorEdits { get; init; } = [];
     public Dictionary<string, StoredSourceMark> SourceMarks { get; init; } = [];
+    public Dictionary<string, SavedReviewDiagram> ReviewSnapshots { get; init; } = [];
 
     // The hash describes the bytes we actually read, including unknown or externally changed data.
     [JsonIgnore] public string? CommittedHash { get; internal init; }
@@ -54,7 +55,7 @@ public sealed record PersistedAnnotationState
     {
         Diagrams = new(Diagrams), Receipts = new(Receipts), EditedTargets = new(EditedTargets),
         Originals = new(Originals), LegacyProofs = new(LegacyProofs), RazorEdits = new(RazorEdits),
-        SourceMarks = new(SourceMarks)
+        SourceMarks = new(SourceMarks), ReviewSnapshots = new(ReviewSnapshots)
     };
 }
 
@@ -181,6 +182,10 @@ public sealed class AnnotationStateStore
             || state.View is { Version: not 1 } or { Annotations: null }
             || state.Diagrams is null || state.Receipts is null || state.EditedTargets is null
             || state.Originals is null || state.LegacyProofs is null || state.RazorEdits is null
+            || state.ReviewSnapshots is null || state.ReviewSnapshots.Any(pair => !IsHash(pair.Key)
+                || pair.Value is not { } snapshot || snapshot.Revision <= 0 || snapshot.Revision > state.Revision + 1
+                || snapshot.Witness is null || snapshot.Labels is null || snapshot.ExplicitMarks is null || snapshot.ClearedMarks is null
+                || snapshot.EquivalentDependencies is not null && !IsHash(snapshot.EquivalentDependencies))
             || state.SourceMarks is null || state.SourceMarks.Any(pair => pair.Value is not { } mark
                 || !IsHash(mark.InputHash) || !IsHash(mark.Owner) || mark.Offset < 0 || mark.Length <= 0
                 || mark.Offset > int.MaxValue - mark.Length || pair.Key != mark.Key)

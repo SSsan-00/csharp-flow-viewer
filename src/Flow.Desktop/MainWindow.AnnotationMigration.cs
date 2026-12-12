@@ -183,6 +183,11 @@ public partial class MainWindow
                 importedViews[hash] = new(match.Selected, match.Viewport);
         }
         foreach (var (id, saved) in records.Local[owner]) AddAnchored(null, id, saved);
+        var reviewKey = ReviewKey(current, loaded);
+        if (loaded.Razor?.AnnotationInput?.EquivalentDependencies is { } equivalent
+            && files.State.ReviewSnapshots.TryGetValue(reviewKey, out var reviewSnapshot)
+            && AnnotationMatcher.RestoreReviewMarksAfterSourceEdit(reviewSnapshot, current, equivalent, token) is { } carried)
+            decisions.AddRange(carried.Decisions.Select(decision => new CandidateDecision(null, localKey, decision, true)));
         foreach (var imported in records.Imported[owner]) AddAnchored(imported.Hash, imported.Hash, imported.State);
         return new(current, decisions, view, importedViews, localHold, localView);
     }
@@ -246,6 +251,7 @@ public partial class MainWindow
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         var sourceOwner = review.File.IsRazor && files.State.SourceMarks.Count > 0
             ? SourceMarkOwner(review.Loaded, entry) : null;
+        var savedReview = files.State.ReviewSnapshots.GetValueOrDefault(ReviewKey(current, review.Loaded));
         var addedImport = false;
         var localOutcomes = new Dictionary<string, int>();
         var insufficientRoots = 0;
@@ -259,7 +265,8 @@ public partial class MainWindow
                 bool explicitEdit = files.State.EditedTargets.Contains(ExactTargetKey(key, id))
                     || stable is not null && files.State.EditedTargets.Contains(stable);
                 bool cleared = files.State.EditedTargets.Contains(LocalClearKey(localId, id))
-                    || stable is not null && files.State.EditedTargets.Contains(ClearedTargetKey(stable));
+                    || stable is not null && files.State.EditedTargets.Contains(ClearedTargetKey(stable))
+                    || kind == AnnotationRootKind.Mark && savedReview?.ClearedMarks.Contains(id, StringComparer.Ordinal) == true;
                 if (!cleared && kind == AnnotationRootKind.Mark && sourceOwner is not null
                     && current.AnchorFor(id) is { Offset: >= 0, Length: > 0 } site)
                     cleared = files.State.SourceMarks.GetValueOrDefault(StoredSourceMark.CreateKey(

@@ -65,7 +65,11 @@ public partial class MainWindow
                     importedView is null ? CompatibleViewport() : importedView.Viewport);
                 ReplaceLocalDiagram(next, active, capture, review.Restored.GetValueOrDefault(entry.Id)?.LocalHold);
                 if (explicitTargets is not null)
+                {
                     UpdateRazorEditEvidence(next, active, current, capture, explicitTargets);
+                    if (diagram is { } snapshotGraph)
+                        SaveReviewSnapshot(next, current, capture, review.Loaded, snapshotGraph, explicitTargets, clearSourceMarks);
+                }
                 savedViewport = current.Scope.Complete && !capture.Partial && capture.Viewport is not null;
             }
             if (method is null) active = null;

@@ -34,6 +34,7 @@ public partial class MainWindow
     private void OpenAnnotationsMenu(object sender, RoutedEventArgs args)
     {
         var menu = AnnotationsButton.ContextMenu;
+        PreviousReviewMenu.IsEnabled = PreviousReview() is not null;
         menu.PlacementTarget = AnnotationsButton;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;

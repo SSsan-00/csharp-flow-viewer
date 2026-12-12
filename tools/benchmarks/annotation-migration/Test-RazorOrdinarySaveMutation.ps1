@@ -59,7 +59,7 @@ Probe 'razor-durable-clear-tombstone' 'tombstone-clean-before' '' $clearedSeed
 $migration = Join-Path $root 'src/Flow.Desktop/MainWindow.AnnotationMigration.cs'
 $migrationBytes = [IO.File]::ReadAllBytes($migration)
 $migrationText = [IO.File]::ReadAllText($migration)
-$pattern = 'bool cleared = files\.State\.EditedTargets\.Contains\(LocalClearKey\(localId, id\)\)\s*\|\| stable is not null && files\.State\.EditedTargets\.Contains\(ClearedTargetKey\(stable\)\);'
+$pattern = 'bool cleared = files\.State\.EditedTargets\.Contains\(LocalClearKey\(localId, id\)\)\s*\|\| stable is not null && files\.State\.EditedTargets\.Contains\(ClearedTargetKey\(stable\)\)\s*\|\| kind == AnnotationRootKind\.Mark && savedReview\?\.ClearedMarks\.Contains\(id, StringComparer\.Ordinal\) == true;'
 if ([regex]::Matches($migrationText, $pattern).Count -ne 1) { throw 'Ambiguous tombstone mutation site.' }
 try {
     [IO.File]::WriteAllText($migration, [regex]::Replace($migrationText, $pattern, 'bool cleared = false;'))

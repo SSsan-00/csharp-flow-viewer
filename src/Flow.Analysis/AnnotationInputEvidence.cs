@@ -52,6 +52,23 @@ public static class AnnotationInputEvidence
         });
     }
 
+    // A top-level single-line Razor comment emits nothing. Preserve its UTF-16
+    // width, and never strip comment-like text from arbitrary JavaScript/Razor.
+    internal static string? NormalizeLeadingRazorComment(string text)
+    {
+        var span = text.AsSpan();
+        int start = 0;
+        while (start < span.Length && span[start] is ' ' or '\t' or '\r' or '\n') start++;
+        var remaining = span[start..];
+        if (!remaining.StartsWith("@*", StringComparison.Ordinal)) return null;
+        int newline = remaining.IndexOfAny('\r', '\n');
+        var line = newline < 0 ? remaining : remaining[..newline];
+        int end = line.IndexOf("*@", StringComparison.Ordinal);
+        if (end < 2 || line[2..end].Contains("@*", StringComparison.Ordinal)
+            || !line[(end + 2)..].Trim().IsEmpty) return null;
+        return string.Concat(span[..(start + 2)], new string(' ', end - 2), span[(start + end)..]);
+    }
+
     public static string? CompilationHash(Compilation compilation, IEnumerable<string> navigablePaths, CancellationToken token)
     {
         try

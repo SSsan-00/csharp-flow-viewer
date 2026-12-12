@@ -18,6 +18,26 @@ public static partial class AnnotationMatcher
             ? MatchCore(saved, current, exactLocal: true, editedInSession: true, token, evidence)
             : Match(saved, current, token);
 
+    public static AnnotationMatch? RestoreReviewMarksAfterSourceEdit(SavedReviewDiagram saved,
+        PreparedAnnotationDiagram current, string equivalentDependencies, CancellationToken token = default)
+    {
+        var witness = saved.Witness;
+        if (!IsHash(equivalentDependencies) || saved.EquivalentDependencies != equivalentDependencies
+            || witness is not { Scope.Complete: true, Owner: not null, Partial: false, Marked: not null,
+                Vertices: not null, Edges: not null }
+            || !current.Scope.Complete || current.State.Partial || witness.Scope.InputHash == current.Scope.InputHash
+            || witness.Owner != current.Owner || witness.Scope.Language != "Razor"
+            || (witness.Scope with { Dependencies = current.Scope.Dependencies, InputHash = current.Scope.InputHash }) != current.Scope
+            || !HasInputEvidence(witness.Scope) || !ValidGraph(witness, new(witness.Vertices), current.Text)
+            || !SameDiagram(witness, current))
+            return null;
+
+        var authored = witness.Marked.Intersect(saved.ExplicitMarks, StringComparer.Ordinal)
+            .Except(saved.ClearedMarks, StringComparer.Ordinal).ToArray();
+        return Match(witness with { Scope = current.Scope, Marked = authored, GrayRoots = [],
+            Selected = null, Viewport = null }, current, token);
+    }
+
     private static AnnotationMatch MatchCore(AnchoredDiagramState saved, PreparedAnnotationDiagram current,
         bool exactLocal, bool editedInSession, CancellationToken token, RazorEditEvidence? evidence = null)
     {

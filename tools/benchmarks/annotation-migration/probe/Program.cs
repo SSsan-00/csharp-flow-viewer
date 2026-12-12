@@ -88,6 +88,13 @@ internal static class Program
             await RazorSwitch.RunAsync(input, output, overview: false, stage, seeds);
             return;
         }
+#if SAVED_REVIEW_DIAGRAM
+        if (stage.StartsWith("review-snapshot-", StringComparison.Ordinal))
+        {
+            await SavedReviewRestart.RunAsync(stage["review-snapshot-".Length..], input, output, seeds);
+            return;
+        }
+#endif
         if (stage is "current-annotations-save" or "current-annotations-reopen")
         {
             await CurrentAnnotationRestart.RunAsync(stage.EndsWith("-save", StringComparison.Ordinal), input, output, seeds);

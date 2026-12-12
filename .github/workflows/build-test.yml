@@ -141,6 +141,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- current-annotations-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
+      - name: Restore the previous marked diagram and carry verified marks after a source edit
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $saved = Join-Path $env:RUNNER_TEMP ('flow-review-snapshot-' + [guid]::NewGuid())
+          foreach ($stage in 'save', 'comment', 'clear', 'revert', 'code') {
+            $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
+            $seeds = if ($stage -eq 'revert') { "$saved-clear" } else { $saved }
+            dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "review-snapshot-$stage" $input $output $seeds $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Build the Razor sample
         run: dotnet build samples/OrderProcessing/OrderProcessing.csproj --configuration Release
       - name: Save test results
