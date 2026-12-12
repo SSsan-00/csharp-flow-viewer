@@ -55,23 +55,18 @@ public static partial class AnnotationMatcher
         var provenMarks = evidence?.Marked.ToHashSet(StringComparer.Ordinal);
         var provenGray = evidence?.Gray.ToHashSet(StringComparer.Ordinal);
         AnnotationVertexIndex? previous = null;
-        bool? identical = null;
         bool? coverageIsIdentical = null;
         if (reason is null)
         {
             previous = new(saved.Vertices);
             if (!ValidGraph(saved, previous, current.Text) ||
                 !ValidGraph(current.State, current.Index, current.Text)) reason = AnnotationDisposition.Invalid;
-            else if (exactLocal)
-            {
-                identical = SameDiagram(saved, current);
-                if (identical == false) reason = AnnotationDisposition.InputMismatch;
-            }
+            else if (exactLocal && !SameDiagram(saved, current)) reason = AnnotationDisposition.InputMismatch;
         }
         FlowDiagram? oldGraph = null;
         bool? controlCompatible = null;
-        var sameLayout = reason is null && saved.Projection == current.State.Projection
-            && saved.LayoutHash == current.LayoutHash && IsHash(saved.LayoutHash);
+        // With no rejection, the projection and both layout hashes have already been validated.
+        var sameLayout = reason is null && saved.LayoutHash == current.LayoutHash;
         foreach (var (id, kind) in records)
         {
             token.ThrowIfCancellationRequested();
@@ -120,7 +115,8 @@ public static partial class AnnotationMatcher
                     oldGraph ??= ToGraph(saved);
                     if (!Covered(source, target, kind, oldGraph, previous, current, token))
                         return Hold(AnnotationDisposition.ExpandedRange);
-                    controlCompatible ??= (identical ??= SameDiagram(saved, current))
+                    // Exact-local restores have already passed SameDiagram above.
+                    controlCompatible ??= exactLocal || SameDiagram(saved, current)
                         || CompatibleControl(saved, current, previous, token);
                     if (!controlCompatible.Value) return Hold(AnnotationDisposition.Incompatible);
                 }
@@ -162,8 +158,8 @@ public static partial class AnnotationMatcher
             return AnnotationDisposition.Insufficient;
         if (exactLocal)
         {
-            if (current.Scope.Language != "Razor" || saved.Projection != current.State.Projection ||
-                saved.LayoutHash != current.LayoutHash) return AnnotationDisposition.InputMismatch;
+            if (current.Scope.Language != "Razor" || saved.LayoutHash != current.LayoutHash)
+                return AnnotationDisposition.InputMismatch;
         }
         else if (!saved.Scope.Complete || !current.Scope.Complete) return AnnotationDisposition.Insufficient;
         if (saved.Scope != current.Scope) return AnnotationDisposition.InputMismatch;
