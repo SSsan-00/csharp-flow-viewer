@@ -98,6 +98,8 @@ public static partial class AnnotationMatcher
         current.Index.ById.TryGetValue(id, out var vertex) && current.Index.Unique(vertex)
         && (IsAuthoredRazorCondition(vertex) || vertex is
             { Kind: NodeKind.Junction, Anchor: { SyntaxRole: RazorEditEvidence.AuthoredOutputRole, GeneratedFrom: null } }
+            || vertex is { Kind: NodeKind.Junction, Anchor.GeneratedFrom: null }
+                && current.AuthoredOpaqueSourceBlocks?.Contains(id) == true
             || vertex is { Kind: NodeKind.Condition or NodeKind.Call, Anchor.GeneratedFrom: not null }
                 && current.SourceAnchoredClientNodes?.Contains(id) == true)
         && new NodeAnnotations { Marked = [id] }.VisibleMarks(current.Graph)

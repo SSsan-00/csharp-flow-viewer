@@ -324,6 +324,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
         var authoredRawOutput = scriptOutput && dynamic && !splitPrefix && controlStart.HasValue
             && range.Length <= MaxGeneratedScriptLength && document.IsStandaloneRawOutput(range);
         var exactRawValue = false;
+        var projectedClientFlow = false;
         var sourceAnchoredClientProjection = false;
         if (scriptOutput && controlStart is int start && outputNodes < MaxOutputNodes
             && (range.Length <= MaxGeneratedScriptLength || dynamic && unfoldMixedLoop)
@@ -355,6 +356,7 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             if (branch?.ClientFlow is { } graph && graph.Nodes.Count <= remaining)
             {
                 authoredRawOutput = false;
+                projectedClientFlow = true;
                 // The authored literal fragment is an analyzable static candidate.
                 // Neither a dynamic value slot nor a Razor/parser recovery is proof here.
                 sourceAnchoredClientProjection = branch.IsLiteralSourceProjection && !branch.IsUncertain
@@ -373,19 +375,25 @@ internal sealed class RazorRenderProjector(RazorMarkupDocument document, IReadOn
             outputBudgetExceeded |= outputNodes >= MaxOutputNodes;
             otherIncompleteEvidence = true;
         }
-        // A branch range may cover several statements or a whole <script> tag.
-        // It is not a single markable Raw site, but the enclosing source condition
-        // still belongs to this exact diagram. Never certify the emitted JS here.
-        if (dynamic && !exactRawValue && range.Length <= MaxGeneratedScriptLength
-            && scripts.Any(script => document.ContainsStandaloneRawExpression(range, script.Source)))
-        {
-            sawOpaqueScriptOutput = true;
-            otherIncompleteEvidence = true;
-        }
+        // An exact, script-local source block with one standalone Raw expression can
+        // be marked as a whole. This is not evidence for any of its emitted JS.
+        var authoredOpaqueBlock = false;
+        if (dynamic && !exactRawValue && range.Length <= MaxGeneratedScriptLength)
+            foreach (var script in scripts)
+            {
+                if (!document.ContainsStandaloneRawExpression(range, script.Source, out var onlyDynamicExpression))
+                    continue;
+                sawOpaqueScriptOutput = true;
+                otherIncompleteEvidence = true;
+                if (onlyDynamicExpression && !splitPrefix && controlStart.HasValue && !projectedClientFlow
+                    && script.Source.Offset <= range.Start && range.End <= script.Source.Offset + script.Source.Length)
+                    authoredOpaqueBlock = true;
+            }
         if (splitOutput) outputNodes++;
         nodes.Add(new FlowNode(id, NodeKind.Junction, label, source)
         {
             SyntaxRole = authoredRawOutput && label == "生成JS（未確定）" ? RazorEditEvidence.AuthoredOutputRole : null,
+            IsAuthoredOpaqueSourceBlock = authoredOpaqueBlock && label == "生成JS（未確定）",
             IsSourceAnchoredClientProjection = sourceAnchoredClientProjection
         });
         bodies.Add((span, id));

@@ -698,3 +698,17 @@ Windows CIの `razor-opaque-onload-call-{save,reopen,changed}` は、引数で
 `razor-source-provenance-{save,reopen,changed}` は三種類を実WPF・AvalonEdit・
 実WebView2で確認します。業務HTMLをレンダーした観測や StringBuilder などが
 実行時に作る任意のJSの復元は、この検証・変更には含まれません。
+
+### 複合Raw出力ブロックのマークとプレビューの描画方式
+
+スクリプト内の元ソース範囲が明確で、単独行の `Html.Raw` 以外に動的な式を
+含まない「生成JS（未確定）」ノードは、一つの出力ブロックとして明示マークを
+復元できる。生成されたJSの関数や制御フローを確定するわけではない。
+既存の同一入力・同一グラフ・明示編集の照合と着色範囲の制約を再利用し、
+複数の動的式、未取得の依存、生成内容や参照が変わった場合は強制適用しない。
+
+`razor-opaque-onload-call-{save,reopen,changed}` はファイル往復、解除後の往復、
+独立プロセスでの復元、生成元を変更した場合の保留を検証する。
+`razor-source-provenance-save` は同一図の描画が重なる順序を Promise で固定し、
+大型図向けレイアウトへ切り替わらないことを実WebView2で確認する。
+ファイル選択だけで戻った場合とメソッド往復後の描画方式・表示ノード・マークも比較する。

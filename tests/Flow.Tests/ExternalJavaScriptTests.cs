@@ -1370,11 +1370,11 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
-    [DataRow("@:@(Html.Raw(Model.BuildScript(Model.Status)))")]
-    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status));")]
-    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status))\n@:@Html.Raw(Model.BuildScript(Model.Other))")]
-    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status))\n@:afterRender();")]
-    public async Task RawOutputSpellingsAndMixedStatementsKeepTheAuthoredRazorCondition(string output)
+    [DataRow("@:@(Html.Raw(Model.BuildScript(Model.Status)))", true)]
+    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status));", true)]
+    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status))\n@:@Html.Raw(Model.BuildScript(Model.Other))", false)]
+    [DataRow("@:@Html.Raw(Model.BuildScript(Model.Status))\n@:afterRender();", true)]
+    public async Task RawOutputSpellingsAndMixedStatementsKeepOnlyUnambiguousAuthoredMarks(string output, bool exactBlock)
     {
         using var tree = new Files();
         var path = tree.Add("Pages/Index.cshtml", $$"""
@@ -1405,7 +1405,8 @@ public sealed class ExternalJavaScriptTests
             AnnotationMatcher.InputHash("layout"), page.Text, graph);
         Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorMark(current, authored.Id));
         var opaque = Assert.ContainsSingle(graph.Nodes.Where(n => n.Label == "生成JS（未確定）"));
-        Assert.IsNull(opaque.SyntaxRole, "a mixed or unrecognized output span is not a standalone mark target");
+        Assert.IsNull(opaque.SyntaxRole, "the mixed output span is not a standalone Raw site");
+        Assert.AreEqual(exactBlock, AnnotationMatcher.CanReplayAuthoredRazorMark(current, opaque.Id));
         var stored = AnnotationMatcher.Capture(current, new() { Marked = [authored.Id, opaque.Id] }, null, null);
         var evidence = RazorEditEvidence.Capture("condition", stored, 1, RazorEditEvidence.AuthoredOutputReason,
             "test", [authored.Id, opaque.Id], [])!;
@@ -1417,9 +1418,10 @@ public sealed class ExternalJavaScriptTests
         }, owner, AnnotationMatcher.Projection, current.LayoutHash, opened.Text, opened.Analyze(entry.Id));
         var replay = AnnotationMatcher.RestorePersistedLocalRazor(stored, reopened, evidence, "condition", 1,
             RazorEditEvidence.AuthoredOutputReason, "test");
-        CollectionAssert.AreEquivalent(new[] { authored.Id }, replay.Roots.Marked.ToArray());
-        Assert.IsFalse(replay.Roots.VisibleMarks(graph).Contains(opaque.Id),
-            "the unknown output must not be marked by reviewing the authored condition");
+        CollectionAssert.AreEquivalent(exactBlock ? new[] { authored.Id, opaque.Id } : new[] { authored.Id },
+            replay.Roots.Marked.ToArray());
+        Assert.IsFalse(new NodeAnnotations { Marked = [authored.Id] }.VisibleMarks(graph).Contains(opaque.Id),
+            "the opaque block must not be marked by reviewing the authored condition alone");
 
         await File.AppendAllTextAsync(path, "\n<script src=\"/missing.js\"></script>");
         var missing = await ReadPage(session);
@@ -1502,7 +1504,7 @@ public sealed class ExternalJavaScriptTests
             var prepared = AnnotationMatcher.Prepare(state, owner, AnnotationMatcher.Projection,
                 AnnotationMatcher.InputHash("layout"), page.Text, graph);
             Assert.IsTrue(AnnotationMatcher.CanReplayAuthoredRazorMark(prepared, authored.Id));
-            foreach (var node in graph.Nodes.Where(node => node.Label is "browserWork()" or "生成JS（未確定）"))
+            foreach (var node in graph.Nodes.Where(node => node.Label == "browserWork()"))
                 Assert.IsFalse(AnnotationMatcher.CanReplayAuthoredRazorMark(prepared, node.Id));
         }
     }

@@ -23,6 +23,8 @@ public sealed record FlowNode(string Id, NodeKind Kind, string Label, SourceRang
     // Recomputed from parsed literal Razor output, never deserialized as proof.
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsSourceAnchoredClientProjection { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsAuthoredOpaqueSourceBlock { get; init; }
 }
 
 public sealed record FlowEdge(string From, string To, string? Label = null, bool IsReachable = true);

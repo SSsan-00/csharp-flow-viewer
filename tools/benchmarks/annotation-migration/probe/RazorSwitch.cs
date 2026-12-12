@@ -297,6 +297,8 @@ internal static class RazorSwitch
                     : [];
                 Check(Call("ActiveRazorProofReason") as string == "razor-authored-opaque-output-mark-v1",
                     "the exact source site can record an explicit mark");
+                if (sourceProvenance && unresolvedSave)
+                    await CheckOverlappingPreviewRenders();
                 if (unresolvedSave)
                 {
                     Edit(condition.Id, "mark");
@@ -325,18 +327,34 @@ internal static class RazorSwitch
                         Check(Roots().Marked.Count == 0 && !HasColor(generatedCall.Source!, true),
                             "cleared literal JS mark stays cleared");
                     }
+                    if (opaqueMixed)
+                    {
+                        Edit(mark.Id, "mark");
+                        await Open("B.cshtml");
+                        Check(Roots().Marked.Count == 0 && Paint().Length == 0, "Razor B never receives the opaque block mark");
+                        await Open("A.cshtml");
+                        Check(Roots().Marked.SetEquals([mark.Id]) && HasColor(mark.Source!, true),
+                            "the visible source block mark must survive A-B-A even though emitted JS is unknown");
+                        Edit(mark.Id, "clear");
+                        await Open("B.cshtml");
+                        await Open("A.cshtml");
+                        Check(Roots().Marked.Count == 0 && !HasColor(mark.Source!, true),
+                            "the cleared opaque block mark must not reappear after a file round trip");
+                    }
                     Edit(condition.Id, "mark");
                     Edit(mark.Id, "mark");
                     foreach (var candidate in authoredJs) Edit(candidate.Id, "mark");
+                    if (sourceProvenance)
+                        await CheckFileAndMethodPresentation(condition.Id);
                     Edit(other.Id, "mark");
                 }
                 var expected = !unresolvedHeld;
                 var expectedJs = expected ? authoredJs.Select(node => node.Id).ToArray() : Array.Empty<string>();
                 string[] expectedMarks = unresolvedSave ? [condition.Id, mark.Id, other.Id, .. expectedJs]
-                    : !expected ? [] : opaqueMixed ? [condition.Id, .. expectedJs] : [condition.Id, mark.Id, .. expectedJs];
+                    : !expected ? [] : [condition.Id, mark.Id, .. expectedJs];
                 Check(Roots().Marked.SetEquals(expectedMarks) && Roots().GrayRoots.Count == 0,
-                    "only the authored condition and Raw site recover; no browser call or gray is replayed");
-                var expectOutputMark = expected && (unresolvedSave || !opaqueMixed);
+                    "exact authored marks recover; no browser call or gray is replayed");
+                var expectOutputMark = expected;
                 await Program.Wait(() => HasColor(mark.Source!, true) == expectOutputMark
                     && HasColor(condition.Source!, true) == expected
                     && authoredJs.All(node => HasColor(node.Source!, true) == expected)
@@ -907,6 +925,101 @@ internal static class RazorSwitch
             return state.GetProperty("Revision").GetInt64();
         }
         T Field<T>(string name) => (T)type.GetField(name, members)!.GetValue(window)!;
+        async Task CheckFileAndMethodPresentation(string markedId)
+        {
+            await Open("B.cshtml");
+            var a = Field<ProjectSession>("project").Files.Single(file => Path.GetFileName(file.Path) == "A.cshtml");
+            Field<ListBox>("FilesBox").SelectedItem = a;
+            await Program.Wait(() => !Field<bool>("busy") && Field<ProjectFile?>("currentFile") == a
+                && Field<MethodEntry?>("method")?.Name == "review" && Field<bool>("rendered") && !ReviewUpdating(),
+                "file switch restores A:review without method selection");
+            var fileView = await Presentation();
+            var methods = Field<ListBox>("MethodsBox");
+            var current = Field<MethodEntry>("method");
+            methods.SelectedItem = methods.Items.Cast<MethodEntry>().Single(entry => entry.Name == "secondCheck");
+            await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method")?.Name == "secondCheck"
+                && Field<bool>("rendered"), "switch to secondCheck");
+            methods.SelectedItem = current;
+            await Program.Wait(() => !Field<bool>("busy") && Field<MethodEntry?>("method") == current
+                && Field<bool>("rendered") && !ReviewUpdating(), "method switch returns to A:review");
+            var methodView = await Presentation();
+            Check(fileView == methodView, "file and method return use the same layout, displayed nodes, and marks");
+            Check(Roots().Marked.Contains(markedId), "matching presentation keeps explicit review progress");
+
+            async Task<(string Layout, string Svg)> Presentation()
+            {
+                var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
+                var rendered = await web.ExecuteScriptAsync("""
+                    JSON.stringify([...document.querySelectorAll("#graph [data-flow-id]")].map(node => [
+                        node.dataset.flowId, node.getAttribute("aria-label") || node.textContent,
+                        node.querySelector(":scope > rect, :scope > polygon, :scope > path, :scope > circle")?.localName,
+                        node.classList.contains("marked"), node.classList.contains("grayed")
+                    ]).sort((a, b) => a[0].localeCompare(b[0])))
+                    """);
+                Check(rendered is not "null" and not "\"[]\"", "presentation has real WebView2 nodes");
+                return (Field<string>("renderedLayout"), rendered);
+            }
+        }
+
+        async Task CheckOverlappingPreviewRenders()
+        {
+            await Program.Wait(() => Field<bool>("rendered"), "initial Mermaid fixture");
+            var web = Field<WebView2CompositionControl>("Web").CoreWebView2;
+            await web.ExecuteScriptAsync("""
+                (() => {
+                    const api = window.flowMermaid;
+                    let release;
+                    const pending = new Promise(resolve => { release = resolve; });
+                    const counts = window.flowReplayRace = { calls: 0, seen: 0, release };
+                    const observe = event => { if (event.data.type === "render") counts.seen++; };
+                    window.chrome.webview.addEventListener("message", observe);
+                    counts.restore = () => {
+                        window.chrome.webview.removeEventListener("message", observe);
+                        window.flowMermaid = api;
+                        delete window.flowReplayRace;
+                    };
+                    window.flowMermaid = {
+                        initialize: (...args) => api.initialize(...args),
+                        render: async (...args) => {
+                            counts.calls++;
+                            await pending;
+                            // Run the real Mermaid renderer on a deterministic tiny graph. The
+                            // application fixture's real SVG is restored before checking marks.
+                            return api.render(args[0], "flowchart TD\n q([ready])");
+                        }
+                    };
+                })()
+                """);
+            try
+            {
+                Call("RequestRender", false);
+                await WaitScript("window.flowReplayRace.calls === 1");
+                Call("RequestRender", false); // same graph, as when file state restores its view
+                await WaitScript("window.flowReplayRace.seen === 2");
+                await web.ExecuteScriptAsync("window.flowReplayRace.release()");
+                await Program.Wait(() => Field<bool>("rendered"), "latest overlapping preview ready");
+                Check(Field<string>("renderedLayout") == "mermaid",
+                    "view replay while Mermaid is pending must not switch the same graph to the large renderer");
+                Check(await web.ExecuteScriptAsync("window.flowReplayRace.calls") == "1", "one native Mermaid render per in-flight graph");
+            }
+            finally
+            {
+                await web.ExecuteScriptAsync("window.flowReplayRace?.release(); window.flowReplayRace?.restore()");
+            }
+            Call("RequestRender", false);
+            await Program.Wait(() => Field<bool>("rendered"), "real fixture redraw after renderer race");
+
+            async Task WaitScript(string expression)
+            {
+                var until = DateTime.UtcNow.AddSeconds(3);
+                while (await web.ExecuteScriptAsync(expression).WaitAsync(TimeSpan.FromSeconds(2)) != "true")
+                {
+                    Check(DateTime.UtcNow < until, "missing preview gate: " + expression);
+                    await Task.Delay(10);
+                }
+            }
+        }
+
         object? Call(string name, params object?[] args) => type.GetMethod(name, members)!.Invoke(window, args);
         void Edit(string id, string action) => Call("ChangeAnnotation", JsonSerializer.SerializeToElement(new { id, action }));
         void Check(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
