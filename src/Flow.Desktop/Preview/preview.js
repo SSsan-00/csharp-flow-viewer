@@ -17,7 +17,7 @@
 
   let width = 0, height = 0, x = 0, y = 0, scale = 1;
   let generation = 0, version = 0, drag, suppressClick;
-  let menuNode, fittedRevision, readOnly;
+  let menuNode, fittedRevision;
   const mermaidTimeoutMs = 5000;
   let mermaidPending;
   const originalStyles = new WeakMap();
@@ -82,7 +82,6 @@
   async function render(message, request) {
     if (request !== generation) return;
     version = message.version;
-    readOnly = message.readOnly === true;
     closeMenu();
     if (fittedRevision !== message.diagramRevision) closeSearch();
     document.body.dataset.theme = message.theme;
@@ -427,7 +426,6 @@
     send("node", node.dataset.flowId);
   });
   viewport.addEventListener("contextmenu", event => {
-    if (readOnly) return;
     event.preventDefault();
     const node = event.target.closest("[data-flow-id]");
     if (!node) { closeMenu(); return; }
