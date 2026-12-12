@@ -177,7 +177,7 @@ public static partial class AnnotationMatcher
         !string.IsNullOrEmpty(owner.Origin) && !string.IsNullOrEmpty(owner.Signature) &&
         owner.Offset >= 0 && owner.Length >= 0 && owner.Offset <= textLength - owner.Length;
 
-    private static bool IsHash(string? value) => value is { Length: 64 } &&
+    internal static bool IsHash(string? value) => value is { Length: 64 } &&
         value.All(c => c is >= '0' and <= '9' or >= 'A' and <= 'F');
 
     private static bool ValidGraph(AnchoredDiagramState state, AnnotationVertexIndex index, string text)

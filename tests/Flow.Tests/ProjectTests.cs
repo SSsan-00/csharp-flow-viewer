@@ -180,52 +180,13 @@ public sealed class ProjectTests
                   <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
                 </Project>
                 """);
-            await File.WriteAllTextAsync(Path.Combine(root, "_ViewImports.cshtml"), """
-                @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-                @using Example.Other
-                """);
+            await File.WriteAllTextAsync(Path.Combine(root, "_ViewImports.cshtml"), RazorHandlerFixture.Imports);
             var pagePath = Path.Combine(root, "Order.cshtml");
-            await File.WriteAllTextAsync(pagePath, """
-                @page
-                @namespace Example.Pages
-                @model OrderModel
-                <form method="post">
-                    <button asp-page-handler="Save">Save</button>
-                    <button asp-page-handler="Override">Override</button>
-                    <button asp-page-handler="Ignored">Ignored</button>
-                    <button asp-page-handler="InheritedIgnored">InheritedIgnored</button>
-                    <button asp-page-handler="Private">Private</button>
-                    <button asp-page-handler="Static">Static</button>
-                </form>
-                """);
+            await File.WriteAllTextAsync(pagePath, RazorHandlerFixture.Page("Example.Pages", "OrderModel"));
+            foreach (var (name, code) in RazorHandlerFixture.Sources())
+                await File.WriteAllTextAsync(Path.Combine(root, name), code);
             var basePath = Path.Combine(root, "BaseHandlers.cs");
-            await File.WriteAllTextAsync(basePath, """
-                using Microsoft.AspNetCore.Mvc.RazorPages;
-                namespace Example.Pages;
-                public class BaseHandlers : PageModel
-                {
-                    public void OnPostSave() { }
-                    public virtual void OnPostOverride() { }
-                    [NonHandler] public void OnPostIgnored() { }
-                    [NonHandler] public virtual void OnPostInheritedIgnored() { }
-                    private void OnPostPrivate() { }
-                    public static void OnPostStatic() { }
-                }
-                """);
             var modelPath = Path.Combine(root, "Order.cshtml.cs");
-            await File.WriteAllTextAsync(modelPath, """
-                namespace Example.Pages;
-                public class OrderModel : BaseHandlers
-                {
-                    public override void OnPostOverride() { }
-                    // NonHandler is inherited when a method is overridden, even without repeating the attribute.
-                    public override void OnPostInheritedIgnored() { }
-                }
-                """);
-            await File.WriteAllTextAsync(Path.Combine(root, "OtherModels.cs"), """
-                namespace Example { public class OrderModel : Microsoft.AspNetCore.Mvc.RazorPages.PageModel { } }
-                namespace Example.Other { public class OrderModel : Microsoft.AspNetCore.Mvc.RazorPages.PageModel { } }
-                """);
             await RestoreAsync(projectPath, root);
             using var project = await ProjectLoader.OpenAsync(projectPath, new ProjectOptions("Debug", "net9.0"), TestContextToken);
             var page = await project.ReadRazorAsync(project.Files.Single(item => item.Path == pagePath), TestContextToken);

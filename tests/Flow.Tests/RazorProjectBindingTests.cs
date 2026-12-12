@@ -292,58 +292,14 @@ public sealed class RazorProjectBindingTests
         try
         {
             var pagePath = Path.Combine(root, "Order.cshtml");
-            var pageText = $$"""
-                @page
-                @namespace {{pageNamespace}}
-                @model {{modelName}}
-                <form method="post">
-                    <button asp-page-handler="Save">Save</button>
-                    <button asp-page-handler="Override">Override</button>
-                    <button asp-page-handler="Ignored">Ignored</button>
-                    <button asp-page-handler="InheritedIgnored">InheritedIgnored</button>
-                    <button asp-page-handler="Private">Private</button>
-                    <button asp-page-handler="Static">Static</button>
-                </form>
-                """;
-            await File.WriteAllTextAsync(pagePath, pageText);
-            await File.WriteAllTextAsync(Path.Combine(root, "_ViewImports.cshtml"), """
-                @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-                @using Example.Other
-                """);
-            var sources = new Dictionary<string, string>
-            {
-                ["BaseHandlers.cs"] = """
-                    using Microsoft.AspNetCore.Mvc.RazorPages;
-                    namespace Example.Pages;
-                    public class BaseHandlers : PageModel
-                    {
-                        public void OnPostSave() { }
-                        public virtual void OnPostOverride() { }
-                        [NonHandler] public void OnPostIgnored() { }
-                        [NonHandler] public virtual void OnPostInheritedIgnored() { }
-                        private void OnPostPrivate() { }
-                        public static void OnPostStatic() { }
-                    }
-                    """,
-                ["Order.cshtml.cs"] = """
-                    namespace Example.Pages;
-                    public class OrderModel : BaseHandlers
-                    {
-                        public override void OnPostOverride() { }
-                        public override void OnPostInheritedIgnored() { }
-                    }
-                    """,
-                ["OtherModels.cs"] = """
-                    namespace Example { public class OrderModel : Microsoft.AspNetCore.Mvc.RazorPages.PageModel { } }
-                    namespace Example.Other { public class OrderModel : Microsoft.AspNetCore.Mvc.RazorPages.PageModel { } }
-                    """
-            };
+            await File.WriteAllTextAsync(pagePath, RazorHandlerFixture.Page(pageNamespace, modelName));
+            await File.WriteAllTextAsync(Path.Combine(root, "_ViewImports.cshtml"), RazorHandlerFixture.Imports);
             using var workspace = new AdhocWorkspace();
             var project = workspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Create(),
                 "Example", "Example", LanguageNames.CSharp, filePath: Path.Combine(root, "Example.csproj"),
                 compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
                 metadataReferences: FrameworkReferences()));
-            foreach (var (name, code) in sources)
+            foreach (var (name, code) in RazorHandlerFixture.Sources())
             {
                 var filePath = Path.Combine(root, name);
                 await File.WriteAllTextAsync(filePath, code);

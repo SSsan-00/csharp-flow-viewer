@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Media;
 using Flow.Model;
@@ -96,8 +94,7 @@ public partial class MainWindow
         return starts is { Length: > 0 } ? new FoldViewState(SourceFoldHash(), starts) : null;
     }
 
-    private string SourceFoldHash() => sourceFoldHash ??=
-        Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(Editor.Text.AsSpan())));
+    private string SourceFoldHash() => sourceFoldHash ??= AnnotationMatcher.InputHash(Editor.Text);
 
     private void RevealSourceOffset(int offset)
     {

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Flow.Model;
@@ -14,8 +13,7 @@ public sealed record FileViewState(
 {
     public FoldViewState? SourceFolds { get; init; }
 
-    public static string Key(params string?[] parts) =>
-        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(parts)));
+    public static string Key(params string?[] parts) => AnnotationMatcher.Hash(parts);
 
     public static FileViewState? Read(string path)
     {

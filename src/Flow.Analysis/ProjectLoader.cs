@@ -44,7 +44,7 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
         .Concat((razorFiles ?? []).Concat(javaScriptFiles ?? []).Concat(webSourceFiles ?? []).Where(File.Exists)
             .Where(path => intermediateDirectory is null || !Path.GetRelativePath(intermediateDirectory, path).IsWithinDirectory())
             .Select(path => new ProjectFile(null, Path.GetRelativePath(Path.GetDirectoryName(project.FilePath!)!, path), path)))
-        .DistinctBy(file => file.Path, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+        .DistinctBy(file => file.Path, PathHelpers.Comparer)
         .OrderBy(file => file.Label, StringComparer.OrdinalIgnoreCase).ToArray();
 
     private IReadOnlySet<string>? navigableCSharpPaths;
@@ -52,14 +52,14 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
     private IReadOnlyDictionary<string, ProjectFile>? filesByPath;
 
     private IReadOnlyDictionary<string, ProjectFile> FilesByPath =>
-        filesByPath ??= Files.ToDictionary(file => file.Path, LocalJavaScriptFiles.PathComparer);
+        filesByPath ??= Files.ToDictionary(file => file.Path, PathHelpers.Comparer);
 
     private LocalJavaScriptFiles LocalScripts() => new(project.FilePath!,
-        javaScriptPaths ??= Files.Where(file => file.IsJavaScript).Select(file => file.Path).ToHashSet(LocalJavaScriptFiles.PathComparer));
+        javaScriptPaths ??= Files.Where(file => file.IsJavaScript).Select(file => file.Path).ToHashSet(PathHelpers.Comparer));
 
     private IReadOnlySet<string> NavigableCSharpPaths => navigableCSharpPaths ??= Files
         .Where(file => file.Id is not null).Select(file => file.Path)
-        .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        .ToHashSet(PathHelpers.Comparer);
 
     private (Compilation Compilation, Diagnostic[] Diagnostics)? declarationDiagnostics;
     private readonly object declarationLock = new();
@@ -132,7 +132,7 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
     {
         if (!file.IsWebSource || !Files.Contains(file))
             throw new ProjectLoadException("対象の HTML/CSS ファイルが見つかりません。");
-        var local = new LocalJavaScriptFiles(project.FilePath!, new HashSet<string>(LocalJavaScriptFiles.PathComparer) { file.Path });
+        var local = new LocalJavaScriptFiles(project.FilePath!, new HashSet<string>(PathHelpers.Comparer) { file.Path });
         var text = local.ReadSourceText(file.Path, token)
             ?? throw new ProjectLoadException("HTML/CSS ファイルを読み込めません。サイズまたはファイルの場所を確認してください。");
         if (file.IsCss) return new(text, [], CssSourceBrackets.Read(text, 0, text.Length, token).ToArray());
@@ -258,7 +258,7 @@ public static class ProjectLoader
             if (full.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) || Path.GetRelativePath(root, full).IsWithinDirectory())
                 paths.Add(full);
         }
-        return paths.Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToArray();
+        return paths.Distinct(PathHelpers.Comparer).ToArray();
     }
 
     private static Dictionary<string, string> DesignTimeProperties() => new()
@@ -317,6 +317,9 @@ public static class ProjectLoader
 
 internal static class PathHelpers
 {
+    internal static readonly StringComparer Comparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
     public static bool IsWithinDirectory(this string relative) =>
         relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
         !Path.IsPathRooted(relative);
