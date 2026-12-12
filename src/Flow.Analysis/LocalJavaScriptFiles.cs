@@ -8,12 +8,10 @@ internal sealed class LocalJavaScriptFiles
     private const int MaxFileBytes = 2 * 1024 * 1024;
     private const long MaxTotalBytes = 8L * 1024 * 1024;
     private const int MaxFileCount = 64;
-    internal static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
     private readonly string root;
     private readonly string webRoot;
     private readonly IReadOnlySet<string> files;
-    private readonly Dictionary<string, string?> cache = new(PathComparer);
+    private readonly Dictionary<string, string?> cache = new(PathHelpers.Comparer);
     private long bytesRead;
     internal IEnumerable<KeyValuePair<string, string>> LoadedScripts =>
         cache.Where(pair => pair.Value is not null).Select(pair => KeyValuePair.Create(pair.Key, pair.Value!));
@@ -43,7 +41,7 @@ internal sealed class LocalJavaScriptFiles
 
     public string? ResolveImport(string specifier, string sourcePath, string pagePath, string? route, bool hasBaseHref)
     {
-        if (PathComparer.Equals(sourcePath, pagePath))
+        if (PathHelpers.Comparer.Equals(sourcePath, pagePath))
         {
             if (!specifier.StartsWith("/", StringComparison.Ordinal) &&
                 !specifier.StartsWith("./", StringComparison.Ordinal) &&
@@ -100,7 +98,7 @@ internal sealed class LocalJavaScriptFiles
             for (var current = path; ;)
             {
                 if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return null;
-                if (PathComparer.Equals(current, root)) break;
+                if (PathHelpers.Comparer.Equals(current, root)) break;
                 var parent = Path.GetDirectoryName(current);
                 if (parent is null) return null;
                 current = parent;

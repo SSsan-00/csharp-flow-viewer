@@ -116,7 +116,7 @@ public sealed class RazorSourceFile
                 if (anchorOnclick is int inlineId) anchorRequestByOnclick.Add(inlineId, element.Start);
             }
         }
-        entries.AddRange(javaScript.Entries.Where(entry => LocalJavaScriptFiles.PathComparer.Equals(entry.Source.FilePath, filePath))
+        entries.AddRange(javaScript.Entries.Where(entry => PathHelpers.Comparer.Equals(entry.Source.FilePath, filePath))
             .Select(entry => namedAnchorEvents.Contains(entry.Id)
                 ? entry with { Signature = InlineLabel(entry.Id, javaScript.CallSites(entry.Id, token, omitRoutine: true)) }
                 : entry));
@@ -282,7 +282,7 @@ public sealed class RazorSourceFile
         if (entryId == -1) return BuildOverview(token);
         if (requests.TryGetValue(entryId, out var element)) return BuildRequestFlow(element, token);
         if (javaScript.GetEntry(entryId) is not { } entry
-            || !LocalJavaScriptFiles.PathComparer.Equals(entry.Source.FilePath, filePath))
+            || !PathHelpers.Comparer.Equals(entry.Source.FilePath, filePath))
             throw new ArgumentOutOfRangeException(nameof(entryId));
         var (browser, expandedReadyCallbacks, otherPartial) = javaScript.AnalyzeRazor(entryId, token);
         var flow = ConnectJavaScriptRequests(entryId, browser, omitBrowserDetails: true);
@@ -525,7 +525,7 @@ public sealed class RazorSourceFile
             .ToLowerInvariant() is "error" or "abort" or "timeout" or "readystatechange" or "load" or "domcontentloaded" or "unload";
 
     private bool IsPageSource(SourceRange source) => source.FilePath is null ||
-        LocalJavaScriptFiles.PathComparer.Equals(source.FilePath, filePath);
+        PathHelpers.Comparer.Equals(source.FilePath, filePath);
 
     private FlowDiagram BuildRequestFlow(RazorElement element, CancellationToken token)
     {

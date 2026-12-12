@@ -182,17 +182,17 @@ public sealed class AnnotationStateStore
             || state.View is { Version: not 1 } or { Annotations: null }
             || state.Diagrams is null || state.Receipts is null || state.EditedTargets is null
             || state.Originals is null || state.LegacyProofs is null || state.RazorEdits is null
-            || state.ReviewSnapshots is null || state.ReviewSnapshots.Any(pair => !IsHash(pair.Key)
+            || state.ReviewSnapshots is null || state.ReviewSnapshots.Any(pair => !AnnotationMatcher.IsHash(pair.Key)
                 || pair.Value is not { } snapshot || snapshot.Revision <= 0 || snapshot.Revision > state.Revision + 1
                 || snapshot.Witness is null || snapshot.Labels is null || snapshot.ExplicitMarks is null || snapshot.ClearedMarks is null
-                || snapshot.EquivalentDependencies is not null && !IsHash(snapshot.EquivalentDependencies))
+                || snapshot.EquivalentDependencies is not null && !AnnotationMatcher.IsHash(snapshot.EquivalentDependencies))
             || state.SourceMarks is null || state.SourceMarks.Any(pair => pair.Value is not { } mark
-                || !IsHash(mark.InputHash) || !IsHash(mark.Owner) || mark.Offset < 0 || mark.Length <= 0
+                || !AnnotationMatcher.IsHash(mark.InputHash) || !AnnotationMatcher.IsHash(mark.Owner) || mark.Offset < 0 || mark.Length <= 0
                 || mark.Offset > int.MaxValue - mark.Length || pair.Key != mark.Key)
             || state.Diagrams.Any(pair => string.IsNullOrEmpty(pair.Key) || pair.Value is null)
             || state.ActiveDiagram is { } active && !state.Diagrams.ContainsKey(active)
             || state.LegacyViewHash is { } legacyView && !state.Originals.Contains(legacyView)
-            || state.EditedTargets.Any(string.IsNullOrEmpty) || state.Originals.Any(hash => !IsHash(hash))
+            || state.EditedTargets.Any(string.IsNullOrEmpty) || state.Originals.Any(hash => !AnnotationMatcher.IsHash(hash))
             || state.LegacyProofs.Any(pair => !state.Originals.Contains(pair.Key) || !state.Originals.Contains(pair.Value)))
             throw new JsonException("Invalid or unsupported annotation state.");
         foreach (var (key, receipt) in state.Receipts)
@@ -213,12 +213,9 @@ public sealed class AnnotationStateStore
             throw new IOException("The archived annotation original does not match its digest.");
     }
 
-    private string OriginalPath(string hash) => IsHash(hash)
+    private string OriginalPath(string hash) => AnnotationMatcher.IsHash(hash)
         ? Path.Combine(originals, hash + ".json")
         : throw new IOException("Invalid annotation original digest.");
-
-    private static bool IsHash(string? value) =>
-        value is { Length: 64 } && value.All(ch => ch is >= '0' and <= '9' or >= 'A' and <= 'F');
 
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 

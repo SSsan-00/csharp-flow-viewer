@@ -31,6 +31,9 @@ public sealed class FileViewStateTests
             updated.Write(file);
             Assert.AreEqual("b5_1", FileViewState.Read(file)?.Node);
             Assert.HasCount(1, directory.GetFiles());
+            // Existing saved views must keep the same filename.
+            Assert.AreEqual("2870ECC3B2E082EF2E949986359F2217DB4EBA66F372D1BD96252557F02B9CBA",
+                FileViewState.Key("App", "A.cs", "Debug", "net9.0"));
             Assert.AreNotEqual(FileViewState.Key("App", "A.cs", "Debug", "net9.0"), FileViewState.Key("App", "B.cs", "Debug", "net9.0"));
             Assert.AreNotEqual(FileViewState.Key("App", "A.cs", "Debug", "net9.0"), FileViewState.Key("App", "A.cs", "Release", "net9.0"));
             Assert.AreNotEqual(FileViewState.Key("App", "A.cs", "Debug", "net9.0"), FileViewState.Key("App", "A.cs", "Debug", "net8.0"));

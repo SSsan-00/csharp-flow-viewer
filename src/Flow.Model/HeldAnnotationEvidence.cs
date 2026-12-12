@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
-
 namespace Flow.Model;
 
 public static class HeldAnnotationEvidence
@@ -22,5 +19,5 @@ public static class HeldAnnotationEvidence
     }
 
     public static string Key(AnchoredDiagramState held) => "held-v2:" +
-        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { Contract = "held-source/1", State = held })));
+        AnnotationMatcher.Hash(new { Contract = "held-source/1", State = held });
 }

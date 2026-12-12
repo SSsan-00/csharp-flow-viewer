@@ -17,7 +17,7 @@ public sealed class JavaScriptSourceFile
         Text = text;
         this.analyzer = analyzer;
         this.projectFlow = projectFlow;
-        var groups = analyzer.Entries.Where(entry => LocalJavaScriptFiles.PathComparer.Equals(entry.Source.FilePath, path))
+        var groups = analyzer.Entries.Where(entry => PathHelpers.Comparer.Equals(entry.Source.FilePath, path))
             .GroupBy(entry => entry.Source.Offset).ToArray();
         var entries = groups.Select(group => group.First()).ToArray();
         ambiguousOffsets = groups.Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();

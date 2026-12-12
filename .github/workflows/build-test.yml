@@ -18,6 +18,7 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_NOLOGO: 1
+      MIGRATION_INPUT: tools/benchmarks/annotation-migration/held-input
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -31,17 +32,25 @@ jobs:
         run: dotnet build csharp-flow-viewer.sln --configuration Release
       - name: Run all tests, including MSBuild integration
         run: dotnet test tests/Flow.Tests/Flow.Tests.csproj --configuration Release --no-build --no-restore --logger "trx;LogFileName=tests.trx" --logger "console;verbosity=normal" --results-directory TestResults
+      - name: Build the current WPF migration probe once
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path
+          $output = Join-Path $env:RUNNER_TEMP 'flow-current-probe'
+          dotnet build tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" "-p:ProbeOutput=$output"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "MIGRATION_PROBE=$(Join-Path $output MigrationProbe.dll)" >> $env:GITHUB_ENV
       - name: Verify Razor annotations across file switches in WPF
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $output = Join-Path $env:RUNNER_TEMP ('flow-razor-switch-' + [guid]::NewGuid())
-          dotnet run --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-file-switch $input $output - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-file-switch $input $output - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-overview-switch $input "$output-overview" - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj --configuration Release "-p:ViewerRoot=$root" -- razor-call-return $input "$output-call-return" - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-call-return $input "$output-call-return" - $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Check out the old Razor annotation writer
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -53,16 +62,16 @@ jobs:
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
           $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-durable-' + [guid]::NewGuid())
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-save $input $saved - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-save $input $saved - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-native $input "$saved-native" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-native $input "$saved-native" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-no-proof $input "$saved-no-proof" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-no-proof $input "$saved-no-proof" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $previous = Join-Path $root 'pre-durable'
           $oldProbe = Join-Path $previous $probe
@@ -71,49 +80,46 @@ jobs:
           }
           dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reupgrade $input "$saved-reupgraded" "$saved-downgraded" $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-reupgrade $input "$saved-reupgraded" "$saved-downgraded" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-clear $input "$saved-cleared" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-clear $input "$saved-cleared" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-cleared-reopen $input "$saved-cleared-reopen" "$saved-cleared" $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-cleared-reopen $input "$saved-cleared-reopen" "$saved-cleared" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-write-conflict $input "$saved-write-conflict" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-write-conflict $input "$saved-write-conflict" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Verify Razor proof restoration beyond the previous cache limit
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-many-' + [guid]::NewGuid())
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-many-records $input $saved - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-many-records $input $saved - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE razor-durable-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Verify search restoration in separate WPF and WebView2 processes
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $saved = Join-Path $env:RUNNER_TEMP ('flow-search-' + [guid]::NewGuid())
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-save $input $saved - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE search-save $input $saved - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE search-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- search-invalid-regex $input "$saved-invalid-regex" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE search-invalid-regex $input "$saved-invalid-regex" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Verify unchanged Razor browser annotations at real startup
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           foreach ($scenario in 'razor-unresolved-model', 'razor-raw-values', 'razor-raw-values-function', 'razor-raw-values-mixed', 'razor-raw-values-mixed-requests', 'razor-opaque-output', 'razor-opaque-mixed', 'razor-opaque-legacy-load', 'razor-opaque-window-onload', 'razor-opaque-onload-call', 'razor-source-provenance') {
             $saved = Join-Path $env:RUNNER_TEMP ($scenario + '-' + [guid]::NewGuid())
             foreach ($stage in 'save', 'reopen', 'changed') {
               $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
-              dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "$scenario-$stage" $input $output $saved $env:GITHUB_SHA
+              dotnet $env:MIGRATION_PROBE "$scenario-$stage" $input $output $saved $env:GITHUB_SHA
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
           }
@@ -121,37 +127,34 @@ jobs:
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $saved = Join-Path $env:RUNNER_TEMP ('flow-source-only-' + [guid]::NewGuid())
           foreach ($stage in 'save', 'reopen', 'clear', 'cleared', 'changed-source') {
             $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
             $seeds = if ($stage -eq 'cleared') { "$saved-clear" } else { $saved }
-            dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "razor-source-only-$stage" $input $output $seeds $env:GITHUB_SHA
+            dotnet $env:MIGRATION_PROBE "razor-source-only-$stage" $input $output $seeds $env:GITHUB_SHA
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - name: Verify current annotations across file changes and restart
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $saved = Join-Path $env:RUNNER_TEMP ('flow-current-' + [guid]::NewGuid())
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- current-annotations-save $input $saved - $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE current-annotations-save $input $saved - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- current-annotations-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
+          dotnet $env:MIGRATION_PROBE current-annotations-reopen $input "$saved-reopened" $saved $env:GITHUB_SHA
           exit $LASTEXITCODE
       - name: Restore verified marks on the current diagram without opening another window
         shell: pwsh
         run: |
           $root = (Get-Location).Path
-          $input = Join-Path $root 'tools/benchmarks/annotation-migration/held-input'
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
+          $input = Join-Path $root $env:MIGRATION_INPUT
           $saved = Join-Path $env:RUNNER_TEMP ('flow-review-snapshot-' + [guid]::NewGuid())
           foreach ($stage in 'save', 'unchanged', 'comment', 'clear', 'revert', 'code') {
             $output = if ($stage -eq 'save') { $saved } else { "$saved-$stage" }
             $seeds = if ($stage -eq 'revert') { "$saved-clear" } else { $saved }
-            dotnet run --no-build --project $probe --configuration Release "-p:ViewerRoot=$root" -- "review-snapshot-$stage" $input $output $seeds $env:GITHUB_SHA
+            dotnet $env:MIGRATION_PROBE "review-snapshot-$stage" $input $output $seeds $env:GITHUB_SHA
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - name: Build the Razor sample

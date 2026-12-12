@@ -80,9 +80,9 @@ public sealed class RazorJavaScript
     private readonly Dictionary<(Scope Scope, string Name), List<(ScriptUnit Unit, bool RequiresWindow)>> unchangedClassicBindings = [];
     private readonly Dictionary<string, SourceRange?> sourceOnlyDefinitions = new(StringComparer.Ordinal);
     private readonly Dictionary<Scope, bool> isolatedClassicScopes = new();
-    private readonly Dictionary<string, ScriptUnit> externalUnits = new(LocalJavaScriptFiles.PathComparer);
-    private readonly Dictionary<string, List<SourceBracket>> sourceBrackets = new(LocalJavaScriptFiles.PathComparer);
-    private readonly Dictionary<string, (ScriptUnit Unit, Scope Scope)> modules = new(LocalJavaScriptFiles.PathComparer);
+    private readonly Dictionary<string, ScriptUnit> externalUnits = new(PathHelpers.Comparer);
+    private readonly Dictionary<string, List<SourceBracket>> sourceBrackets = new(PathHelpers.Comparer);
+    private readonly Dictionary<string, (ScriptUnit Unit, Scope Scope)> modules = new(PathHelpers.Comparer);
     private int nextId = -2;
 
     public IReadOnlyList<MethodEntry> Entries => entries;
@@ -139,7 +139,7 @@ public sealed class RazorJavaScript
             }
         // Modules bind exports only after declarations from all scripts are indexed.
         var moduleExports = modules.ToDictionary(pair => pair.Key, pair => BuildExports(pair.Value),
-            LocalJavaScriptFiles.PathComparer);
+            PathHelpers.Comparer);
         foreach (var (unit, scope) in parsed)
             foreach (var import in unit.Root.Body.OfType<ImportDeclaration>())
                 BindImport(import, unit, scope);
@@ -150,11 +150,11 @@ public sealed class RazorJavaScript
         {
             token.ThrowIfCancellationRequested();
             var path = fragment.Source.FilePath;
-            var external = path is not null && (standalone || !LocalJavaScriptFiles.PathComparer.Equals(path, pagePath));
+            var external = path is not null && (standalone || !PathHelpers.Comparer.Equals(path, pagePath));
             if (external && externalUnits.ContainsKey(path!)) return;
             var diagnosticsBeforeParse = notices.Count;
             var unit = Parse(fragment, inline: false, token: token);
-            if (unit is null && standalone && LocalJavaScriptFiles.PathComparer.Equals(path, pagePath) && !fragment.IsModule)
+            if (unit is null && standalone && PathHelpers.Comparer.Equals(path, pagePath) && !fragment.IsModule)
             {
                 var classicFailure = notices.Skip(diagnosticsBeforeParse).ToArray();
                 notices.RemoveRange(diagnosticsBeforeParse, notices.Count - diagnosticsBeforeParse);
@@ -715,7 +715,7 @@ public sealed class RazorJavaScript
             var text = fragment.Text;
             var renderingSlots = fragment.RenderingSlots;
             var canOfferLocalDefinition = !fragment.IsModule && !fragment.IsolatedClassic
-                && LocalJavaScriptFiles.PathComparer.Equals(fragment.Source.FilePath, pagePath);
+                && PathHelpers.Comparer.Equals(fragment.Source.FilePath, pagePath);
             JsProgram root;
             JavaScriptRecovery? recovery = null;
             try
