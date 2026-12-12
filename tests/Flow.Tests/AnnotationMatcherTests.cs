@@ -172,6 +172,42 @@ public class AnnotationMatcherTests
     }
 
     [TestMethod]
+    public void ExactLocalRazorRestoresReorderedGraphButNotChangedControlOrLayout()
+    {
+        var scope = Scope with { File = "page.cshtml", Language = "Razor", Complete = false };
+        var graph = Line(Start, First, Audit, End) with { IsPartial = true };
+        var before = Prepare(graph, scope: scope);
+        var saved = AnnotationMatcher.Capture(before, new() { Marked = [First.Id], GrayRoots = [Audit.Id] }, Audit.Id, View);
+        var reordered = graph with { Nodes = graph.Nodes.Reverse().ToArray(), Edges = graph.Edges.Reverse().ToArray() };
+
+        var restored = Restore(Prepare(reordered, scope: scope));
+        CollectionAssert.AreEqual(new[] { First.Id }, restored.Roots.Marked.ToArray());
+        CollectionAssert.AreEqual(new[] { Audit.Id }, restored.Roots.GrayRoots.ToArray());
+        Assert.AreEqual(Audit.Id, restored.Selected);
+        Assert.AreEqual(View, restored.Viewport);
+
+        var changedEdges = graph.Edges.ToArray();
+        changedEdges[1] = changedEdges[1] with { Label = "changed" };
+        foreach (var current in new[]
+        {
+            Prepare(graph with { Edges = changedEdges }, scope: scope),
+            Prepare(graph, scope: scope, layout: new string('F', 64))
+        })
+        {
+            var held = Restore(current);
+            Assert.AreEqual(3, held.Decisions.Length);
+            Assert.IsTrue(held.Decisions.All(d => d.Disposition == AnnotationDisposition.InputMismatch));
+            Assert.IsEmpty(held.Roots.Marked);
+            Assert.IsEmpty(held.Roots.GrayRoots);
+            Assert.IsNull(held.Selected);
+            Assert.IsNull(held.Viewport);
+        }
+
+        AnnotationMatch Restore(PreparedAnnotationDiagram current) =>
+            AnnotationMatcher.RestoreExactLocalRazor(saved, current, editedInSession: true);
+    }
+
+    [TestMethod]
     public void DurableRazorEvidenceAppliesOnlyExplicitRootsOnTheSameGraphAndContract()
     {
         const string reason = "razor-static-overview-no-model-v1";
