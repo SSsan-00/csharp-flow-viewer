@@ -73,7 +73,7 @@ public sealed class ProjectTests
             Directory.CreateDirectory(Path.Combine(app, "obj"));
             await File.WriteAllTextAsync(Path.Combine(app, "obj", "Generated.cshtml"), "<p>Generated example</p>");
             var js = Directory.CreateDirectory(Path.Combine(app, "wwwroot", "js")).FullName;
-            await File.WriteAllTextAsync(Path.Combine(js, "ordinary.js"), "function ordinary() { notify(); }");
+            await File.WriteAllTextAsync(Path.Combine(js, "ordinary.JS"), "function ordinary() { notify(); }");
             await File.WriteAllTextAsync(Path.Combine(js, "review.js"), "function review() {}");
             await File.WriteAllTextAsync(Path.Combine(js, "excluded.js"), "function excluded() {}");
             const string html = """
@@ -114,7 +114,7 @@ public sealed class ProjectTests
             CollectionAssert.AreEqual(settings.Options.ToArray(), inspected.Settings.Options.ToArray());
             Assert.AreEqual(settings.SdkVersion, inspected.Settings.SdkVersion);
             Assert.AreEqual(new ProjectOptions("Review", "net9.0"), current.Options);
-            CollectionAssert.AreEquivalent(new[] { "ordinary.js", "review.js" },
+            CollectionAssert.AreEquivalent(new[] { "ordinary.JS", "review.js" },
                 current.Files.Where(item => item.IsJavaScript).Select(item => Path.GetFileName(item.Path)).ToArray());
             CollectionAssert.AreEquivalent(new[] { "page.htm", "guide.css" },
                 current.Files.Where(item => item.IsWebSource).Select(item => Path.GetFileName(item.Path)).ToArray());
@@ -130,7 +130,7 @@ public sealed class ProjectTests
                 css.IndexOf(".item {", StringComparison.Ordinal) + ".item ".Length },
                 stylesheet.CssBrackets.Select(pair => pair.Open).Order().ToArray());
             var script = await current.ReadJavaScriptAsync(
-                Assert.ContainsSingle(current.Files.Where(item => item.Path == Path.Combine(js, "ordinary.js"))), TestContextToken);
+                Assert.ContainsSingle(current.Files.Where(item => item.Path == Path.Combine(js, "ordinary.JS"))), TestContextToken);
             var ordinary = Assert.ContainsSingle(script.Entries.Where(entry => entry.Name == "ordinary"));
             Assert.Contains(node => node.Label == "notify()", script.Analyze(ordinary.Id).Nodes);
             // Razor files use the evaluated project list; C# parsing still uses Roslyn documents.
@@ -165,7 +165,7 @@ public sealed class ProjectTests
             Assert.AreEqual(settings.Options[0], fallback.Options);
             var standardFile = await standard.ReadAsync(Assert.ContainsSingle(standard.Files.Where(item => Path.GetFileName(item.Path) == "Handler.cshtml.cs")), TestContextToken);
             Assert.DoesNotContain(item => Path.GetFileName(item.Path) == "ReviewOnly.cshtml", standard.Files);
-            Assert.AreEqual("ordinary.js", Path.GetFileName(Assert.ContainsSingle(standard.Files.Where(item => item.IsJavaScript)).Path));
+            Assert.AreEqual("ordinary.JS", Path.GetFileName(Assert.ContainsSingle(standard.Files.Where(item => item.IsJavaScript)).Path));
             Assert.DoesNotContain(item => Path.GetFileName(item.Path) == "Excluded.cshtml", standard.Files);
             Assert.Contains(method => method.Name == "InStandard", standardFile.Methods);
             Assert.DoesNotContain(method => method.Name == "InReview", standardFile.Methods);

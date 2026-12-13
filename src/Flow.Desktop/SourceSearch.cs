@@ -1,9 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Search;
 
@@ -71,25 +69,7 @@ internal static class SourceSearch
                 Color(button, Control.ForegroundProperty, SystemColors.ControlTextBrushKey, "TextBrush");
                 Color(button, Control.BackgroundProperty, SystemColors.ControlBrushKey, "RaisedBrush");
                 Color(button, Control.BorderBrushProperty, SystemColors.ControlTextBrushKey, "BorderBrush");
-                if (!close)
-                {
-                    button.Content = NavigationArrow.Create(button, next);
-                    return;
-                }
-                var icon = new Path
-                {
-                    Data = Geometry.Parse("M 4,4 L 12,12 M 12,4 L 4,12"),
-                    Width = 11,
-                    Height = 11,
-                    Stretch = Stretch.Uniform,
-                    StrokeThickness = 2.2,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Round,
-                    StrokeLineJoin = PenLineJoin.Round,
-                    IsHitTestVisible = false
-                };
-                icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Control.Foreground)) { Source = button });
-                button.Content = icon;
+                button.Content = close ? ButtonGlyph.Close(button) : ButtonGlyph.Arrow(button, next);
             }
             return;
         }
