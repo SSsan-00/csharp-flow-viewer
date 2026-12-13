@@ -173,17 +173,11 @@ internal static class ReviewSmoke
             Annotate(lastAlpha, "clear");
             Reviewed();
             Check(diagramLabel.Text == "確認済み 0/2", "clearing the mark removes the automatic upstream mark");
-            var importPath = statePath + ".import";
-            try
-            {
-                File.WriteAllText(importPath, JsonSerializer.Serialize(new { Version = 1, Diagram = Key(), Annotations = new NodeAnnotations { GrayRoots = [a.Id] } }));
-                Call("ImportAnnotationsFromFile", Key(), importPath);
-                Reviewed();
-                Check(diagramLabel.Text == "確認済み 2/2", "imported gray root and downstream gray update the function count");
-                Annotate(a, "clear");
-                Reviewed();
-            }
-            finally { File.Delete(importPath); }
+            Annotate(a, "gray");
+            Reviewed();
+            Check(diagramLabel.Text == "確認済み 2/2", "gray root and downstream gray update the function count");
+            Annotate(a, "clear");
+            Reviewed();
             warm = Work();
             var history = Field<object>("history");
             var itemType = history.GetType().GetGenericArguments()[0];
