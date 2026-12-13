@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Flow.Model;
 using Microsoft.CodeAnalysis;
 
@@ -9,6 +10,8 @@ namespace Flow.Analysis;
 /// </summary>
 internal static class PageModelResolver
 {
+    private static readonly ActivitySource Timing = new("Flow.Razor");
+
     public static async Task<RazorSourceFile> ReadAsync(Project project, ProjectFile file,
         IReadOnlyList<ProjectFile> files, LocalJavaScriptFiles local, CancellationToken token, bool bindHandlers = true)
     {
@@ -19,10 +22,17 @@ internal static class PageModelResolver
         var projectDirectory = Path.GetDirectoryName(Path.GetFullPath(project.FilePath!))!;
         if (!Path.GetRelativePath(projectDirectory, file.Path).IsWithinDirectory())
             notices.Add("解析は部分的 · プロジェクト外のリンクされた Razor ファイルでは、論理パスに基づく _ViewImports を解決していません。ページ内のディレクティブを基に解析します。");
-        var text = await File.ReadAllTextAsync(file.Path, token).ConfigureAwait(false);
-        var imports = await ReadImportsAsync(project, file.Path, notices, token).ConfigureAwait(false);
+        string text;
+        IReadOnlyList<RazorImport> imports;
+        using (Timing.StartActivity("read-razor-input"))
+        {
+            text = await File.ReadAllTextAsync(file.Path, token).ConfigureAwait(false);
+            imports = await ReadImportsAsync(project, file.Path, notices, token).ConfigureAwait(false);
+        }
         // Caller indexing has no source pane, and needs neither brackets nor the server-side bindings.
-        var page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers);
+        RazorSourceFile page;
+        using (Timing.StartActivity("parse-razor"))
+            page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers);
         if (!bindHandlers || !page.IsPage)
         {
             page.BindHandlers([], notices);
@@ -30,7 +40,9 @@ internal static class PageModelResolver
             return page;
         }
 
-        var compilation = await project.GetCompilationAsync(token).ConfigureAwait(false);
+        Compilation? compilation;
+        using (Timing.StartActivity("get-compilation"))
+            compilation = await project.GetCompilationAsync(token).ConfigureAwait(false);
         if (compilation is null)
         {
             notices.Add("解析は部分的 · PageModel のコンパイル情報を取得できません。");
@@ -41,9 +53,14 @@ internal static class PageModelResolver
         var canIsolateRawProjection = notices.Count == 0 && page.HasOnlyRawCandidateProjectionNotices;
         var canIsolateAuthoredOutput = notices.Count == 0 && page.HasOnlyAuthoredOutputProjectionNotices;
         var canIsolateModelFailure = notices.Count == 0 && page.Notices.Count == 0;
-        var model = ResolveModel(compilation, page, file, notices, token, out var declaredTypeNotFound);
-        var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
-        page.BindHandlers(handlers, notices);
+        INamedTypeSymbol? model;
+        bool declaredTypeNotFound;
+        using (Timing.StartActivity("bind-razor-model"))
+        {
+            model = ResolveModel(compilation, page, file, notices, token, out declaredTypeNotFound);
+            var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
+            page.BindHandlers(handlers, notices);
+        }
         var compilationHash = AnnotationInputEvidence.CompilationHash(compilation,
             files.Where(item => item.Id is not null).Select(item => item.Path), token);
         CaptureInput(compilationHash);

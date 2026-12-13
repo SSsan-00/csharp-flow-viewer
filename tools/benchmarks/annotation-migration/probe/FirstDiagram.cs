@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Tracing;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
@@ -34,6 +36,15 @@ internal static class FirstDiagram
             if (restore.ExitCode != 0) throw new InvalidOperationException("Fixture restore failed.");
         }
 
+        using var observed = Environment.GetEnvironmentVariable("FLOW_BENCH_DETAILS") == "1" ? new Details() : null;
+        using var activity = observed is null ? null : new ActivityListener
+        {
+            ShouldListenTo = s => s.Name is "Flow.Razor" or "Flow.AnnotationEvidence",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = a => observed.Samples.Enqueue(new(a.OperationName, a.Duration.TotalMilliseconds))
+        };
+        if (activity is not null) ActivitySource.AddActivityListener(activity);
+
         const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
         var type = typeof(MainWindow);
         var product = type.Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
@@ -59,6 +70,7 @@ internal static class FirstDiagram
 
             async Task<object> Open(ProjectFile file)
             {
+                observed?.Samples.Clear();
                 var at = Stopwatch.GetTimestamp();
                 await Invoke("LoadFileAsync", file);
                 var sourceAndGraphMs = Elapsed(at);
@@ -69,13 +81,29 @@ internal static class FirstDiagram
                     .WaitAsync(TimeSpan.FromSeconds(5));
                 if (!int.TryParse(nodes, out var actual) || actual < 2 || Field<ProjectFile>("currentFile") != file)
                     throw new InvalidOperationException("Expected rendered nodes for " + file.Path);
-                return new { sourceAndGraphMs, renderMs, nodes = actual, layout = Field<string>("renderedLayout") };
+                return new { sourceAndGraphMs, renderMs, nodes = actual, layout = Field<string>("renderedLayout"), details = observed?.Samples.ToArray() };
             }
 
             T Field<T>(string name) => (T)type.GetField(name, members)!.GetValue(window)!;
             Task Invoke(string name, params object?[] args) => (Task)type.GetMethod(name, members)!.Invoke(window, args)!;
         }
         finally { window.Close(); }
+    }
+
+    private sealed record Sample(string Phase, double Ms);
+
+    private sealed class Details : EventListener
+    {
+        public ConcurrentQueue<Sample> Samples { get; } = new();
+        protected override void OnEventSourceCreated(EventSource source)
+        {
+            if (source.Name == "CSharpFlowViewer-Performance") EnableEvents(source, EventLevel.Informational, (EventKeywords)1);
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs e)
+        {
+            if (e.EventId is 1 or 3 && e.Payload is [string phase, double ms, ..]) Samples?.Enqueue(new(phase, ms));
+        }
     }
 
     private static double Elapsed(long at) => Stopwatch.GetElapsedTime(at).TotalMilliseconds;
