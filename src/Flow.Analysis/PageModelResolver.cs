@@ -10,7 +10,7 @@ namespace Flow.Analysis;
 /// </summary>
 internal static class PageModelResolver
 {
-    private static readonly ActivitySource Timing = new("Flow.Razor");
+    internal static readonly ActivitySource Timing = new("Flow.Razor");
 
     public static async Task<RazorSourceFile> ReadAsync(Project project, ProjectFile file,
         IReadOnlyList<ProjectFile> files, LocalJavaScriptFiles local, CancellationToken token, bool bindHandlers = true)
