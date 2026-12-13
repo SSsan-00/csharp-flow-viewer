@@ -307,6 +307,7 @@ public sealed class RazorProjectBindingTests
                 await File.WriteAllTextAsync(filePath, code);
                 project = project.AddDocument(name, SourceText.From(code), filePath: filePath).Project;
             }
+            Assert.IsFalse(project.TryGetCompilation(out _), "exercise cold binding and evidence");
             // Construct the session from an already evaluated Roslyn project. This does not use a
             // BuildHost, and does not replace the separate end-to-end ProjectLoader tests.
             using var session = new ProjectSession(MSBuildWorkspace.Create(), project, [], null,

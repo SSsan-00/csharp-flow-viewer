@@ -100,7 +100,7 @@ internal static class PageModelResolver
         async Task StopPreload()
         {
             if (preload is null) return;
-            preloadCancellation!.Cancel();
+            await preloadCancellation!.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             // An unused speculation must not replace the original parse result or error.
             await ((Task)preload).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
