@@ -29,21 +29,34 @@ internal static class PageModelResolver
             text = await File.ReadAllTextAsync(file.Path, token).ConfigureAwait(false);
             imports = await ReadImportsAsync(project, file.Path, notices, token).ConfigureAwait(false);
         }
-        // Caller indexing has no source pane, and needs neither brackets nor the server-side bindings.
+        // The prefix is a scheduling hint only; the Razor compiler still decides whether this is a page.
+        // Caller indexing and already-loaded compilations do not need a background task.
+        using var preloadCancellation = bindHandlers && StartsWithPageDirective(text) && !project.TryGetCompilation(out _)
+            ? CancellationTokenSource.CreateLinkedTokenSource(token) : null;
+        var preload = preloadCancellation is { } pending
+            ? Task.Run(() => ReadCompilation(pending.Token), pending.Token) : null;
         RazorSourceFile page;
-        using (Timing.StartActivity("parse-razor"))
-            page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers,
-                parsedMarkup: bindHandlers ? markupCache?.Get(text, file.Path, imports, token) : null);
+        try
+        {
+            using (Timing.StartActivity("parse-razor"))
+                page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers,
+                    parsedMarkup: bindHandlers ? markupCache?.Get(text, file.Path, imports, token) : null);
+        }
+        catch
+        {
+            await StopPreload().ConfigureAwait(false);
+            throw;
+        }
         if (!bindHandlers || !page.IsPage)
         {
+            await StopPreload().ConfigureAwait(false);
             page.BindHandlers([], notices);
             if (bindHandlers) CaptureInput(null);
             return page;
         }
 
-        Compilation? compilation;
-        using (Timing.StartActivity("get-compilation"))
-            compilation = await project.GetCompilationAsync(token).ConfigureAwait(false);
+        var compilation =
+            await (preload ?? ReadCompilation(token)).ConfigureAwait(false);
         if (compilation is null)
         {
             notices.Add("解析は部分的 · PageModel のコンパイル情報を取得できません。");
@@ -77,6 +90,20 @@ internal static class PageModelResolver
         page.HasAuthoredOutputInputEvidence = canIsolateAuthoredOutput && exactInputs;
         return page;
 
+        async Task<Compilation?> ReadCompilation(CancellationToken cancellation)
+        {
+            using var timing = Timing.StartActivity("get-compilation");
+            return await project.GetCompilationAsync(cancellation).ConfigureAwait(false);
+        }
+
+        async Task StopPreload()
+        {
+            if (preload is null) return;
+            await preloadCancellation!.CancelAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            // An unused speculation must not replace the original parse result or error.
+            await ((Task)preload).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+
         void CaptureInput(string? compilationHash)
         {
             var dependencies = AnnotationInputEvidence.WebHash(file.Path, text, false,
@@ -93,6 +120,13 @@ internal static class PageModelResolver
                     typeof(Microsoft.AspNetCore.Razor.Language.RazorProjectEngine).Module.ModuleVersionId)
             };
         }
+    }
+
+    private static bool StartsWithPageDirective(string text)
+    {
+        var start = text.AsSpan().TrimStart();
+        return start.StartsWith("@page", StringComparison.Ordinal)
+            && (start.Length == "@page".Length || char.IsWhiteSpace(start["@page".Length]));
     }
 
     /// <summary>Reads inherited imports in parent-to-child order, stopping at the project directory.</summary>
