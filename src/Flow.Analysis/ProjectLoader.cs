@@ -47,6 +47,7 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
         .DistinctBy(file => file.Path, PathHelpers.Comparer)
         .OrderBy(file => file.Label, StringComparer.OrdinalIgnoreCase).ToArray();
 
+    private readonly RazorMarkupCache razorMarkup = new();
     private IReadOnlySet<string>? navigableCSharpPaths;
     private IReadOnlySet<string>? javaScriptPaths;
     private IReadOnlyDictionary<string, ProjectFile>? filesByPath;
@@ -108,7 +109,7 @@ public sealed partial class ProjectSession(MSBuildWorkspace workspace, Project p
 
     /// <summary>Reads a Razor document without executing it, then resolves its PageModel using the loaded compilation.</summary>
     public Task<RazorSourceFile> ReadRazorAsync(ProjectFile file, CancellationToken token) =>
-        PageModelResolver.ReadAsync(project, file, Files, LocalScripts(), token);
+        PageModelResolver.ReadAsync(project, file, Files, LocalScripts(), token, markupCache: razorMarkup);
 
     public Task<JavaScriptSourceFile> ReadJavaScriptAsync(ProjectFile file, CancellationToken token,
         RazorSourceFile? razorContext = null, JavaScriptSourceFile? jsContext = null) =>

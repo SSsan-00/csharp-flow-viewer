@@ -32,11 +32,12 @@ public sealed class RazorSourceFile
         CancellationToken token = default) : this(text, filePath, imports, token, null) { }
 
     internal RazorSourceFile(string text, string filePath, IReadOnlyList<RazorImport>? imports,
-        CancellationToken token, LocalJavaScriptFiles? local, bool collectSourceBrackets = true)
+        CancellationToken token, LocalJavaScriptFiles? local, bool collectSourceBrackets = true,
+        RazorMarkupDocument? parsedMarkup = null)
     {
         Text = text;
         this.filePath = filePath;
-        document = new RazorMarkupDocument(text, filePath, imports, token, collectSourceBrackets);
+        document = parsedMarkup ?? new RazorMarkupDocument(text, filePath, imports, token, collectSourceBrackets);
         using (PageModelResolver.Timing.StartActivity("razor-read-markup"))
             markup = new RazorMarkupReader(document, text, token, collectSourceBrackets);
         hasBaseHref = markup.Elements.Any(element => element.TagName == "base" && element.Attribute("href") is not null);

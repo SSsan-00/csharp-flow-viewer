@@ -13,7 +13,7 @@ internal static class PageModelResolver
     internal static readonly ActivitySource Timing = new("Flow.Razor");
 
     public static async Task<RazorSourceFile> ReadAsync(Project project, ProjectFile file,
-        IReadOnlyList<ProjectFile> files, LocalJavaScriptFiles local, CancellationToken token, bool bindHandlers = true)
+        IReadOnlyList<ProjectFile> files, LocalJavaScriptFiles local, CancellationToken token, bool bindHandlers = true, RazorMarkupCache? markupCache = null)
     {
         if (!file.IsRazor || !files.Contains(file))
             throw new ProjectLoadException("対象の Razor ファイルが見つかりません。");
@@ -32,7 +32,8 @@ internal static class PageModelResolver
         // Caller indexing has no source pane, and needs neither brackets nor the server-side bindings.
         RazorSourceFile page;
         using (Timing.StartActivity("parse-razor"))
-            page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers);
+            page = new RazorSourceFile(text, file.Path, imports, token, local, collectSourceBrackets: bindHandlers,
+                parsedMarkup: bindHandlers ? markupCache?.Get(text, file.Path, imports, token) : null);
         if (!bindHandlers || !page.IsPage)
         {
             page.BindHandlers([], notices);
