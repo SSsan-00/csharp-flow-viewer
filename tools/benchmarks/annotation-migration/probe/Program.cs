@@ -51,6 +51,11 @@ internal static class Program
 
     private static async Task Observe(string stage, string input, string output, string seeds, string commit)
     {
+        if (stage == "first-diagram-cost")
+        {
+            await FirstDiagram.RunAsync(input, output, commit);
+            return;
+        }
         if (stage.StartsWith("razor-partial-cost-", StringComparison.Ordinal))
         {
             var parts = stage.Split('-');
