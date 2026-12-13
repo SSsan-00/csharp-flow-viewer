@@ -70,8 +70,8 @@ internal sealed class RazorMarkupDocument
         TagHelperPrefix = directives.TagHelperPrefix;
         NamespaceName = Descendants(intermediate).OfType<NamespaceDeclarationIntermediateNode>()
             .FirstOrDefault()?.Content;
-        Usings = Descendants(intermediate).OfType<UsingDirectiveIntermediateNode>()
-            .Select(node => node.Content).Distinct(StringComparer.Ordinal).ToArray();
+        Usings = Array.AsReadOnly(Descendants(intermediate).OfType<UsingDirectiveIntermediateNode>()
+            .Select(node => node.Content).Distinct(StringComparer.Ordinal).ToArray());
         Notices = document.GetCSharpDocument().Diagnostics
             .Select(diagnostic => $"Razor · {diagnostic.Id} · L{diagnostic.Span.LineIndex + 1}: {diagnostic.GetMessage()}")
             .Distinct(StringComparer.Ordinal).ToArray();

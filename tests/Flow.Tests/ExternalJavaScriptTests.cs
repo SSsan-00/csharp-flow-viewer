@@ -978,6 +978,27 @@ public sealed class ExternalJavaScriptTests
     }
 
     [TestMethod]
+    public async Task MarkupProjectionRetainsOnlyTwoRecentlyOpenedPages()
+    {
+        using var tree = new Files();
+        var a = tree.Add("Pages/A.cshtml", "@using Alpha\n<article>A</article>");
+        var b = tree.Add("Pages/B.cshtml", "@using Beta\n<article>B</article>");
+        var c = tree.Add("Pages/C.cshtml", "@using Gamma\n<article>C</article>");
+        using var session = tree.OpenPages([a, b, c]);
+        Task<RazorSourceFile> Open(string path) =>
+            session.ReadRazorAsync(session.Files.Single(file => file.Path == path), CancellationToken.None);
+
+        var first = await Open(a);
+        var second = await Open(b);
+        var back = await Open(a);
+        Assert.AreSame(first.Usings, back.Usings);
+        CollectionAssert.AreEqual(first.TagPairs.ToArray(), back.TagPairs.ToArray());
+        Assert.AreEqual(first.AnnotationInput, back.AnnotationInput);
+        await Open(c);
+        Assert.AreNotSame(second.Usings, (await Open(b)).Usings);
+    }
+
+    [TestMethod]
     public async Task ClassicScriptAndInlineEventJumpToExternalDefinitionWithStableId()
     {
         using var tree = new Files();
