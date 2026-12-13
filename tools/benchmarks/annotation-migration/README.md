@@ -5,6 +5,18 @@ downgrades or v1 imports. Reproduce historical migrations using the
 [archived harness and its pinned revisions](https://github.com/SSsan-00/csharp-flow-viewer/tree/98c6f3f73179b69f8e3a0de9ad362a8d47a9412c/tools/benchmarks/annotation-migration).
 The [CI workflow](../../../.github/workflows/build-test.yml) is the current regression entry point.
 
+The same Windows desktop suite used in CI can be run from PowerShell 7:
+
+```powershell
+$out = Join-Path $env:TEMP ('flow-desktop-verification-' + [guid]::NewGuid())
+./tools/benchmarks/annotation-migration/Test-DesktopVerification.ps1 -Output $out
+```
+
+The probe is built once and each stage opens a separate process with a fresh
+profile. PRs run the desktop and Razor mutation jobs. Pushes to main run the
+desktop job; work branches do not launch a second run for the same PR update.
+
+
 ### Preserve held local roots across repeated saves
 
 The synthetic Razor file contains a syntax error in a statement preceding an intact function. The real parser recovers that function and flags its diagram as partial. These four WPF processes mark the first call, reopen the partial diagram and gray the second call, then reopen twice with no further edits. Each close uses the production file-state handler. The probe reads the committed roots after closure, checks each retained record against the original graph and control evidence, checks the visible review count before any new edit, and checks that the last close introduces no further record keys.
