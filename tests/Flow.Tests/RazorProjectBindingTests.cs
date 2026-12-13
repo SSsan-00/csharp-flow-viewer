@@ -282,17 +282,19 @@ public sealed class RazorProjectBindingTests
     }
 
     [TestMethod]
-    [DataRow("Example.Pages", "OrderModel")]
-    [DataRow("Example", "Pages.OrderModel")]
-    [DataRow("Unrelated", "global::Example.Pages.OrderModel")]
-    public async Task ResolvesModelScopeAndInheritedHandlers(string pageNamespace, string modelName)
+    [DataRow("Example.Pages", "OrderModel", false)]
+    [DataRow("Example", "Pages.OrderModel", false)]
+    [DataRow("Unrelated", "global::Example.Pages.OrderModel", false)]
+    [DataRow("Example.Pages", "OrderModel", true)]
+    public async Task ResolvesModelScopeAndInheritedHandlers(string pageNamespace, string modelName, bool leadingComment)
     {
         var root = Path.Combine(Path.GetTempPath(), "cfv-binding-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         try
         {
             var pagePath = Path.Combine(root, "Order.cshtml");
-            await File.WriteAllTextAsync(pagePath, RazorHandlerFixture.Page(pageNamespace, modelName));
+            var markup = RazorHandlerFixture.Page(pageNamespace, modelName);
+            await File.WriteAllTextAsync(pagePath, leadingComment ? "@* Leading comment *@\n" + markup : markup);
             await File.WriteAllTextAsync(Path.Combine(root, "_ViewImports.cshtml"), RazorHandlerFixture.Imports);
             using var workspace = new AdhocWorkspace();
             var project = workspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Create(),
@@ -305,16 +307,16 @@ public sealed class RazorProjectBindingTests
                 await File.WriteAllTextAsync(filePath, code);
                 project = project.AddDocument(name, SourceText.From(code), filePath: filePath).Project;
             }
-            var compilation = await project.GetCompilationAsync();
-            Assert.IsNotNull(compilation);
-            var errors = compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
-            Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors.Select(diagnostic => diagnostic.ToString())));
-
             // Construct the session from an already evaluated Roslyn project. This does not use a
             // BuildHost, and does not replace the separate end-to-end ProjectLoader tests.
             using var session = new ProjectSession(MSBuildWorkspace.Create(), project, [], null,
                 new ProjectOptions("Debug", "net9.0"), [pagePath]);
             var page = await session.ReadRazorAsync(session.Files.Single(file => file.IsRazor), CancellationToken.None);
+            Assert.IsNotNull(page.AnnotationInput?.Dependencies);
+            var compilation = await project.GetCompilationAsync();
+            Assert.IsNotNull(compilation);
+            var errors = compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
+            Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors.Select(diagnostic => diagnostic.ToString())));
             var modelPath = Path.Combine(root, "Order.cshtml.cs");
             var basePath = Path.Combine(root, "BaseHandlers.cs");
             var model = await session.ReadAsync(session.Files.Single(file => file.Path == modelPath), CancellationToken.None);
