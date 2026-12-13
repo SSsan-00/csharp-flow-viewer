@@ -109,7 +109,11 @@ public sealed class ProjectTests
             var settings = await ProjectLoader.InspectAsync(path, TestContextToken);
             Assert.Contains(option => option is { Configuration: "Review", TargetFramework: "net9.0" }, settings.Options);
             Assert.Contains(option => option is { Configuration: "Debug", TargetFramework: "netstandard2.1" }, settings.Options);
-            using var current = await ProjectLoader.OpenAsync(path, new ProjectOptions("Review", "net9.0"), TestContextToken);
+            var inspected = await ProjectLoader.InspectAndOpenAsync(path, new ProjectOptions("Review", "net9.0"), TestContextToken);
+            using var current = inspected.Session;
+            CollectionAssert.AreEqual(settings.Options.ToArray(), inspected.Settings.Options.ToArray());
+            Assert.AreEqual(settings.SdkVersion, inspected.Settings.SdkVersion);
+            Assert.AreEqual(new ProjectOptions("Review", "net9.0"), current.Options);
             CollectionAssert.AreEquivalent(new[] { "ordinary.js", "review.js" },
                 current.Files.Where(item => item.IsJavaScript).Select(item => Path.GetFileName(item.Path)).ToArray());
             CollectionAssert.AreEquivalent(new[] { "page.htm", "guide.css" },
@@ -152,7 +156,13 @@ public sealed class ProjectTests
                 Assert.ContainsSingle(current.Files.Where(item => item.Path == localServicePath)), TestContextToken);
             Assert.AreEqual(Assert.ContainsSingle(localTarget.Methods).Id, localLink.TargetMethod);
 
-            using var standard = await ProjectLoader.OpenAsync(path, new ProjectOptions("Debug", "netstandard2.1"), TestContextToken);
+            var early = await ProjectLoader.InspectAndOpenAsync(path, new ProjectOptions("Debug", "netstandard2.1"), TestContextToken);
+            using var standard = early.Session;
+            CollectionAssert.AreEqual(settings.Options.ToArray(), early.Settings.Options.ToArray());
+            Assert.AreEqual(new ProjectOptions("Debug", "netstandard2.1"), standard.Options);
+            var unknown = await ProjectLoader.InspectAndOpenAsync(path, new ProjectOptions("Unknown", "net0.0"), TestContextToken);
+            using var fallback = unknown.Session;
+            Assert.AreEqual(settings.Options[0], fallback.Options);
             var standardFile = await standard.ReadAsync(Assert.ContainsSingle(standard.Files.Where(item => Path.GetFileName(item.Path) == "Handler.cshtml.cs")), TestContextToken);
             Assert.DoesNotContain(item => Path.GetFileName(item.Path) == "ReviewOnly.cshtml", standard.Files);
             Assert.AreEqual("ordinary.js", Path.GetFileName(Assert.ContainsSingle(standard.Files.Where(item => item.IsJavaScript)).Path));

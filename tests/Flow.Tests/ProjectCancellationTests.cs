@@ -15,6 +15,8 @@ public sealed class ProjectCancellationTests
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => ProjectLoader.InspectAsync(missingProject, cancelled));
         await Assert.ThrowsAsync<OperationCanceledException>(
+            () => ProjectLoader.InspectAndOpenAsync(missingProject, null, cancelled));
+        await Assert.ThrowsAsync<OperationCanceledException>(
             () => ProjectLoader.OpenAsync(missingProject, new("Debug", "net9.0"), cancelled));
     }
 }

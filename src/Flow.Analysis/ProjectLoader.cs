@@ -148,22 +148,61 @@ public static class ProjectLoader
     public static async Task<ProjectSettings> InspectAsync(string path, CancellationToken token)
     {
         var initial = await EvaluateAsync(path, DesignTimeProperties(), token).ConfigureAwait(false);
-        var configuration = Property(initial, "Configuration");
-        if (string.IsNullOrWhiteSpace(configuration))
-            configuration = "Debug";
-        var configurations = new[] { configuration }.Concat(Split(Property(initial, "Configurations")))
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        var options = new List<ProjectOptions>();
+        var options = DefaultOptions(initial);
+        return await FinishInspectionAsync(path, initial, options, token).ConfigureAwait(false);
+    }
+
+    public static async Task<(ProjectSettings Settings, ProjectSession Session)> InspectAndOpenAsync(
+        string path, ProjectOptions? requested, CancellationToken token)
+    {
+        var initial = await EvaluateAsync(path, DesignTimeProperties(), token).ConfigureAwait(false);
+        var options = DefaultOptions(initial);
+        var inspection = FinishInspectionAsync(path, initial, options, token);
+        if (requested is not null && !options.Contains(requested))
+        {
+            var settings = await inspection.ConfigureAwait(false);
+            var selected = settings.Options.FirstOrDefault(item => item == requested) ?? settings.Options[0];
+            return (settings, await OpenAsync(path, selected, token).ConfigureAwait(false));
+        }
+
+        // Remaining configurations don't affect an option already found in the first evaluation.
+        var opening = OpenAsync(path, requested ?? options[0], token);
+        try
+        {
+            await Task.WhenAll(inspection, opening).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            return (await inspection.ConfigureAwait(false), await opening.ConfigureAwait(false));
+        }
+        catch
+        {
+            if (opening.IsCompletedSuccessfully) opening.Result.Dispose();
+            throw;
+        }
+    }
+
+    private static ProjectOptions[] DefaultOptions(JsonElement evaluation)
+    {
+        var configuration = Property(evaluation, "Configuration");
+        return ReadOptions(evaluation, string.IsNullOrWhiteSpace(configuration) ? "Debug" : configuration).ToArray();
+    }
+
+    private static IEnumerable<ProjectOptions> ReadOptions(JsonElement evaluation, string configuration) =>
+        Split(Property(evaluation, "TargetFrameworks")).Concat(Split(Property(evaluation, "TargetFramework")))
+            .Distinct(StringComparer.OrdinalIgnoreCase).DefaultIfEmpty().Select(tfm => new ProjectOptions(configuration, tfm));
+
+    private static async Task<ProjectSettings> FinishInspectionAsync(
+        string path, JsonElement initial, ProjectOptions[] defaults, CancellationToken token)
+    {
+        var configuration = defaults[0].Configuration;
+        var configurations = Split(Property(initial, "Configurations")).Distinct(StringComparer.OrdinalIgnoreCase);
+        var options = new List<ProjectOptions>(defaults);
         foreach (var candidate in configurations)
         {
+            if (string.Equals(configuration, candidate, StringComparison.OrdinalIgnoreCase)) continue;
             var globals = DesignTimeProperties();
             globals["Configuration"] = candidate;
-            var evaluated = candidate == configuration ? initial
-                : await EvaluateAsync(path, globals, token).ConfigureAwait(false);
-            var frameworks = Split(Property(evaluated, "TargetFrameworks"))
-                .Concat(Split(Property(evaluated, "TargetFramework")))
-                .Distinct(StringComparer.OrdinalIgnoreCase);
-            options.AddRange(frameworks.DefaultIfEmpty().Select(tfm => new ProjectOptions(candidate, tfm)));
+            var evaluated = await EvaluateAsync(path, globals, token).ConfigureAwait(false);
+            options.AddRange(ReadOptions(evaluated, candidate));
         }
         var sdk = Property(initial, "NETCoreSdkVersion");
         if (sdk.Length == 0)

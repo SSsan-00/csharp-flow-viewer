@@ -135,10 +135,12 @@ public partial class MainWindow
         {
             var applied = await RunOperationAsync("SDK とプロジェクト設定を確認中…", async token =>
             {
-                var settings = inspect ? await ProjectLoader.InspectAsync(projectPath, token) : null;
-                var options = settings is null ? requested! : settings.Options.FirstOrDefault(item => item == requested) ?? settings.Options[0];
-                SetStatus(options + " の設計時ビルドを読み込み中…");
-                pending = await ProjectLoader.OpenAsync(projectPath, options, token);
+                ProjectSettings? settings = null;
+                if (inspect)
+                    (settings, pending) = await ProjectLoader.InspectAndOpenAsync(projectPath, requested, token);
+                else
+                    pending = await ProjectLoader.OpenAsync(projectPath, requested!, token);
+                var options = pending.Options;
                 var file = reload && previousFile is not null
                     ? pending.Files.FirstOrDefault(item => string.Equals(item.Path, previousFile, StringComparison.OrdinalIgnoreCase))
                     : null;
