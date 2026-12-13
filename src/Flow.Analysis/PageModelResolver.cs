@@ -34,7 +34,7 @@ internal static class PageModelResolver
         using var preloadCancellation = bindHandlers && StartsWithPageDirective(text) && !project.TryGetCompilation(out _)
             ? CancellationTokenSource.CreateLinkedTokenSource(token) : null;
         var preload = preloadCancellation is { } pending
-            ? Task.Run(() => ReadCompilationEvidence(pending.Token), pending.Token) : null;
+            ? Task.Run(() => ReadCompilation(pending.Token), pending.Token) : null;
         RazorSourceFile page;
         try
         {
@@ -55,8 +55,8 @@ internal static class PageModelResolver
             return page;
         }
 
-        var (compilation, compilationHash) =
-            await (preload ?? ReadCompilationEvidence(token)).ConfigureAwait(false);
+        var compilation =
+            await (preload ?? ReadCompilation(token)).ConfigureAwait(false);
         if (compilation is null)
         {
             notices.Add("解析は部分的 · PageModel のコンパイル情報を取得できません。");
@@ -75,6 +75,8 @@ internal static class PageModelResolver
             var handlers = model is null ? [] : FindHandlers(model, files, notices, token);
             page.BindHandlers(handlers, notices);
         }
+        var compilationHash = AnnotationInputEvidence.CompilationHash(compilation,
+            files.Where(item => item.Id is not null).Select(item => item.Path), token);
         CaptureInput(compilationHash);
         // Only a PageModel resolution diagnostic may be ignored, and only for restoring the
         // identical local browser diagram. Leave the page-wide migration evidence incomplete.
@@ -88,13 +90,10 @@ internal static class PageModelResolver
         page.HasAuthoredOutputInputEvidence = canIsolateAuthoredOutput && exactInputs;
         return page;
 
-        async Task<(Compilation? Compilation, string? Hash)> ReadCompilationEvidence(CancellationToken cancellation)
+        async Task<Compilation?> ReadCompilation(CancellationToken cancellation)
         {
-            Compilation? compilation;
-            using (Timing.StartActivity("get-compilation"))
-                compilation = await project.GetCompilationAsync(cancellation).ConfigureAwait(false);
-            return (compilation, compilation is null ? null : AnnotationInputEvidence.CompilationHash(compilation,
-                files.Where(item => item.Id is not null).Select(item => item.Path), cancellation));
+            using var timing = Timing.StartActivity("get-compilation");
+            return await project.GetCompilationAsync(cancellation).ConfigureAwait(false);
         }
 
         async Task StopPreload()
