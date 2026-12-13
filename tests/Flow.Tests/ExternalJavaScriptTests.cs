@@ -953,6 +953,8 @@ public sealed class ExternalJavaScriptTests
 
         await File.WriteAllTextAsync(libPath, "function audit() { two(); }");
         var newer = await ReadPage(session);
+        Assert.AreNotSame(page, newer);
+        Assert.AreSame(page.Usings, newer.Usings); // Only the immutable Razor projection is shared.
         var current = await session.ReadJavaScriptAsync(file, default, newer);
         Assert.AreEqual(initial.InputHash, current.AnnotationInput!.InputHash);
         Assert.AreNotEqual(initial.Dependencies, current.AnnotationInput.Dependencies);
@@ -966,10 +968,34 @@ public sealed class ExternalJavaScriptTests
 
         await File.WriteAllTextAsync(imports, "@using Omega");
         var reimported = await ReadPage(session);
+        Assert.Contains("Omega", reimported.Usings.Select(value => value.TrimEnd(';')));
+        Assert.DoesNotContain("Alpha", reimported.Usings.Select(value => value.TrimEnd(';')));
         Assert.AreNotEqual(current.AnnotationInput.Dependencies, reimported.AnnotationInput!.Dependencies);
         await File.WriteAllTextAsync(pagePath, "<script src=\"/missing.js\"></script>");
         var incomplete = await ReadPage(session);
+        StringAssert.Contains(incomplete.Text, "/missing.js");
         Assert.IsFalse(incomplete.AnnotationInput!.Complete);
+    }
+
+    [TestMethod]
+    public async Task MarkupProjectionRetainsOnlyTwoRecentlyOpenedPages()
+    {
+        using var tree = new Files();
+        var a = tree.Add("Pages/A.cshtml", "@using Alpha\n<article>A</article>");
+        var b = tree.Add("Pages/B.cshtml", "@using Beta\n<article>B</article>");
+        var c = tree.Add("Pages/C.cshtml", "@using Gamma\n<article>C</article>");
+        using var session = tree.OpenPages([a, b, c]);
+        Task<RazorSourceFile> Open(string path) =>
+            session.ReadRazorAsync(session.Files.Single(file => file.Path == path), CancellationToken.None);
+
+        var first = await Open(a);
+        var second = await Open(b);
+        var back = await Open(a);
+        Assert.AreSame(first.Usings, back.Usings);
+        CollectionAssert.AreEqual(first.TagPairs.ToArray(), back.TagPairs.ToArray());
+        Assert.AreEqual(first.AnnotationInput, back.AnnotationInput);
+        await Open(c);
+        Assert.AreNotSame(second.Usings, (await Open(b)).Usings);
     }
 
     [TestMethod]

@@ -164,16 +164,21 @@ public partial class MainWindow : Window
         var applied = await RunOperationAsync(loading, async token =>
         {
             var loaded = await ReadNavigationSourceAsync(file, null, null, token);
-            var annotations = await Task.Run(() => ReadFileAnnotations(statePath), token);
+            OpenedAnnotations? annotations;
+            using (FlowTiming.Log.Measure("read-file-annotations"))
+                annotations = await Task.Run(() => ReadFileAnnotations(statePath), token);
             var state = annotations?.View;
             var entry = state is null ? null : FindSavedMethod(loaded.Entries, state);
             entry ??= file.IsRazor || file.IsJavaScript ? loaded.Entries.FirstOrDefault() : null;
-            var flow = entry is null ? null : await PrepareFlowAsync(loaded, entry.Id, token);
+            PreparedFlow? flow;
+            using (FlowTiming.Log.Measure("prepare-file-graph"))
+                flow = entry is null ? null : await PrepareFlowAsync(loaded, entry.Id, token);
             return (Prepared: new PreparedNavigation(loaded, entry, flow), State: state, Annotations: annotations);
         }, result =>
         {
             ResetFile();
-            ApplySelectedFile(file, result.Prepared, statePath, result.State, result.Annotations);
+            using (FlowTiming.Log.Measure("apply-selected-file"))
+                ApplySelectedFile(file, result.Prepared, statePath, result.State, result.Annotations);
             SaveProjectState();
         }, "ソースを解析できません。", "file");
         if (!applied && !closed)

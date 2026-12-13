@@ -50,13 +50,16 @@ internal sealed class RazorMarkupDocument
         // ReadFrom(ProjectItem) supplies RelativePath as well as FilePath. Without
         // RelativePath Razor silently falls back to its generated namespace even
         // when a page or an imported file contains an explicit @namespace.
-        var document = engine.Process(RazorSourceDocument.ReadFrom(new MemoryProjectItem(text, filePath)), FileKinds.Legacy,
+        RazorCodeDocument document;
+        using (PageModelResolver.Timing.StartActivity("razor-sdk-process"))
+            document = engine.Process(RazorSourceDocument.ReadFrom(new MemoryProjectItem(text, filePath)), FileKinds.Legacy,
             (imports ?? []).Select(import => RazorSourceDocument.ReadFrom(new MemoryProjectItem(import.Text, import.Path))).ToImmutableArray(), []);
         token.ThrowIfCancellationRequested();
         statementBrackets = collectSourceBrackets && text.Contains("@{", StringComparison.Ordinal)
             ? RazorStatementBrackets.Read(document.GetSyntaxTree(), text, token).ToArray() : [];
         var intermediate = document.GetDocumentIntermediateNode();
-        Project(intermediate, false);
+        using (PageModelResolver.Timing.StartActivity("razor-project-intermediate"))
+            Project(intermediate, false);
         expressions.Sort(ByStart);
         renderedLineBreaks.Sort();
         Html = new string(markup);
@@ -67,12 +70,13 @@ internal sealed class RazorMarkupDocument
         TagHelperPrefix = directives.TagHelperPrefix;
         NamespaceName = Descendants(intermediate).OfType<NamespaceDeclarationIntermediateNode>()
             .FirstOrDefault()?.Content;
-        Usings = Descendants(intermediate).OfType<UsingDirectiveIntermediateNode>()
-            .Select(node => node.Content).Distinct(StringComparer.Ordinal).ToArray();
+        Usings = Array.AsReadOnly(Descendants(intermediate).OfType<UsingDirectiveIntermediateNode>()
+            .Select(node => node.Content).Distinct(StringComparer.Ordinal).ToArray());
         Notices = document.GetCSharpDocument().Diagnostics
             .Select(diagnostic => $"Razor · {diagnostic.Id} · L{diagnostic.Span.LineIndex + 1}: {diagnostic.GetMessage()}")
             .Distinct(StringComparer.Ordinal).ToArray();
-        ServerCode = (BlockSyntax)SyntaxFactory.ParseStatement("{" + new string(code) + "}");
+        using (PageModelResolver.Timing.StartActivity("razor-server-syntax"))
+            ServerCode = (BlockSyntax)SyntaxFactory.ParseStatement("{" + new string(code) + "}");
         renderControls = ServerCode.DescendantNodes(static node =>
                 node is not (LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax))
             .OfType<StatementSyntax>().Where(statement => RazorRenderProjector.IsControl(statement)

@@ -32,12 +32,14 @@ public sealed class RazorSourceFile
         CancellationToken token = default) : this(text, filePath, imports, token, null) { }
 
     internal RazorSourceFile(string text, string filePath, IReadOnlyList<RazorImport>? imports,
-        CancellationToken token, LocalJavaScriptFiles? local, bool collectSourceBrackets = true)
+        CancellationToken token, LocalJavaScriptFiles? local, bool collectSourceBrackets = true,
+        RazorMarkupDocument? parsedMarkup = null)
     {
         Text = text;
         this.filePath = filePath;
-        document = new RazorMarkupDocument(text, filePath, imports, token, collectSourceBrackets);
-        markup = new RazorMarkupReader(document, text, token, collectSourceBrackets);
+        document = parsedMarkup ?? new RazorMarkupDocument(text, filePath, imports, token, collectSourceBrackets);
+        using (PageModelResolver.Timing.StartActivity("razor-read-markup"))
+            markup = new RazorMarkupReader(document, text, token, collectSourceBrackets);
         hasBaseHref = markup.Elements.Any(element => element.TagName == "base" && element.Attribute("href") is not null);
         var scripts = markup.Scripts.Select(script => (script.Source.Offset, script)).ToList();
         foreach (var reference in markup.References)
@@ -59,7 +61,8 @@ public sealed class RazorSourceFile
             }));
             scriptLinks.Add((reference.Source, fragment.Source.FilePath!));
         }
-        javaScript = new RazorJavaScript(text, filePath,
+        using (PageModelResolver.Timing.StartActivity("razor-parse-js"))
+            javaScript = new RazorJavaScript(text, filePath,
             scripts.OrderBy(item => item.Offset).Select(item => item.script),
             (specifier, origin) => local?.ResolveImport(specifier, origin, filePath, RouteTemplate, hasBaseHref) is { } path
                 ? local.Read(path, module: true, token) : null, token, collectSourceBrackets: collectSourceBrackets);
@@ -121,7 +124,8 @@ public sealed class RazorSourceFile
                 ? entry with { Signature = InlineLabel(entry.Id, javaScript.CallSites(entry.Id, token, omitRoutine: true)) }
                 : entry));
         Entries = entries;
-        Brackets = collectSourceBrackets
+        using (PageModelResolver.Timing.StartActivity("razor-read-brackets"))
+            Brackets = collectSourceBrackets
             ? document.Brackets(token).Concat(javaScript.GetBrackets(filePath)).Distinct().ToArray() : [];
     }
 
