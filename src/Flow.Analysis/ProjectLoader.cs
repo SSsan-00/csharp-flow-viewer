@@ -236,8 +236,8 @@ public static class ProjectLoader
                 solution = solution.WithProjectAnalyzerReferences(referenceProject.Id, []);
             project = solution.GetProject(project.Id)!;
             var notices = workspace.Diagnostics.Select(DescribeWorkspaceDiagnostic).Distinct().ToArray();
-            return new ProjectSession(workspace, project, notices, intermediate, options, MarkupFiles(evaluated, path, ".cshtml"),
-                MarkupFiles(evaluated, path, ".js"), MarkupFiles(evaluated, path, ".html", ".htm", ".css"));
+            var markup = MarkupFiles(evaluated, path);
+            return new ProjectSession(workspace, project, notices, intermediate, options, markup.Razor, markup.Scripts, markup.Web);
         }
         catch
         {
@@ -283,22 +283,32 @@ public static class ProjectLoader
     private static string Property(JsonElement evaluation, string name) =>
         evaluation.GetProperty("Properties").TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
 
-    private static string[] MarkupFiles(JsonElement evaluation, string projectPath, params string[] extensions)
+    private static (List<string> Razor, List<string> Scripts, List<string> Web) MarkupFiles(JsonElement evaluation, string projectPath)
     {
-        if (!evaluation.TryGetProperty("Items", out var items)) return [];
+        var files = (Razor: new List<string>(), Scripts: new List<string>(), Web: new List<string>());
+        if (!evaluation.TryGetProperty("Items", out var items)) return files;
         var root = Path.GetDirectoryName(Path.GetFullPath(projectPath))!;
-        var paths = new List<string>();
+        var seen = new HashSet<string>(PathHelpers.Comparer);
         foreach (var itemGroup in items.EnumerateObject())
         foreach (var item in itemGroup.Value.EnumerateArray())
         {
             var path = item.TryGetProperty("FullPath", out var fullPath) ? fullPath.GetString()
                 : item.TryGetProperty("Identity", out var identity) ? identity.GetString() : null;
-            if (path is null || !extensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))) continue;
+            var group = Path.GetExtension(path)?.ToLowerInvariant() switch
+            {
+                ".cshtml" => files.Razor,
+                ".js" => files.Scripts,
+                ".html" or ".htm" or ".css" => files.Web,
+                _ => null
+            };
+            if (group is null || path is null) continue;
+
             var full = Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar), root);
-            if (full.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) || Path.GetRelativePath(root, full).IsWithinDirectory())
-                paths.Add(full);
+            if ((full.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase) || Path.GetRelativePath(root, full).IsWithinDirectory())
+                && seen.Add(full))
+                group.Add(full);
         }
-        return paths.Distinct(PathHelpers.Comparer).ToArray();
+        return files;
     }
 
     private static Dictionary<string, string> DesignTimeProperties() => new()

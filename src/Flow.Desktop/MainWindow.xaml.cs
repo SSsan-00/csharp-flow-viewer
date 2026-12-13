@@ -60,8 +60,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        PreviousUnannotatedButton.Content = NavigationArrow.Create(PreviousUnannotatedButton, next: false);
-        NextUnannotatedButton.Content = NavigationArrow.Create(NextUnannotatedButton, next: true);
+        PreviousUnannotatedButton.Content = ButtonGlyph.Arrow(PreviousUnannotatedButton, next: false);
+        NextUnannotatedButton.Content = ButtonGlyph.Arrow(NextUnannotatedButton, next: true);
         sourceSearch = SourceSearch.Install(Editor);
         Editor.TextArea.SelectionChanged += (_, _) => SetOccurrenceSelection(null);
         Editor.TextChanged += (_, _) => SetOccurrenceSelection(null);
@@ -267,7 +267,7 @@ public partial class MainWindow : Window
             SetStatus("追跡設定を保存しました。");
     }
 
-    private async Task AnalyzeMethodAsync(MethodEntry entry, string? returnTo = null, bool clearHistory = false, bool keepSourceSelection = false)
+    private async Task AnalyzeMethodAsync(MethodEntry entry, bool clearHistory = false, bool keepSourceSelection = false)
     {
         if (!HasSource) return;
         var loaded = new LoadedSource(source, razorSource, javaScriptSource, webSource);
@@ -278,7 +278,7 @@ public partial class MainWindow : Window
                 if (!MethodsBox.Items.Contains(entry)) Filter.Clear();
                 MethodsBox.SelectedItem = entry;
                 MethodsBox.ScrollIntoView(entry);
-                ApplyFlow(entry, flow, returnTo, keepSourceSelection: keepSourceSelection);
+                ApplyFlow(entry, flow, keepSourceSelection: keepSourceSelection);
             }, "フロー図を取得できません。", "method");
         if (!applied && !closed)
             RestoreSelection(() => MethodsBox.SelectedItem = method);
