@@ -172,7 +172,7 @@ public partial class MainWindow
         if (key != AnnotationKey || ActiveAnchors() is not { } current || annotationFiles is not { } files)
             throw new IOException("Missing annotation state.");
         var record = CaptureAnchors(current, annotationHistory.GetValueOrDefault(key) ?? new(), selectedNode?.Id, CompatibleViewport());
-        files.Store.WriteExport(destination, JsonSerializer.SerializeToUtf8Bytes(new AnnotationExport(2, ExportFormat, record)));
+        files.Store.WriteExport(destination, JsonSerializer.SerializeToUtf8Bytes(new AnnotationExport(AnnotationStateStore.ExportVersion, AnnotationStateStore.ExportFormat, record)));
     }
 
     private void ImportAnnotations(object sender, RoutedEventArgs args)

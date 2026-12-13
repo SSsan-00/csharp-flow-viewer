@@ -129,7 +129,7 @@ public partial class MainWindow
     private async Task ChangeProjectAsync(string projectPath, ProjectOptions? requested, string? previousFile,
         bool inspect = true, bool reload = false)
     {
-        var view = reload && HasSource ? CaptureFileState() with { Annotations = new(annotationHistory) } : null;
+        var view = reload && HasSource ? CaptureFileState() : null;
         ProjectSession? pending = null;
         try
         {

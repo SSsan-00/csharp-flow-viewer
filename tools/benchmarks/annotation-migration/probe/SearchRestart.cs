@@ -22,7 +22,7 @@ internal static class SearchRestart
         if (!save)
         {
             File.Copy(Path.Combine(seeds, "profile", "last-project.json"), state);
-            ClearRestart.CopyV2(Path.Combine(seeds, "profile", "file-states", "v2"), Path.Combine(profile, "file-states", "v2"));
+            Program.CopyStateFiles(Path.Combine(seeds, "profile", "file-states", "v2"), Path.Combine(profile, "file-states", "v2"));
             if (invalidRegex)
             {
                 var settings = JsonNode.Parse(File.ReadAllText(state))!;

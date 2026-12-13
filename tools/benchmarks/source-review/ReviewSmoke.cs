@@ -58,11 +58,11 @@ internal static class ReviewSmoke
             && label.Text.Contains('/'), "complete file review");
         object Load(ProjectFile current, RazorSourceFile parsed) => Activator.CreateInstance(
             type.GetNestedType("LoadedSource", Member)!, [null, parsed, null, null])!;
-        void Open(ProjectFile current, RazorSourceFile parsed, FileViewState? state = null)
+        void Open(ProjectFile current, RazorSourceFile parsed, Dictionary<string, NodeAnnotations>? state = null)
         {
             if (state is not null)
-                foreach (var (key, annotation) in state.Annotations) Field<Dictionary<string, NodeAnnotations>>("annotationHistory")[key] = annotation;
-            Call("ApplyLoadedFile", current, Load(current, parsed), statePath, state);
+                foreach (var (key, annotation) in state) Field<Dictionary<string, NodeAnnotations>>("annotationHistory")[key] = annotation;
+            Call("ApplyLoadedFile", current, Load(current, parsed), statePath, null);
             Set("previewUnavailable", true);
             Set("fileStatePath", null);
         }
@@ -173,17 +173,11 @@ internal static class ReviewSmoke
             Annotate(lastAlpha, "clear");
             Reviewed();
             Check(diagramLabel.Text == "確認済み 0/2", "clearing the mark removes the automatic upstream mark");
-            var importPath = statePath + ".import";
-            try
-            {
-                File.WriteAllText(importPath, JsonSerializer.Serialize(new { Version = 1, Diagram = Key(), Annotations = new NodeAnnotations { GrayRoots = [a.Id] } }));
-                Call("ImportAnnotationsFromFile", Key(), importPath);
-                Reviewed();
-                Check(diagramLabel.Text == "確認済み 2/2", "imported gray root and downstream gray update the function count");
-                Annotate(a, "clear");
-                Reviewed();
-            }
-            finally { File.Delete(importPath); }
+            Annotate(a, "gray");
+            Reviewed();
+            Check(diagramLabel.Text == "確認済み 2/2", "gray root and downstream gray update the function count");
+            Annotate(a, "clear");
+            Reviewed();
             warm = Work();
             var history = Field<object>("history");
             var itemType = history.GetType().GetGenericArguments()[0];
@@ -316,8 +310,8 @@ internal static class ReviewSmoke
                 Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {invariant}");
             Check(outcomes.All(item => item.Passed), "recovery and lifetime invariants");
 
-            var saved = (FileViewState)Call("CaptureFileState")!;
-            saved.Write(statePath);
+            var saved = new Dictionary<string, NodeAnnotations>(Field<Dictionary<string, NodeAnnotations>>("annotationHistory"));
+            File.WriteAllText(statePath, JsonSerializer.Serialize(saved));
             var other = new ProjectFile(null, "Other.cshtml", file.Path + ".other.cshtml");
             var (oldFileGate, finishOldFile) = HoldEntry(alpha.Id);
             Call("UpdateReviewCoverage", Review());
@@ -335,14 +329,14 @@ internal static class ReviewSmoke
             Check(Paint() == "" && label.Text.Contains("0/") && editor.SelectionLength == 0,
                 "late result and coincident offsets stay isolated across file changes");
             Call("ResetFile", false);
-            Open(file, original, FileViewState.Read(statePath));
+            Open(file, original, JsonSerializer.Deserialize<Dictionary<string, NodeAnnotations>>(File.ReadAllText(statePath)));
             Reviewed();
             Check(Paint().Length > 0 && Field<Dictionary<string, NodeAnnotations>>("annotationHistory").Count == 1,
-                "persisted snapshot restores annotations before opening a diagram");
+                "loaded fixture restores annotations before opening a diagram");
             Switch("Alpha");
             Check(diagramLabel.Text == "確認済み 1/2", "reopened function count includes the persisted mark");
-            Check(alphaKey.Length == 64 && alphaKey == Key() && saved.Annotations.ContainsKey(alphaKey),
-                "persisted annotation key is byte-for-byte the same after reopening");
+            Check(alphaKey.Length == 64 && alphaKey == Key() && saved.ContainsKey(alphaKey),
+                "fixture annotation key is byte-for-byte the same after reopening");
 
             var settingsStale = Review();
             Call("ResetSourceAnnotations");

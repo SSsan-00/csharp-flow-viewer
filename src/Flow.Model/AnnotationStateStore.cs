@@ -37,12 +37,10 @@ public sealed record PersistedAnnotationState
     public required string Scope { get; init; }
     public FileViewState? View { get; init; }
     public string? ActiveDiagram { get; init; }
-    public string? LegacyViewHash { get; init; }
     [JsonRequired] public Dictionary<string, AnchoredDiagramState> Diagrams { get; init; } = [];
     [JsonRequired] public Dictionary<string, MigrationReceipt> Receipts { get; init; } = [];
     [JsonRequired] public HashSet<string> EditedTargets { get; init; } = [];
     [JsonRequired] public HashSet<string> Originals { get; init; } = [];
-    [JsonRequired] public Dictionary<string, string> LegacyProofs { get; init; } = [];
     public Dictionary<string, RazorEditEvidence> RazorEdits { get; init; } = [];
     public Dictionary<string, StoredSourceMark> SourceMarks { get; init; } = [];
     public Dictionary<string, SavedReviewDiagram> ReviewSnapshots { get; init; } = [];
@@ -54,26 +52,29 @@ public sealed record PersistedAnnotationState
     public PersistedAnnotationState CopyForEdit() => this with
     {
         Diagrams = new(Diagrams), Receipts = new(Receipts), EditedTargets = new(EditedTargets),
-        Originals = new(Originals), LegacyProofs = new(LegacyProofs), RazorEdits = new(RazorEdits),
+        Originals = new(Originals), RazorEdits = new(RazorEdits),
         SourceMarks = new(SourceMarks), ReviewSnapshots = new(ReviewSnapshots)
     };
 }
 
 public sealed class AnnotationStateStore
 {
+    public const string ExportFormat = "flow-annotation-export";
+    public const int ExportVersion = 2;
+
     private readonly string scope;
     private readonly string directory;
     private readonly string originals;
-    private readonly string legacyPath;
+    private readonly string basePath;
     public string StatePath { get; }
 
-    public AnnotationStateStore(string legacyStatePath)
+    public AnnotationStateStore(string fileStatePath)
     {
-        legacyPath = Path.GetFullPath(legacyStatePath);
-        var name = Path.GetFileName(legacyPath);
-        // The v1 filename already keys project, source file, configuration and target framework.
+        basePath = Path.GetFullPath(fileStatePath);
+        var name = Path.GetFileName(basePath);
+        // The base filename keys project, source file, configuration and target framework.
         scope = FileViewState.Key("annotation-state-v2", name.ToUpperInvariant());
-        directory = Path.Combine(Path.GetDirectoryName(legacyPath)!, "v2");
+        directory = Path.Combine(Path.GetDirectoryName(basePath)!, "v2");
         originals = Path.Combine(directory, "originals", scope);
         StatePath = Path.Combine(directory, name);
     }
@@ -150,7 +151,7 @@ public sealed class AnnotationStateStore
     public void WriteExport(string path, byte[] bytes)
     {
         var fullPath = Path.GetFullPath(path);
-        if (string.Equals(fullPath, legacyPath, StringComparison.OrdinalIgnoreCase)
+        if (string.Equals(fullPath, basePath, StringComparison.OrdinalIgnoreCase)
             || fullPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Choose an export destination outside the saved annotation state.");
         // The selected export directory can contain unrelated user files, including "<name>.lock".
@@ -163,12 +164,7 @@ public sealed class AnnotationStateStore
             try
             {
                 using var document = JsonDocument.Parse(existing);
-                var root = document.RootElement;
-                if (root.ValueKind != JsonValueKind.Object
-                    || !root.TryGetProperty("Version", out var version) || version.ValueKind != JsonValueKind.Number
-                    || !version.TryGetInt32(out var number) || number != 2
-                    || !root.TryGetProperty("Format", out var format) || format.ValueKind != JsonValueKind.String
-                    || format.GetString() != "flow-annotation-export")
+                if (!IsCurrentExport(document.RootElement))
                     throw new IOException("Choose a new file to preserve the original.");
             }
             catch (JsonException error) { throw new IOException("Choose a new file to preserve the original.", error); }
@@ -176,12 +172,19 @@ public sealed class AnnotationStateStore
         WriteAtomic(fullPath, bytes, overwrite);
     }
 
+    public static bool IsCurrentExport(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object
+        && root.TryGetProperty("Format", out var format) && format.ValueKind == JsonValueKind.String
+        && format.ValueEquals(ExportFormat)
+        && root.TryGetProperty("Version", out var version) && version.ValueKind == JsonValueKind.Number
+        && version.TryGetInt32(out var number) && number == ExportVersion;
+
     private void Validate(PersistedAnnotationState state)
     {
         if (state.Version != 2 || state.Scope != scope || state.Revision < 0 || state.Revision == long.MaxValue
-            || state.View is { Version: not 1 } or { Annotations: null }
+            || state.View is { Version: not 1 }
             || state.Diagrams is null || state.Receipts is null || state.EditedTargets is null
-            || state.Originals is null || state.LegacyProofs is null || state.RazorEdits is null
+            || state.Originals is null || state.RazorEdits is null
             || state.ReviewSnapshots is null || state.ReviewSnapshots.Any(pair => !AnnotationMatcher.IsHash(pair.Key)
                 || pair.Value is not { } snapshot || snapshot.Revision <= 0 || snapshot.Revision > state.Revision + 1
                 || snapshot.Witness is null || snapshot.Labels is null || snapshot.ExplicitMarks is null || snapshot.ClearedMarks is null
@@ -191,9 +194,7 @@ public sealed class AnnotationStateStore
                 || mark.Offset > int.MaxValue - mark.Length || pair.Key != mark.Key)
             || state.Diagrams.Any(pair => string.IsNullOrEmpty(pair.Key) || pair.Value is null)
             || state.ActiveDiagram is { } active && !state.Diagrams.ContainsKey(active)
-            || state.LegacyViewHash is { } legacyView && !state.Originals.Contains(legacyView)
-            || state.EditedTargets.Any(string.IsNullOrEmpty) || state.Originals.Any(hash => !AnnotationMatcher.IsHash(hash))
-            || state.LegacyProofs.Any(pair => !state.Originals.Contains(pair.Key) || !state.Originals.Contains(pair.Value)))
+            || state.EditedTargets.Any(string.IsNullOrEmpty) || state.Originals.Any(hash => !AnnotationMatcher.IsHash(hash)))
             throw new JsonException("Invalid or unsupported annotation state.");
         foreach (var (key, receipt) in state.Receipts)
             if (receipt is null || !state.Originals.Contains(receipt.OriginalHash)

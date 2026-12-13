@@ -8,39 +8,26 @@ namespace Flow.Tests;
 public sealed class FileViewStateTests
 {
     [TestMethod]
-    public void FileStateRoundTripsAndSeparatesProjectFileAndConfiguration()
+    public void CurrentStoreRoundTripsSourceViewWithoutDuplicatingGraphState()
     {
         var directory = Directory.CreateTempSubdirectory();
         try
         {
-            var file = Path.Combine(directory.FullName, FileViewState.Key("App", "A.cs", "Debug", "net9.0") + ".json");
-            Assert.IsNull(FileViewState.Read(file));
-            var state = new FileViewState(1, FileViewState.Key("Process()"), 17, 23, 11, 320.5,
-                "diagram-key", "b3_2", new PreviewViewport(12, -300, 1.18),
-                new Dictionary<string, NodeAnnotations> { ["diagram-key"] = new() { Marked = ["b3_2"], GrayRoots = ["b5_1"] } })
+            var store = new AnnotationStateStore(Path.Combine(directory.FullName, "input.json"));
+            var view = new FileViewState(1, FileViewState.Key("Review()"), 17, 23, 11, 320.5)
             {
-                SourceFolds = new FoldViewState("source-hash", [13, 84])
+                SourceFolds = new FoldViewState("content", [1, 10])
             };
-            state.Write(file);
-            var restored = FileViewState.Read(file);
-            Assert.IsNotNull(restored);
-            Assert.AreEqual(JsonSerializer.Serialize(state), JsonSerializer.Serialize(restored));
-            var olderJson = """{"Version":1,"Annotations":{}}""";
-            Assert.IsNull(JsonSerializer.Deserialize<FileViewState>(olderJson)?.SourceFolds);
-            var updated = state with { Node = "b5_1" };
-            updated.Write(file);
-            Assert.AreEqual("b5_1", FileViewState.Read(file)?.Node);
-            Assert.HasCount(1, directory.GetFiles());
-            // Existing saved views must keep the same filename.
-            Assert.AreEqual("2870ECC3B2E082EF2E949986359F2217DB4EBA66F372D1BD96252557F02B9CBA",
-                FileViewState.Key("App", "A.cs", "Debug", "net9.0"));
-            Assert.AreNotEqual(FileViewState.Key("App", "A.cs", "Debug", "net9.0"), FileViewState.Key("App", "B.cs", "Debug", "net9.0"));
-            Assert.AreNotEqual(FileViewState.Key("App", "A.cs", "Debug", "net9.0"), FileViewState.Key("App", "A.cs", "Release", "net9.0"));
-            Assert.AreNotEqual(FileViewState.Key("App", "A.cs", "Debug", "net9.0"), FileViewState.Key("App", "A.cs", "Debug", "net8.0"));
+            store.Commit(store.Empty() with { View = view });
+            var restored = store.Read()!.View!;
+            Assert.AreEqual(view with { SourceFolds = null }, restored with { SourceFolds = null });
+            Assert.AreEqual(view.SourceFolds.ContentHash, restored.SourceFolds!.ContentHash);
+            CollectionAssert.AreEqual(view.SourceFolds.Starts, restored.SourceFolds.Starts);
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(store.StatePath));
+            var source = json.RootElement.GetProperty("View");
+            foreach (var field in new[] { "Annotations", "Diagram", "Node", "Viewport" })
+                Assert.IsFalse(source.TryGetProperty(field, out _), field);
         }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
+        finally { directory.Delete(recursive: true); }
     }
 }

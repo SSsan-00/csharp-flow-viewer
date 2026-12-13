@@ -20,6 +20,13 @@ using ICSharpCode.AvalonEdit;
 internal static partial class Program
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private static Dictionary<string, NodeAnnotations> ReadSeed(string path)
+    {
+        using var fixture = JsonDocument.Parse(File.ReadAllBytes(path));
+        return fixture.RootElement.GetProperty("Annotations").Deserialize<Dictionary<string, NodeAnnotations>>()
+            ?? throw new InvalidDataException("Generate annotation files with density 'seed' first.");
+    }
+
     private static readonly Type WindowType = typeof(MainWindow);
 
     [STAThread]
@@ -121,13 +128,12 @@ internal static partial class Program
             var loaded = Activator.CreateInstance(WindowType.GetNestedType("LoadedSource", BindingFlags.NonPublic)!,
                 new object?[] { cs, rz, js, null });
             var inputPath = Path.Combine(root, "annotations", selected + "-" + density + ".json");
-            var saved = density is "none" or "seed" ? null
-                : FileViewState.Read(inputPath) ?? throw new InvalidDataException("Generate baseline annotation files with density 'seed' first.");
+            var saved = density is "none" or "seed" ? null : ReadSeed(inputPath);
             var savedSha = saved is null ? null : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(inputPath)));
-            var roots = saved?.Annotations.Values.Sum(annotations => annotations.Marked.Count + annotations.GrayRoots.Count) ?? 0;
+            var roots = saved?.Values.Sum(annotations => annotations.Marked.Count + annotations.GrayRoots.Count) ?? 0;
             if (saved is not null)
-                foreach (var (key, annotation) in saved.Annotations) Get<Dictionary<string, NodeAnnotations>>("annotationHistory")[key] = annotation;
-            Invoke("ApplyLoadedFile", file, loaded, Path.Combine(root,"unused-state.json"), saved);
+                foreach (var (key, annotation) in saved) Get<Dictionary<string, NodeAnnotations>>("annotationHistory")[key] = annotation;
+            Invoke("ApplyLoadedFile", file, loaded, Path.Combine(root,"unused-state.json"), null);
             Set("fileStatePath", null);
             window.Measure(new Size(1200,760));
             window.Arrange(new Rect(0,0,1200,760));
@@ -283,7 +289,9 @@ internal static partial class Program
                     if (mode == "stale") state.Add(new string('0',64),new NodeAnnotations { Marked=["n1"] });
                     var seedPath=Path.Combine(root,"annotations",selected+"-"+mode+".json");
                     if (File.Exists(seedPath)) throw new IOException("Refusing to overwrite benchmark annotation seeds.");
-                    new FileViewState(1,null,0,1,1,0,null,null,null,state).Write(seedPath);
+                    Directory.CreateDirectory(Path.GetDirectoryName(seedPath)!);
+                    using var seedFile = new FileStream(seedPath, FileMode.CreateNew);
+                    JsonSerializer.Serialize(seedFile, new { Annotations = state });
                 }
             }
         }

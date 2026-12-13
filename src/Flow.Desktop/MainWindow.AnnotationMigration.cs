@@ -8,10 +8,9 @@ namespace Flow.Desktop;
 public partial class MainWindow
 {
     private sealed record AnnotationExport(int Version, string Format, AnchoredDiagramState Diagram);
-    private const string ExportFormat = "flow-annotation-export";
     private sealed record ImportedDiagram(string Hash, AnchoredDiagramState State);
     private sealed record OpenedAnnotations(AnnotationStateStore Store, PersistedAnnotationState State,
-        List<ImportedDiagram> Imports, FileViewState? View, bool Unreadable);
+        List<ImportedDiagram> Imports, bool Unreadable);
     private sealed record CandidateDecision(string? Original, string Diagram, AnnotationDecision Decision, bool Current);
     private readonly record struct BoundDecision(CandidateDecision Candidate, string? ReceiptKey, string? StableTarget,
         string? Binding, MigrationReceipt? Prior);
@@ -81,11 +80,11 @@ public partial class MainWindow
     private static bool StorageError(Exception error) =>
         error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException;
 
-    private static OpenedAnnotations OpenAnnotationFiles(string path, FileViewState? fallback = null)
+    private static OpenedAnnotations OpenAnnotationFiles(string path)
     {
         var store = new AnnotationStateStore(path);
         var state = (store.Read() ?? store.Empty()).CopyForEdit();
-        var result = new OpenedAnnotations(store, state, [], state.View ?? fallback, false);
+        var result = new OpenedAnnotations(store, state, [], false);
         foreach (var hash in state.Originals.Order(StringComparer.Ordinal))
         {
             try
@@ -108,10 +107,7 @@ public partial class MainWindow
         using var reader = new StreamReader(new MemoryStream(bytes));
         using var document = JsonDocument.Parse(reader.ReadToEnd());
         var json = document.RootElement;
-        if (json.ValueKind != JsonValueKind.Object || !json.TryGetProperty("Format", out var format)
-            || format.ValueKind != JsonValueKind.String || format.GetString() != ExportFormat
-            || !json.TryGetProperty("Version", out var version) || version.ValueKind != JsonValueKind.Number
-            || !version.TryGetInt32(out var number) || number != 2) return null;
+        if (!AnnotationStateStore.IsCurrentExport(json)) return null;
         return json.Deserialize<AnnotationExport>() is { Diagram: { Owner: not null, Scope: not null } diagram }
             ? diagram : throw new JsonException("Invalid v2 annotation export.");
     }
