@@ -1,5 +1,13 @@
 # Reproduce annotation migration on Windows
 
+> **Historical vs. current verification.** The v1 recipes below document the
+> revisions linked in their results; use the matching historical checkout and
+> probe for those recipes. Current `main` only imports v2 exports, so do not use
+> it as the candidate in a v1 restoration recipe. For current checks, see
+> [search restoration](#search-restoration-in-two-windows-processes),
+> [durable Razor annotations](#durable-razor-annotations-windows-net-9),
+> and the [CI workflow](../../../.github/workflows/build-test.yml).
+
 The [R01–R17 verification matrix](coverage.md) links the observed evidence for each acceptance condition, the product mutation controls and the separate UI and analysis regressions.
 
 The synthetic project contains six independently opened files. Each `Review` calls `audit()`; the changed C#, embedded Razor script and standalone JavaScript cases also contain `return false;`. The three controls contain only the call. The C# call retains its generated ID after simplification, while in the two script cases the new call reuses the removed return's ID.
