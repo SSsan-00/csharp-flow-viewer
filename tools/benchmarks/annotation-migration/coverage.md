@@ -62,8 +62,8 @@ R04 の追加試験では、まだ受理履歴のない v1 を開く際に、現
 [cleared]: observed/clear-restart/clear.json
 [cleared-reopen]: observed/clear-restart/reopen.json
 [receipts]: observed/receipt-rebinding-98fed4c.json
-[manual]: probe/ManualConfirmation.cs
-[transfer]: probe/TransferChecks.cs
+[manual]: https://github.com/SSsan-00/csharp-flow-viewer/blob/98c6f3f73179b69f8e3a0de9ad362a8d47a9412c/tools/benchmarks/annotation-migration/probe/ManualConfirmation.cs
+[transfer]: https://github.com/SSsan-00/csharp-flow-viewer/blob/98c6f3f73179b69f8e3a0de9ad362a8d47a9412c/tools/benchmarks/annotation-migration/probe/TransferChecks.cs
 [native-result]: observed/native-restoration.json
 [wpf-log]: observed/wpf-smoke.log
 [native-log]: observed/webview2-smoke.log

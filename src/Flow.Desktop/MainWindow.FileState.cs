@@ -47,7 +47,7 @@ public partial class MainWindow
         try
         {
             var next = files.State.CopyForEdit();
-            var view = CaptureFileState() with { Annotations = [], Node = null, Viewport = null };
+            var view = CaptureFileState();
             if (explicitTargets is not null && method is { } markOwner && AnnotationKey is { } markKey
                 && sourceReview is { } markReview)
                 EditStoredSourceMarks(next, markKey, markReview, markOwner, explicitTargets, clearSourceMarks);
@@ -137,8 +137,7 @@ public partial class MainWindow
     {
         var caret = Editor.TextArea.Caret;
         return new FileViewState(1, method is { } entry ? FileViewState.Key(entry.Signature) : null,
-            method?.Source.Line ?? 0, caret.Line, caret.Column, Editor.VerticalOffset,
-            AnnotationKey, selectedNode?.Id, viewport, annotationHistory)
+            method?.Source.Line ?? 0, caret.Line, caret.Column, Editor.VerticalOffset)
         {
             SourceFolds = SavedSourceFolds()
         };

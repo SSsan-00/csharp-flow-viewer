@@ -22,7 +22,7 @@ internal static class HeldLifecycle
             throw new InvalidDataException("Unexpected product build for held-root test.");
         var currentV2 = Path.Combine(output, "profile", "file-states", "v2");
         if (!create)
-            ClearRestart.CopyV2(Path.Combine(seeds, "profile", "file-states", "v2"), currentV2);
+            Program.CopyStateFiles(Path.Combine(seeds, "profile", "file-states", "v2"), currentV2);
         var window = new MainWindow();
         foreach (var startup in new[] { "StartPreview", "RestoreProject" })
             window.Loaded -= (RoutedEventHandler)type.GetMethod(startup, flags)!.CreateDelegate(typeof(RoutedEventHandler), window);

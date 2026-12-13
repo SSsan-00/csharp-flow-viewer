@@ -28,7 +28,7 @@ internal static class SavedReviewRestart
             var old = Path.Combine(seeds, "profile");
             var current = Path.Combine(output, "profile");
             File.Copy(Path.Combine(old, "last-project.json"), Path.Combine(current, "last-project.json"));
-            ClearRestart.CopyV2(Path.Combine(old, "file-states", "v2"), Path.Combine(current, "file-states", "v2"));
+            Program.CopyStateFiles(Path.Combine(old, "file-states", "v2"), Path.Combine(current, "file-states", "v2"));
         }
         var razor = Path.Combine(fixture, "Review.cshtml");
         File.WriteAllText(razor, stage == "code" ? razorText.Replace("if (ok)", "if (!ok)", StringComparison.Ordinal)

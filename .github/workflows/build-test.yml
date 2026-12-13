@@ -52,18 +52,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet $env:MIGRATION_PROBE razor-call-return $input "$output-call-return" - $env:GITHUB_SHA
           exit $LASTEXITCODE
-      - name: Check out the old Razor annotation writer
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
-          path: pre-durable
-          persist-credentials: false
       - name: Verify durable Razor annotations across WPF processes
         shell: pwsh
         run: |
           $root = (Get-Location).Path
           $input = Join-Path $root $env:MIGRATION_INPUT
-          $probe = 'tools/benchmarks/annotation-migration/probe/MigrationProbe.csproj'
           $saved = Join-Path $env:RUNNER_TEMP ('flow-razor-durable-' + [guid]::NewGuid())
           dotnet $env:MIGRATION_PROBE razor-durable-save $input $saved - $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -72,15 +65,6 @@ jobs:
           dotnet $env:MIGRATION_PROBE razor-durable-native $input "$saved-native" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet $env:MIGRATION_PROBE razor-durable-no-proof $input "$saved-no-proof" $saved $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $previous = Join-Path $root 'pre-durable'
-          $oldProbe = Join-Path $previous $probe
-          foreach ($file in 'Program.cs', 'RazorSwitch.cs', 'MigrationRace.cs', 'SearchRestart.cs', 'CurrentAnnotationRestart.cs') {
-            Copy-Item "tools/benchmarks/annotation-migration/probe/$file" (Join-Path (Split-Path $oldProbe) $file)
-          }
-          dotnet run --project $oldProbe --configuration Release "-p:ViewerRoot=$previous" -- razor-durable-downgrade $input "$saved-downgraded" $saved c3efcbf32d66a82cbc87e36c25a3626b3709ccd6
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet $env:MIGRATION_PROBE razor-durable-reupgrade $input "$saved-reupgraded" "$saved-downgraded" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet $env:MIGRATION_PROBE razor-durable-clear $input "$saved-cleared" $saved $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -53,8 +53,6 @@ internal static class RazorSwitch
         var benchRestored = bench && stage!.Contains("-restored-", StringComparison.Ordinal);
         var native = stage == "razor-durable-native";
         var boundary = stage == "razor-durable-many-records";
-        var downgrade = stage == "razor-durable-downgrade";
-        var reupgrade = stage == "razor-durable-reupgrade";
         var clear = stage == "razor-durable-clear";
         var cleared = stage == "razor-durable-cleared-reopen";
         var conflict = stage == "razor-durable-write-conflict";
@@ -65,15 +63,15 @@ internal static class RazorSwitch
         var crashReopen = stage == "razor-durable-crash-reopen";
         var raceReopen = stage == "razor-durable-race-reopen";
         var rebuilt = stage == "razor-durable-rebuild-hold";
-        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof" || downgrade || reupgrade
+        var reopen = stage is "razor-durable-reopen" or "razor-durable-no-proof"
             || unresolvedReopen || unresolvedHeld || clear || cleared || conflict || native || tombstone || rebuilt || importProof || publicationRace || raceReopen || crashAttempt || crashReopen || benchHeld || benchRestored;
-        var fixture = reupgrade || cleared || tombstone || raceReopen || crashReopen || sourceOnlyCleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
+        var fixture = cleared || tombstone || raceReopen || crashReopen || sourceOnlyCleared ? File.ReadAllText(Path.Combine(seeds!, "fixture-root.txt"))
             : Path.Combine(reopen ? seeds! : output, "fixture");
         if (reopen)
         {
             var origin = bench ? Path.Combine(seeds!, "observed-v2") : Path.Combine(seeds!, "profile", "file-states", "v2");
             var target = Path.Combine(output, "profile", "file-states", "v2");
-            ClearRestart.CopyV2(origin, target);
+            Program.CopyStateFiles(origin, target);
             if (unresolvedReopen || unresolvedHeld)
             {
                 File.Copy(Path.Combine(seeds!, "profile", "last-project.json"),
@@ -592,7 +590,7 @@ internal static class RazorSwitch
                         Check(benchRestored == (proofBytes > 2), "reopened from the expected proof-bearing or legacy writer");
                 }
                 if (!reopen)
-                    ClearRestart.CopyV2(Path.GetDirectoryName(stateFile)!, Path.Combine(output, "observed-v2"));
+                    Program.CopyStateFiles(Path.GetDirectoryName(stateFile)!, Path.Combine(output, "observed-v2"));
 
                 var warm = new List<double>();
                 var warmAllocated = new List<long>();
@@ -691,7 +689,7 @@ internal static class RazorSwitch
                     Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
                     return;
                 }
-                if (downgrade || reupgrade || cleared || stage == "razor-durable-no-proof")
+                if (cleared || stage == "razor-durable-no-proof")
                     Check(roots.Marked.Count == 0 && roots.GrayRoots.Count == 0 && Paint().Length == 0,
                         "a file without explicit proof still holds its partial roots");
                 else
@@ -727,7 +725,7 @@ internal static class RazorSwitch
                     // Drop only the UI projection, not the authentic proof or the saved input.
                     // Explicitly start the real producer to test the publication path in isolation.
                     restored.Remove(active.Id);
-                    using var gate = new MigrationRace.PublicationBarrier { EntryId = active.Id };
+                    using var gate = new PublicationBarrier { EntryId = active.Id };
                     var restoring = (Task)restore.Invoke(window, [review, active, prepared, key])!;
                     try
                     {
@@ -855,17 +853,6 @@ internal static class RazorSwitch
                     Check(Field<TextBlock>("StatusText").Text.Contains("保存できません", StringComparison.Ordinal),
                         "failed clear does not display committed success");
                 }
-                else if (downgrade)
-                {
-                    var stateFile = Path.Combine(output, "profile", "file-states", "v2");
-                    var previousRevision = SavedRevision(stateFile, expectProof: true);
-                    Check((bool)Call("SaveFileState")!, "old application actually saved the project state");
-                    Check(SavedRevision(stateFile, expectProof: false) == previousRevision + 1,
-                        "old save commits a new revision without unknown proof fields");
-                    File.WriteAllText(Path.Combine(output, "fixture-root.txt"), fixture);
-                }
-                else if (reupgrade)
-                    SavedRevision(Path.Combine(output, "profile", "file-states", "v2"), expectProof: false);
                 Console.WriteLine($"PASS Razor {stage}, PID {Environment.ProcessId}.");
                 return;
             }
@@ -958,17 +945,6 @@ internal static class RazorSwitch
             return json.RootElement.TryGetProperty("RazorEdits", out var proof) && proof.EnumerateObject().Any();
         }
 
-        long SavedRevision(string directory, bool expectProof)
-        {
-            using var json = JsonDocument.Parse(File.ReadAllText(Directory.GetFiles(directory, "*.json").Single()));
-            var state = json.RootElement;
-            var hasProof = state.TryGetProperty("RazorEdits", out var proof) && proof.EnumerateObject().Any();
-            Check(hasProof == expectProof, "saved proof state matches the expected version");
-            Check(state.GetProperty("Diagrams").EnumerateObject().Any(item =>
-                item.Value.GetProperty("Marked").GetArrayLength() == 1
-                && item.Value.GetProperty("GrayRoots").GetArrayLength() == 1), "old writer preserves unverified roots on disk");
-            return state.GetProperty("Revision").GetInt64();
-        }
         T Field<T>(string name) => (T)type.GetField(name, members)!.GetValue(window)!;
         async Task CheckFileAndMethodPresentation(string markedId)
         {

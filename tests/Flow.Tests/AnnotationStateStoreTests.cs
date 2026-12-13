@@ -8,30 +8,29 @@ namespace Flow.Tests;
 public sealed class AnnotationStateStoreTests
 {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
-    private string LegacyPath => Path.Combine(directory.FullName, "source.json");
+    private string BasePath => Path.Combine(directory.FullName, "source.json");
     private static FileViewState View(int line) =>
-        new(1, null, 0, line, 1, 0, null, null, null, []);
+        new(1, null, 0, line, 1, 0);
 
     [TestCleanup]
     public void Cleanup() => directory.Delete(recursive: true);
 
     [TestMethod]
-    public void OriginalBytesKeepTheirFixedDigestAcrossRetryAndRollback()
+    public void CurrentImportArchiveKeepsItsFixedDigestAcrossRetryAndSourceFileChanges()
     {
         // UTF-8 BOM, spaces and CRLF. The digest was computed independently on these literal bytes.
         var bytes = Convert.FromHexString("EFBBBF7B0D0A20202256657273696F6E223A20310D0A7D0D0A");
         const string digest = "3E38CBABA03F3B842B035680CED641B1E58924EDCB86B661BE902D4D4FC14AAC";
-        File.WriteAllBytes(LegacyPath, bytes);
-        var store = new AnnotationStateStore(LegacyPath);
-        Assert.AreEqual(digest, store.ArchiveOriginal(File.ReadAllBytes(LegacyPath)));
+        File.WriteAllBytes(BasePath, bytes);
+        var store = new AnnotationStateStore(BasePath);
+        Assert.AreEqual(digest, store.ArchiveOriginal(File.ReadAllBytes(BasePath)));
         Assert.AreEqual(digest, store.ArchiveOriginal(bytes));
         var saved = store.Empty() with { View = View(11) };
         saved.Originals.Add(digest);
         store.Commit(saved);
 
-        // This is the actual legacy writer, as used on rollback to the earlier binary.
-        View(5).Write(LegacyPath);
-        Assert.AreEqual(5, FileViewState.Read(LegacyPath)?.SourceLine);
+        File.WriteAllText(BasePath, "unrelated bytes");
+        Assert.AreEqual("unrelated bytes", File.ReadAllText(BasePath));
         Assert.AreEqual(11, store.Read()?.View?.SourceLine);
         CollectionAssert.AreEqual(bytes, store.ReadOriginal(digest));
         Assert.ThrowsExactly<IOException>(() => store.ReadOriginal("../source"));
@@ -40,7 +39,7 @@ public sealed class AnnotationStateStoreTests
     [TestMethod]
     public void StaleWriterCannotUndoACommittedClearOrResumeWithAChangedFile()
     {
-        var store = new AnnotationStateStore(LegacyPath);
+        var store = new AnnotationStateStore(BasePath);
         var original = store.ArchiveOriginal("old record"u8.ToArray());
         var first = store.Empty() with { View = View(1) };
         first.Originals.Add(original);
@@ -55,7 +54,7 @@ public sealed class AnnotationStateStoreTests
         store.Commit(edit);
 
         Assert.ThrowsExactly<IOException>(() => store.Commit(stale));
-        var after = new AnnotationStateStore(LegacyPath).Read()!;
+        var after = new AnnotationStateStore(BasePath).Read()!;
         Assert.AreEqual(7, after.View!.SourceLine);
         Assert.IsTrue(after.EditedTargets.Contains("current target"));
         Assert.AreEqual("cleared", after.Receipts[key].Disposition);
@@ -70,7 +69,7 @@ public sealed class AnnotationStateStoreTests
     [TestMethod]
     public void SourceMarkIsLocalToExactTextAndCommittedClearCannotBeUndoneByAStaleWriter()
     {
-        var store = new AnnotationStateStore(LegacyPath);
+        var store = new AnnotationStateStore(BasePath);
         var originalHash = AnnotationMatcher.InputHash("abcd");
         var mark = new StoredSourceMark(originalHash, FileViewState.Key("owner"), 1, 2, true);
         var first = store.Empty();
@@ -94,10 +93,10 @@ public sealed class AnnotationStateStoreTests
     }
 
     [TestMethod]
-    public void AcceptedLegacyTargetStaysBoundAcrossLaterPendingDecisions()
+    public void AcceptedImportTargetStaysBoundAcrossLaterPendingDecisions()
     {
-        var store = new AnnotationStateStore(LegacyPath);
-        var original = store.ArchiveOriginal("unchanged legacy key"u8.ToArray());
+        var store = new AnnotationStateStore(BasePath);
+        var original = store.ArchiveOriginal("unchanged export"u8.ToArray());
         var state = store.Empty();
         state.Originals.Add(original);
         var initial = new MigrationReceipt(original, "diagram", "n1", "mark", "applied", "first");
@@ -117,9 +116,8 @@ public sealed class AnnotationStateStoreTests
         if (!OperatingSystem.IsWindows())
             Assert.Inconclusive("This test exercises Windows delete sharing at the atomic replacement.");
 
-        View(21).Write(LegacyPath);
-        var original = File.ReadAllBytes(LegacyPath);
-        var store = new AnnotationStateStore(LegacyPath);
+        var original = """{"Version":2,"Format":"flow-annotation-export"}"""u8.ToArray();
+        var store = new AnnotationStateStore(BasePath);
         var digest = store.ArchiveOriginal(original);
         var state = store.Empty() with { View = View(22) };
         state.Originals.Add(digest);
@@ -137,8 +135,6 @@ public sealed class AnnotationStateStoreTests
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }
 
-        Assert.IsTrue(File.Exists(LegacyPath), "The interrupted save erased the v1 original before commit.");
-        CollectionAssert.AreEqual(original, File.ReadAllBytes(LegacyPath));
         CollectionAssert.AreEqual(original, store.ReadOriginal(digest));
         var prior = store.Read()!;
         Assert.AreEqual(22, prior.View!.SourceLine);
@@ -154,7 +150,7 @@ public sealed class AnnotationStateStoreTests
     [TestMethod]
     public void CorruptOrUnsupportedStateCannotOverwritePreviousBytes()
     {
-        var store = new AnnotationStateStore(LegacyPath);
+        var store = new AnnotationStateStore(BasePath);
         var saved = store.Commit(store.Empty() with { View = View(8) });
         var text = File.ReadAllText(store.StatePath);
         foreach (var invalid in new[] { "{", text.Replace("\"Version\":2", "\"Version\":3", StringComparison.Ordinal) })
@@ -169,7 +165,7 @@ public sealed class AnnotationStateStoreTests
     [TestMethod]
     public void ANewReceiptCannotCommitAgainstAMissingOrCorruptBackup()
     {
-        var store = new AnnotationStateStore(LegacyPath);
+        var store = new AnnotationStateStore(BasePath);
         var initial = store.Commit(store.Empty() with { View = View(4) });
         var bytes = "unresolved old JSON"u8.ToArray();
         var digest = store.ArchiveOriginal(bytes);
@@ -194,11 +190,11 @@ public sealed class AnnotationStateStoreTests
     [TestMethod]
     public void ExportOnlyReplacesAnAnnotationExportAndNeverTheOriginal()
     {
-        var store = new AnnotationStateStore(LegacyPath);
+        var store = new AnnotationStateStore(BasePath);
         var export = Path.Combine(directory.FullName, "export.json");
         var data = """{"Version":2,"Format":"flow-annotation-export","Diagram":"A"}"""u8.ToArray();
         var replacement = """{"Version":2,"Format":"flow-annotation-export","Diagram":"B"}"""u8.ToArray();
-        View(15).Write(export);
+        File.WriteAllText(export, """{"unrelated":true}""");
         var original = File.ReadAllBytes(export);
         Assert.ThrowsExactly<IOException>(() => store.WriteExport(export, data));
         CollectionAssert.AreEqual(original, File.ReadAllBytes(export));

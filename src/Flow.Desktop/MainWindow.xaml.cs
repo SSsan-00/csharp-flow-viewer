@@ -167,7 +167,7 @@ public partial class MainWindow : Window
             OpenedAnnotations? annotations;
             using (FlowTiming.Log.Measure("read-file-annotations"))
                 annotations = await Task.Run(() => ReadFileAnnotations(statePath), token);
-            var state = annotations?.View;
+            var state = annotations?.State.View;
             var entry = state is null ? null : FindSavedMethod(loaded.Entries, state);
             entry ??= file.IsRazor || file.IsJavaScript ? loaded.Entries.FirstOrDefault() : null;
             PreparedFlow? flow;

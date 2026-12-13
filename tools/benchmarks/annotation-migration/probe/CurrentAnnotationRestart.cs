@@ -54,7 +54,7 @@ internal static class CurrentAnnotationRestart
         {
             var previousProfile = Path.Combine(seeds, "profile");
             File.Copy(Path.Combine(previousProfile, "last-project.json"), Path.Combine(profile, "last-project.json"));
-            ClearRestart.CopyV2(Path.Combine(previousProfile, "file-states", "v2"), Path.Combine(profile, "file-states", "v2"));
+            Program.CopyStateFiles(Path.Combine(previousProfile, "file-states", "v2"), Path.Combine(profile, "file-states", "v2"));
         }
 
         var window = new MainWindow();
@@ -99,6 +99,31 @@ internal static class CurrentAnnotationRestart
                     && Field<bool>("rendered") && Painted(first, true) && Painted(second, false),
                     "restored exact roots and source colors in " + files[i]);
                 Console.WriteLine($"PASS current annotation {(save ? "switch" : "restart")} {files[i]}, PID {Environment.ProcessId}.");
+            }
+            if (!save)
+            {
+                await Open(0);
+                var (mark, gray) = Nodes(0);
+                await Program.Wait(() => Roots().Marked.SetEquals([mark]) && Roots().GrayRoots.SetEquals([gray]), "restore C# before export");
+                var key = Key();
+                var export = Path.Combine(output, "current-export.json");
+                Call("ExportAnnotationsToFile", key, export);
+                Edit(mark, "clear");
+                var store = new AnnotationStateStore(Field<string>("fileStatePath"));
+                var before = store.Read()!;
+                Call("ImportAnnotationsFromFile", key, export);
+                var status = Field<TextBlock>("StatusText");
+                await Program.Wait(() => status.Text.StartsWith("注釈の読込結果", StringComparison.Ordinal),
+                    "commit the current-format import");
+                var committed = store.Read()!;
+                Check(committed.Revision > before.Revision && committed.Originals.Count == before.Originals.Count + 1,
+                    "the export was actually committed");
+                Check(Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([gray]), "import cannot resurrect the cleared mark");
+                await Open(1);
+                await Open(0);
+                await Program.Wait(() => Roots().Marked.Count == 0 && Roots().GrayRoots.SetEquals([gray])
+                    && !Painted(mark, true) && Painted(gray, false), "cleared root stays absent after a file round trip");
+                Console.WriteLine("PASS current import does not resurrect a cleared mark.");
             }
         }
         finally { window.Close(); }
